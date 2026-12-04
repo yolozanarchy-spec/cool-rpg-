@@ -1,0 +1,1281 @@
+<?xml version='1.0' encoding='utf-8'?>
+<roblox version="4">
+  <External>null</External>
+  <External>nil</External>
+  <Item class="Workspace" referent="RBX00000001">
+    <Properties>
+      <string name="Name">Workspace</string>
+    </Properties>
+    <Item class="Camera" referent="RBX00000002">
+      <Properties>
+        <string name="Name">Camera</string>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="ReplicatedStorage" referent="RBX00000003">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="RBX00000004">
+      <Properties>
+        <string name="Name">Shared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="RBX00000005">
+        <Properties>
+          <string name="Name">Config</string>
+          <ProtectedString name="Source"><![CDATA[-- Central tuning. Distances in studs; cell coordinates are 1-based.
+return {
+ GridSize=40, CellSize=4, StartMoney=2000, BaseHealth=100, WallCost=25,
+ WallHealth=1000, MaxWalls=80, MaxTowers=30, MinSeparation=12,
+ WaveCount=20, PeacefulThreshold=0.5, DecisionCooldown=1.5,
+ Tick=0.1, SnapshotInterval=0.35, SpawnInterval=0.9,
+ SellFraction=0.7, RepairCostPerHP=0.2, WaveReward=150,
+ MaxSummonsPerTower=12, MaxEnemies=250,
+ XP={Damage=1, Income=1, Repair=1},
+ Camera={Speed=65, MinZoom=45, MaxZoom=220, DefaultZoom=145},
+ Controls={Forward="W",Back="S",Left="A",Right="D",Rotate="R",Cancel="Escape",TowerKeys={"One","Two","Three","Four","Five"},Wall="Six"},
+}
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000006">
+        <Properties>
+          <string name="Name">EnemyDefinitions</string>
+          <ProtectedString name="Source"><![CDATA[return {
+ Walker={Health=50,Speed=8,Damage=5,AttackSpeed=1,BaseDamage=5,Reward=12,Color={0.74,0.83,0.60}},
+ Runner={Health=25,Speed=16,Damage=3,AttackSpeed=1,BaseDamage=3,Reward=10,Color={0.96,0.77,0.31}},
+ Tank={Health=250,Speed=4,Damage=15,AttackSpeed=1,BaseDamage=15,Reward=30,Color={0.55,0.65,0.85}},
+ Berserker={Health=120,Speed=8,Damage=20,AttackSpeed=1,BaseDamage=10,Reward=22,Color={0.91,0.38,0.34}},
+ Healer={Health=75,Speed=6,Damage=4,AttackSpeed=1,Healing=5,HealRange=12,BaseDamage=5,Reward=18,Color={0.42,0.87,0.72}},
+}
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000007">
+        <Properties>
+          <string name="Name">GridUtilities</string>
+          <ProtectedString name="Source"><![CDATA[local G={}
+function G.key(x,z,n) return (z-1)*n+x end
+function G.coords(k,n) return (k-1)%n+1,math.floor((k-1)/n)+1 end
+function G.valid(x,z,n) return type(x)=="number" and type(z)=="number" and x==x and z==z and x%1==0 and z%1==0 and x>=1 and z>=1 and x<=n and z<=n end
+function G.neighbors(k,n)
+ local x,z=G.coords(k,n);local out={}
+ if x>1 then table.insert(out,k-1) end;if x<n then table.insert(out,k+1) end
+ if z>1 then table.insert(out,k-n) end;if z<n then table.insert(out,k+n) end
+ return out
+end
+function G.distance(a,b) return math.sqrt((a.x-b.x)^2+(a.z-b.z)^2) end
+return G
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000008">
+        <Properties>
+          <string name="Name">PlacementRules</string>
+          <ProtectedString name="Source"><![CDATA[-- Client prediction only. The authoritative server independently validates every request.
+local G=require(if script then script.Parent.GridUtilities else "./GridUtilities")
+local P={}
+function P.validate(state,kind,x,z,config,defs)
+ if not state then return false,"Waiting for server" end
+ if state.phase~="Preparation" then return false,"Build between waves" end
+ if not G.valid(x,z,config.GridSize) then return false,"Outside the grid" end
+ local n=config.GridSize
+ local function blocked(a,b) return (state.boundary=="North" and b==1) or (state.boundary=="South" and b==n) or (state.boundary=="West" and a==1) or (state.boundary=="East" and a==n) end
+ if blocked(x,z) then return false,"Boundary is blocked" end
+ local wallAt=false
+ for _,t in ipairs(state.towers) do if t.x==x and t.z==z then return false,"Cell occupied" end end
+ local walls={};for _,w in ipairs(state.walls) do walls[G.key(w.x,w.z,n)]=true;if w.x==x and w.z==z then wallAt=true end end
+ if kind=="Spawn" or kind=="Goal" then
+  if state.locked then return false,"Layout is locked" end
+  if wallAt then return false,"Cell occupied" end
+  if kind=="Spawn" then
+   local valid=false
+   for _,v in ipairs({math.floor(n/4),math.floor(n/2),math.floor(n*3/4)}) do if ((x==1 or x==n) and z==v) or ((z==1 or z==n) and x==v) then valid=true end end
+   if not valid then return false,"Choose an orange edge pad" end
+  end
+  local other=if kind=="Spawn" then state.goal else state.spawn
+  if math.abs(x-other.x)+math.abs(z-other.z)<config.MinSeparation then return false,"Move farther from the other marker" end
+ else
+  if (state.spawn.x==x and state.spawn.z==z) or (state.goal.x==x and state.goal.z==z) then return false,"Keep markers clear" end
+  local cost=kind=="Wall" and config.WallCost or (defs[kind] and defs[kind].Cost)
+  if not cost then return false,"Unknown structure" end
+  if state.money<cost then return false,"Not enough money" end
+  if kind=="Wall" and wallAt then return false,"Wall already exists" end
+  if kind=="Wall" and #state.walls>=config.MaxWalls then return false,"Wall limit reached" end
+  if kind~="Wall" and #state.towers>=config.MaxTowers then return false,"Tower limit reached" end
+ end
+ -- Flood-fill only when adding permanent walls or moving markers.
+ if kind=="Wall" or kind=="Spawn" or kind=="Goal" then
+  if kind=="Wall" then walls[G.key(x,z,n)]=true end
+  local spawn=kind=="Spawn" and {x=x,z=z} or state.spawn;local goal=kind=="Goal" and {x=x,z=z} or state.goal
+  local first=G.key(spawn.x,spawn.z,n);local target=G.key(goal.x,goal.z,n);local queue={first};local seen={[first]=true};local head=1
+  while head<=#queue do
+   local k=queue[head];head+=1;if k==target then return true,"Valid placement" end
+   for _,v in ipairs(G.neighbors(k,n)) do local a,b=G.coords(v,n);if not seen[v] and not walls[v] and not blocked(a,b) then seen[v]=true;table.insert(queue,v) end end
+  end
+  return false,"Keep an open route to the core"
+ end
+ return true,wallAt and "Protected mount · half range" or "Ground placement · full range"
+end
+return P
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000009">
+        <Properties>
+          <string name="Name">StatDefinitions</string>
+          <ProtectedString name="Source"><![CDATA[return {
+ Damage={Step=.10},AttackSpeed={Step=.08},Range={Step=.10},Health={Step=.15},Armour={Add=1,Cap=20},Regen={Add=2,Cap=10},
+ CritChance={Add=.05,Cap=12},CritDamage={Add=.15},Penetration={Add=1,Cap=5},Cleave={Add=1,Cap=5},Knockback={Add=1,Cap=5},
+ SummonHealth={Step=.15},SummonDamage={Step=.10},SummonSpeed={Step=.08},SummonAttackSpeed={Step=.08},
+ SummonLimit={Add=1,Cap=9},SummonInterval={Step=-.07,Cap=10,Min=1},
+ Income={Step=.10},WaveBonus={Add=15},XPGeneration={Add=.1,Cap=10},
+ Repair={Step=.10},RepairTargets={Add=1,Cap=4},Efficiency={Add=.05,Cap=10},
+}
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000010">
+        <Properties>
+          <string name="Name">TowerDefinitions</string>
+          <ProtectedString name="Source"><![CDATA[return {
+ Brawler={Cost=250,Health=500,Damage=15,AttackSpeed=2,Range=8,Armour=0,Regen=0,Cleave=0,Knockback=0,Color={0.92,0.57,0.27},Role="Close-range defender"},
+ Sniper={Cost=450,Health=100,Damage=50,AttackSpeed=0.5,Range=80,CritChance=0,CritDamage=1.5,Penetration=0,Color={0.36,0.72,0.91},Role="Long-range precision"},
+ Summoner={Cost=600,Health=150,Range=30,SummonInterval=5,SummonLimit=3,SummonHealth=60,SummonDamage=10,SummonSpeed=12,SummonAttackSpeed=1,Color={0.67,0.48,0.92},Role="Raises allied sentinels"},
+ Banker={Cost=500,Health=100,Range=0,Income=5,WaveBonus=0,Regen=0,XPGeneration=0,Color={0.96,0.79,0.28},Role="Income during waves only"},
+ Engineer={Cost=400,Health=200,Range=15,Repair=10,RepairTargets=1,Armour=0,Efficiency=0,Color={0.30,0.82,0.64},Role="Repairs injured towers"},
+}
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000011">
+        <Properties>
+          <string name="Name">WaveDefinitions</string>
+          <ProtectedString name="Source"><![CDATA[-- Explicit rosters; counts expand at runtime. Wave 20 has a 6x-health siege tank.
+return {
+ {{"Walker",6}}, {{"Walker",10}}, {{"Walker",10},{"Runner",4}},
+ {{"Runner",10},{"Walker",8}}, {{"Walker",14},{"Tank",2}},
+ {{"Runner",12},{"Tank",3}}, {{"Walker",15},{"Berserker",3}},
+ {{"Runner",14},{"Tank",4},{"Healer",2}},
+ {{"Walker",20},{"Berserker",5},{"Healer",2}},
+ {{"Tank",7},{"Runner",18},{"Healer",3}},
+ {{"Walker",25},{"Berserker",7}},
+ {{"Runner",25},{"Tank",8},{"Healer",4}},
+ {{"Tank",10},{"Berserker",10},{"Healer",4}},
+ {{"Walker",30},{"Runner",25},{"Healer",5}},
+ {{"Tank",14},{"Berserker",12},{"Healer",5}},
+ {{"Runner",35},{"Tank",14},{"Healer",6}},
+ {{"Walker",35},{"Berserker",18},{"Healer",6}},
+ {{"Tank",20},{"Runner",35},{"Healer",7}},
+ {{"Tank",22},{"Berserker",22},{"Healer",8}},
+ {{"Berserker",25},{"Healer",10},{"Tank",20},{"Tank",1,6}},
+}
+]]></ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="RBX00000012">
+      <Properties>
+        <string name="Name">Remotes</string>
+      </Properties>
+      <Item class="RemoteEvent" referent="RBX00000013">
+        <Properties>
+          <string name="Name">Action</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="RBX00000014">
+        <Properties>
+          <string name="Name">State</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="RBX00000015">
+        <Properties>
+          <string name="Name">Feedback</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="RBX00000016">
+        <Properties>
+          <string name="Name">Effects</string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="RBX00000017">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Script" referent="RBX00000018">
+      <Properties>
+        <string name="Name">ServerMain</string>
+        <ProtectedString name="Source"><![CDATA[-- One authoritative match per server; the first connected player defends.
+local Players=game:GetService("Players");local RunService=game:GetService("RunService");local RS=game:GetService("ReplicatedStorage")
+Players.CharacterAutoLoads=false
+local remotes=RS:FindFirstChild("Remotes") or Instance.new("Folder");remotes.Name="Remotes";remotes.Parent=RS
+local function remote(name) local r=remotes:FindFirstChild(name) or Instance.new("RemoteEvent");r.Name=name;r.Parent=remotes;return r end
+local Action=remote("Action");local State=remote("State");local Feedback=remote("Feedback");local Effects=remote("Effects")
+local Game=require(script.Parent.Services.GameService);local World=require(script.Parent.Services.WorldService)
+local match=nil;local world=nil;local buckets={};local accumulator=0;local snapshotClock=0
+local function join(player)
+ if not match then match=Game.new(player.UserId);world=World.new(match);world:sync() end
+ -- If a departed defender left spectators behind, ownership is handed over on leave below.
+ buckets[player]={tokens=40,time=os.clock()}
+end
+Players.PlayerAdded:Connect(join);for _,p in ipairs(Players:GetPlayers()) do join(p) end
+Players.PlayerRemoving:Connect(function(player)
+ buckets[player]=nil
+ if match and match.ownerID==player.UserId then
+  local successor=nil;for _,p in ipairs(Players:GetPlayers()) do if p~=player then successor=p;break end end
+  if successor then
+   match.ownerID=successor.UserId
+   for _,objects in ipairs({match.grid.towers,match.grid.walls}) do for _,obj in pairs(objects) do obj.owner=successor.UserId end end
+  else match=nil;if world then world.root:Destroy();world=nil end end
+ end
+end)
+Action.OnServerEvent:Connect(function(player,action,payload)
+ if not match then return end
+ local b=buckets[player];if not b then return end
+ local now=os.clock();b.tokens=math.min(40,b.tokens+(now-b.time)*25);b.time=now
+ if b.tokens<1 then return end;b.tokens-=1
+ if type(payload)~="table" or type(action)~="string" or #action>24 then return end
+ -- Flat, bounded payload. Client Instances, tables and extra fields never enter game state.
+ local p={};for _,name in ipairs({"x","z","kind","side","stat","mode","rotation","wallOnly"}) do
+  local v=payload[name]
+  if type(v)=="string" then if #v<=32 then p[name]=v end
+  elseif type(v)=="number" then if v==v and math.abs(v)<1e6 then p[name]=v end
+  elseif type(v)=="boolean" then p[name]=v end
+ end
+ local ok,message=match:action(player.UserId,action,p)
+ Feedback:FireClient(player,ok,message or (action=="place" and "Structure placed" or "Done"))
+ snapshotClock=match.config.SnapshotInterval
+end)
+RunService.Heartbeat:Connect(function(dt)
+ if not match then return end
+ accumulator=math.min(accumulator+dt,.5);local steps=0
+ while accumulator>=match.config.Tick and steps<5 do match:update(match.config.Tick);accumulator-=match.config.Tick;steps+=1 end
+ if steps>0 or snapshotClock>=match.config.SnapshotInterval then world:sync() end;snapshotClock+=dt
+ if snapshotClock>=match.config.SnapshotInterval then State:FireAllClients(match:snapshot());snapshotClock=0 end
+ if #match.effects>0 then Effects:FireAllClients(match.effects);match.effects={} end
+end)
+]]></ProtectedString>
+      </Properties>
+    </Item>
+    <Item class="Folder" referent="RBX00000019">
+      <Properties>
+        <string name="Name">Services</string>
+      </Properties>
+      <Item class="ModuleScript" referent="RBX00000020">
+        <Properties>
+          <string name="Name">BuildingService</string>
+          <ProtectedString name="Source"><![CDATA[local B={}
+function B.new(game) return setmetatable({g=game},{__index=B}) end
+function B:place(owner,kind,x,z,rotation)
+ local g=self.g;local grid=g.grid
+ if g.phase~="Preparation" then return false,"Build between waves" end
+ if not grid:available(x,z) or grid:isMarker(x,z) then return false,"Invalid building cell" end
+ local k=grid:key(x,z);local wall=grid.walls[k]
+ if kind=="Wall" then
+  if wall or grid.towers[k] then return false,"Cell occupied" end
+  if g.wallCount>=g.config.MaxWalls then return false,"Wall limit reached" end
+  if g.money<g.config.WallCost then return false,"Not enough money" end
+  local w={id=g:nextID(),owner=owner,x=x,z=z,hp=g.config.WallHealth,maxHP=g.config.WallHealth,rotation=rotation or 0}
+  grid.walls[k]=w
+  if not grid:reachable() then grid.walls[k]=nil;return false,"Keep an open route to the core" end
+  g.money-=g.config.WallCost;g.wallCount+=1;grid:touch();return true
+ end
+ local def=g.towerDefs[kind];if not def then return false,"Unknown tower" end
+ if grid.towers[k] then return false,"Cell occupied" end
+ if wall and wall.owner~=owner then return false,"Not your wall" end
+ if g.towerCount>=g.config.MaxTowers then return false,"Tower limit reached" end
+ if g.money<def.Cost then return false,"Not enough money" end
+ local t={id=g:nextID(),owner=owner,kind=kind,x=x,z=z,hp=def.Health,wall=wall~=nil,wallID=wall and wall.id,
+  level=1,xp=0,nextXP=100,points=0,milestone=0,upgrades={},cooldown=0,summonClock=0,targeting="First",rotation=rotation or 0}
+ t.stats=g.upgrade.stats(t,g.towerDefs,g.statDefs);grid.towers[k]=t;if wall then wall.supportedTowerID=t.id end
+ g.money-=def.Cost;g.towerCount+=1;grid:touch();return true
+end
+function B:removeTower(k,reward)
+ local g=self.g;local t=g.grid.towers[k];if not t then return end
+ if reward then g.money+=math.floor(g.towerDefs[t.kind].Cost*g.config.SellFraction) end
+ if g.grid.walls[k] then g.grid.walls[k].supportedTowerID=nil end
+ g.grid.towers[k]=nil;g.towerCount-=1;g.summons:removeOwner(t.id);g.grid:touch()
+end
+function B:removeWall(k,reward)
+ local g=self.g;local w=g.grid.walls[k];if not w then return end
+ local t=g.grid.towers[k]
+ if t then t.wall=false;t.wallID=nil;t.stats=g.upgrade.stats(t,g.towerDefs,g.statDefs) end
+ if reward then g.money+=math.floor(g.config.WallCost*g.config.SellFraction) end
+ g.grid.walls[k]=nil;g.wallCount-=1;g.grid:touch()
+end
+function B:damageWall(k,amount,authorizedSiege)
+ -- Internal server API only. Never exposed as a RemoteEvent action.
+ if authorizedSiege~=true or amount<=0 then return false end
+ local w=self.g.grid.walls[k];if not w then return false end
+ w.hp=math.max(0,w.hp-amount);if w.hp==0 then self:removeWall(k,false) end;return true
+end
+function B:sell(owner,x,z,wallOnly)
+ local g=self.g;if g.phase~="Preparation" then return false,"Sell between waves" end
+ if not g.grid:available(x,z) then return false,"Invalid cell" end
+ local k=g.grid:key(x,z);local obj=if wallOnly then g.grid.walls[k] else (g.grid.towers[k] or g.grid.walls[k])
+ if not obj or obj.owner~=owner then return false,"Not your structure" end
+ if not wallOnly and g.grid.towers[k] then self:removeTower(k,true) else self:removeWall(k,true) end;return true
+end
+function B:repair(owner,x,z)
+ local g=self.g;if g.phase~="Preparation" or not g.grid:available(x,z) then return false,"Repair between waves" end
+ local t=g.grid.towers[g.grid:key(x,z)];if not t or t.owner~=owner then return false,"Not your tower" end
+ local cost=math.ceil((t.stats.Health-t.hp)*g.config.RepairCostPerHP)
+ if not g.economy.spend(g,cost) then return false,"Not enough money" end
+ t.hp=t.stats.Health;g.grid:touch();return true
+end
+return B
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000021">
+        <Properties>
+          <string name="Name">CombatService</string>
+          <ProtectedString name="Source"><![CDATA[local C={}
+function C.enemy(game,e,damage,source)
+ if e.hp<=0 then return 0 end
+ local actual=math.min(e.hp,math.max(0,damage));e.hp-=actual
+ if source then game.upgrade.xp(source,actual*game.config.XP.Damage,game.config) end
+ if e.hp<=0 and not e.paid then e.paid=true;game.money+=e.reward;game.kills+=1 end
+ return actual
+end
+function C.tower(game,t,damage)
+ if t.wall or t.hp<=0 then return 0 end
+ local oldBucket=math.ceil(t.hp/math.max(1,t.stats.Health/4))
+ local amount=math.min(t.hp,math.max(1,damage-(t.stats.Armour or 0)));t.hp-=amount
+ if t.hp<=0 then game.building:removeTower(game.grid:key(t.x,t.z),false)
+ elseif oldBucket~=math.ceil(t.hp/math.max(1,t.stats.Health/4)) then game.grid:touch() end
+ return amount
+end
+return C
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000022">
+        <Properties>
+          <string name="Name">EconomyService</string>
+          <ProtectedString name="Source"><![CDATA[local E={}
+function E.spend(game,amount)
+ if type(amount)~="number" or amount<0 or amount~=amount or game.money<amount then return false end
+ game.money-=amount;return true
+end
+function E.reward(game,amount) if amount>0 then game.money+=amount end end
+return E
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000023">
+        <Properties>
+          <string name="Name">EnemyService</string>
+          <ProtectedString name="Source"><![CDATA[local G=require(if script then script.Parent.Parent.Parent.ReplicatedStorage.Shared.GridUtilities else "../../ReplicatedStorage/Shared/GridUtilities")
+local E={};E.__index=E
+function E.new(g) return setmetatable({g=g,units={}},E) end
+function E:spawn(kind,multiplier)
+ local g=self.g;local d=g.enemyDefs[kind];local id=g:nextID();local profile=table.clone(d);profile.Name=kind
+ local hp=d.Health*(multiplier or 1)
+ self.units[id]={id=id,kind=kind,x=g.grid.spawn.x,z=g.grid.spawn.z,hp=hp,maxHP=hp,profile=profile,reward=d.Reward*(multiplier or 1),
+ cooldown=0,path=nil,index=2,decision=0,navVersion=-1,mode="Combat",boss=(multiplier or 1)>1,stuck=0}
+end
+function E:count() local n=0;for _,e in pairs(self.units) do if e.hp>0 then n+=1 end end;return n end
+function E:update(dt)
+ local g=self.g;local cell=g.config.CellSize
+ for id,e in pairs(self.units) do
+  if e.hp<=0 then self.units[id]=nil;continue end
+  local p=e.profile;e.cooldown=math.max(0,e.cooldown-dt);e.decision-=dt
+  if p.Healing then for _,other in ipairs(g.spatial:query(e.x,e.z,p.HealRange/cell)) do if other~=e then other.hp=math.min(other.maxHP,other.hp+p.Healing*dt) end end end
+  -- Keep obstruction/summon targets until they die or leave engagement range.
+  local friend=e.friendID and g.summons.units[e.friendID]
+  if friend and (friend.hp<=0 or (friend.x-e.x)^2+(friend.z-e.z)^2>1.5) then friend=nil;e.friendID=nil end
+  if not friend then for sid,s in pairs(g.summons.units) do if s.hp>0 and (s.x-e.x)^2+(s.z-e.z)^2<1 then friend=s;e.friendID=sid;break end end end
+  if friend then if e.cooldown<=0 then friend.hp-=p.Damage;e.cooldown=1/p.AttackSpeed end;continue end
+  -- Berserkers persistently engage adjacent vulnerable towers, even off their corridor.
+  if e.kind=="Berserker" then
+   local victim=nil
+   for _,tower in pairs(g.grid.towers) do
+    if not tower.wall and (tower.x-e.x)^2+(tower.z-e.z)^2<=1.1 then
+     if tower.id==e.targetID then victim=tower;break end
+     if not victim or tower.hp<victim.hp then victim=tower end
+    end
+   end
+   if victim then
+    e.targetID=victim.id
+    if e.cooldown<=0 then g.combat.tower(g,victim,p.Damage);e.cooldown=1/p.AttackSpeed end
+    continue
+   end
+  end
+  local centered=math.abs(e.x-math.floor(e.x+.5))<.01 and math.abs(e.z-math.floor(e.z+.5))<.01
+  if not e.path or (centered and (e.navVersion~=g.grid.version or e.decision<=0)) then
+   local start=g.grid:key(math.clamp(math.floor(e.x+.5),1,g.grid.n),math.clamp(math.floor(e.z+.5),1,g.grid.n))
+   e.path,e.mode,e.peaceTime,e.combatTime=g.nav:route(start,p);e.index=2;e.navVersion=g.grid.version;e.decision=g.config.DecisionCooldown
+  end
+  if not e.path then e.stuck+=dt;e.decision=0;continue end
+  local nextKey=e.path[e.index]
+  if not nextKey then
+   g.health=math.max(0,g.health-p.BaseDamage*(e.boss and 3 or 1));self.units[id]=nil;g.leaks+=1;continue
+  end
+  local tower=g.grid.towers[nextKey]
+  if tower and not tower.wall then
+   e.targetID=tower.id
+   if e.cooldown<=0 then g.combat.tower(g,tower,p.Damage);e.cooldown=1/p.AttackSpeed;g:effect(e.x,e.z,tower.x,tower.z,"Enemy") end
+   continue
+  end
+  e.targetID=nil
+  local nx,nz=G.coords(nextKey,g.grid.n)
+  if g.grid.walls[nextKey] or not g.grid:available(nx,nz) then e.path=nil;continue end
+  local dx,dz=nx-e.x,nz-e.z;local distance=math.sqrt(dx*dx+dz*dz)
+  local slow=if (e.slowUntil or 0)>g.time then e.slowFactor else 1
+  local step=p.Speed/cell*dt*slow
+  if distance<=step then e.x=nx;e.z=nz;e.index+=1 else e.x+=dx/distance*step;e.z+=dz/distance*step end
+ end
+end
+return E
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000024">
+        <Properties>
+          <string name="Name">GameService</string>
+          <ProtectedString name="Source"><![CDATA[local function shared(name) return require(if script then script.Parent.Parent.Parent.ReplicatedStorage.Shared[name] else "../../ReplicatedStorage/Shared/"..name) end
+local function service(name) return require(if script then script.Parent[name] else "./"..name) end
+local Config=shared("Config");local Grid=service("GridService");local Nav=service("NavigationService")
+local Game={};Game.__index=Game
+function Game.new(ownerID,overrides)
+ local self=setmetatable({},Game);self.config=table.clone(Config)
+ for k,v in pairs(overrides or {}) do self.config[k]=v end
+ self.ownerID=ownerID;self.serial=0;self.random=math.random
+ self.towerDefs=shared("TowerDefinitions");self.enemyDefs=shared("EnemyDefinitions");self.statDefs=shared("StatDefinitions");self.waves=shared("WaveDefinitions")
+ self.upgrade=service("UpgradeService");self.economy=service("EconomyService");self.combat=service("CombatService");self:reset();return self
+end
+function Game:nextID() self.serial+=1;return self.serial end
+function Game:effect(x,z,tx,tz,kind) if #self.effects<100 then table.insert(self.effects,{x=x,z=z,tx=tx,tz=tz,kind=kind}) end end
+function Game:reset()
+ self.grid=Grid.new(self.config);self.nav=Nav.new(self.grid,self.config)
+ self.money=self.config.StartMoney;self.health=self.config.BaseHealth;self.phase="Preparation";self.wave=0;self.locked=false
+ self.wallCount=0;self.towerCount=0;self.kills=0;self.leaks=0;self.time=0;self.effects={};self.lastTickMS=0
+ self.message="Choose your route. Build your defense. Start when ready."
+ self.spatial=service("SpatialService").new();self.building=service("BuildingService").new(self)
+ self.enemies=service("EnemyService").new(self);self.summons=service("SummonService").new(self)
+ self.towers=service("TowerService").new(self);self.waveService=service("WaveService").new(self)
+end
+function Game:layout(action,p)
+ local grid=self.grid
+ if self.locked or self.phase~="Preparation" then return false,"Layout locked after wave one starts" end
+ if action=="boundary" then
+  if not table.find({"North","South","East","West"},p.side) then return false,"Unknown boundary" end
+  local previous=grid.boundary;grid.boundary=p.side
+  local valid=grid:reachable()
+  for _,objects in ipairs({grid.walls,grid.towers}) do for _,obj in pairs(objects) do if grid:blocked(obj.x,obj.z) then valid=false end end end
+  if not valid then grid.boundary=previous;return false,"Boundary would block an entry, goal, or structure" end
+ else
+  if not grid:available(p.x,p.z) then return false,"Invalid marker cell" end
+  local k=grid:key(p.x,p.z)
+  if grid.walls[k] or grid.towers[k] then return false,"Marker overlaps a structure" end
+  if action=="spawn" and not grid:entry(p.x,p.z) then return false,"Choose a marked entry along an open edge" end
+  local other=if action=="spawn" then grid.goal else grid.spawn
+  if math.abs(other.x-p.x)+math.abs(other.z-p.z)<self.config.MinSeparation then return false,"Spawn and core must be farther apart" end
+  local old=grid[action];grid[action]={x=p.x,z=p.z}
+  if not grid:reachable() then grid[action]=old;return false,"No permanent route remains" end
+ end
+ grid:touch();return true
+end
+function Game:action(owner,action,p)
+ if owner~=self.ownerID then return false,"Spectator: only the defender can build" end
+ if type(action)~="string" or type(p)~="table" then return false,"Invalid request" end
+ if action=="restart" then if self.phase~="Victory" and self.phase~="Defeat" then return false,"Finish the match before restarting" end;self:reset();return true end
+ if self.phase=="Victory" or self.phase=="Defeat" then return false,"Restart to build again" end
+ if action=="place" then
+  local rotation=if type(p.rotation)=="number" and p.rotation==p.rotation and math.abs(p.rotation)<10000 then math.floor(p.rotation/90)*90 else 0
+  return self.building:place(owner,p.kind,p.x,p.z,rotation)
+ elseif action=="sell" then return self.building:sell(owner,p.x,p.z,p.wallOnly==true)
+ elseif action=="repair" then return self.building:repair(owner,p.x,p.z)
+ elseif action=="start" then return self.waveService:start()
+ elseif action=="spawn" or action=="goal" or action=="boundary" then return self:layout(action,p)
+ elseif action=="upgrade" or action=="target" then
+  if self.phase~="Preparation" or not self.grid:available(p.x,p.z) then return false,"Modify towers between waves" end
+  local t=self.grid.towers[self.grid:key(p.x,p.z)]
+  if not t or t.owner~=owner then return false,"Not your tower" end
+  if action=="target" then
+   if not table.find({"First","Nearest","Strongest"},p.mode) then return false,"Unknown target mode" end;t.targeting=p.mode;return true
+  end
+  local ok,msg=self.upgrade.spend(t,p.stat,self.towerDefs,self.statDefs);if ok then self.grid:touch() end;return ok,msg
+ end
+ return false,"Unknown action"
+end
+function Game:update(dt)
+ if self.phase~="Combat" then return end
+ local started=os.clock();self.time+=dt;self.spatial:rebuild(self.enemies.units)
+ self.towers:update(dt);self.summons:update(dt);self.enemies:update(dt)
+ if self.health<=0 then self.phase="Defeat";self.message="The core has fallen. Try a new maze." else self.waveService:update(dt) end
+ self.lastTickMS=(os.clock()-started)*1000
+end
+function Game:snapshot()
+ local towers={};for _,t in pairs(self.grid.towers) do
+  table.insert(towers,{id=t.id,owner=t.owner,kind=t.kind,x=t.x,z=t.z,hp=t.hp,wall=t.wall,level=t.level,xp=t.xp,nextXP=t.nextXP,points=t.points,stats=t.stats,upgrades=t.upgrades,targeting=t.targeting})
+ end
+ local profile=table.clone(self.enemyDefs.Walker);profile.Name="Walker"
+ local path,mode,a,b=self.nav:route(self.grid:key(self.grid.spawn.x,self.grid.spawn.z),profile)
+ local wallList={};for _,w in pairs(self.grid.walls) do table.insert(wallList,{id=w.id,owner=w.owner,x=w.x,z=w.z,hp=w.hp,maxHP=w.maxHP,supportedTowerID=w.supportedTowerID}) end
+ local decisions={};for _,e in pairs(self.enemies.units) do
+  if #decisions<12 then table.insert(decisions,{id=e.id,kind=e.kind,mode=e.mode,target=e.targetID,peace=e.peaceTime,combat=e.combatTime}) end
+ end
+ return {ownerID=self.ownerID,money=math.floor(self.money),health=self.health,phase=self.phase,wave=self.wave,
+ waveCount=#self.waves,baseHealth=self.config.BaseHealth,remaining=self.waveService:remaining(),locked=self.locked,spawn=self.grid.spawn,goal=self.grid.goal,boundary=self.grid.boundary,
+ towers=towers,walls=wallList,path=path or {},routeMode=mode,peaceTime=a,combatTime=b,message=self.message,
+ kills=self.kills,leaks=self.leaks,enemyCount=self.enemies:count(),summonCount=(function() local n=0;for _ in pairs(self.summons.units) do n+=1 end;return n end)(),
+ navRebuilds=self.nav.rebuilds,navMS=self.nav.lastMS,tickMS=self.lastTickMS,decisions=decisions,
+ upcoming=self.waves[math.min(#self.waves,self.wave+1)]}
+end
+return Game
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000025">
+        <Properties>
+          <string name="Name">GridService</string>
+          <ProtectedString name="Source"><![CDATA[local G=require(if script then script.Parent.Parent.Parent.ReplicatedStorage.Shared.GridUtilities else "../../ReplicatedStorage/Shared/GridUtilities")
+local Grid={};Grid.__index=Grid
+function Grid.new(config)
+ local self=setmetatable({config=config,n=config.GridSize,walls={},towers={},version=0,spawn={x=1,z=20},goal={x=35,z=20},boundary="North"},Grid)
+ return self
+end
+function Grid:key(x,z) return G.key(x,z,self.n) end
+function Grid:blocked(x,z)
+ return (self.boundary=="North" and z==1) or (self.boundary=="South" and z==self.n) or (self.boundary=="West" and x==1) or (self.boundary=="East" and x==self.n)
+end
+function Grid:available(x,z) return G.valid(x,z,self.n) and not self:blocked(x,z) end
+function Grid:touch() self.version+=1 end
+function Grid:reachable() -- Permanent structures only: ground towers may be destroyed.
+ local first=self:key(self.spawn.x,self.spawn.z);local goal=self:key(self.goal.x,self.goal.z)
+ if not self:available(self.spawn.x,self.spawn.z) or not self:available(self.goal.x,self.goal.z) or self.walls[first] or self.walls[goal] then return false end
+ local queue={first};local seen={[first]=true};local head=1
+ while head<=#queue do
+  local k=queue[head];head+=1;if k==goal then return true end
+  for _,v in ipairs(G.neighbors(k,self.n)) do
+   local x,z=G.coords(v,self.n)
+   if not seen[v] and not self.walls[v] and self:available(x,z) then seen[v]=true;table.insert(queue,v) end
+  end
+ end
+ return false
+end
+function Grid:isMarker(x,z) return (x==self.spawn.x and z==self.spawn.z) or (x==self.goal.x and z==self.goal.z) end
+function Grid:entry(x,z)
+ if not G.valid(x,z,self.n) then return false end
+ local mid=math.floor(self.n/2);local positions={math.floor(self.n/4),mid,math.floor(self.n*3/4)}
+ for _,p in ipairs(positions) do if ((x==1 or x==self.n) and z==p) or ((z==1 or z==self.n) and x==p) then return true end end
+ return false
+end
+return Grid
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000026">
+        <Properties>
+          <string name="Name">NavigationService</string>
+          <ProtectedString name="Source"><![CDATA[local G=require(if script then script.Parent.Parent.Parent.ReplicatedStorage.Shared.GridUtilities else "../../ReplicatedStorage/Shared/GridUtilities")
+local Nav={};Nav.__index=Nav
+local function push(h,k,d)
+ local i=#h+1;h[i]={k=k,d=d}
+ while i>1 do local p=math.floor(i/2);if h[p].d<=d then break end;h[i]=h[p];i=p;h[i]={k=k,d=d} end
+end
+local function pop(h)
+ local top=h[1];local last=table.remove(h);if #h==0 then return top end
+ local i=1;h[1]=last
+ while true do local a=i*2;if a>#h then break end;local b=a+1;if b<=#h and h[b].d<h[a].d then a=b end
+  if h[i].d<=h[a].d then break end;h[i],h[a]=h[a],h[i];i=a
+ end
+ return top
+end
+function Nav.new(grid,config) return setmetatable({grid=grid,config=config,cache={},revision=-1,rebuilds=0,lastMS=0},Nav) end
+function Nav:cost(k,profile,combat)
+ local g=self.grid;local x,z=G.coords(k,g.n)
+ if not g:available(x,z) or g.walls[k] then return math.huge end
+ local t=g.towers[k]
+ if t then
+  if not combat then return math.huge end
+  return self.config.CellSize/profile.Speed+t.hp/(math.max(1,profile.Damage-(t.stats.Armour or 0))*profile.AttackSpeed)
+ end
+ return self.config.CellSize/profile.Speed
+end
+function Nav:field(profile,combat)
+ local g=self.grid;if self.revision~=g.version then self.cache={};self.revision=g.version end
+ local key=profile.Name..(combat and ":combat" or ":peace")
+ if self.cache[key] then return self.cache[key] end
+ local startTime=os.clock();local goal=g:key(g.goal.x,g.goal.z);local dist={[goal]=0};local heap={};push(heap,goal,0)
+ while #heap>0 do
+  local q=pop(heap)
+  if q.d==dist[q.k] then
+   local cost=self:cost(q.k,profile,combat)
+   -- Combat candidate is the shortest physical corridor; price its fights after tracing.
+   if combat and cost<math.huge then cost=self.config.CellSize/profile.Speed end
+   if cost<math.huge then for _,v in ipairs(G.neighbors(q.k,g.n)) do
+    local x,z=G.coords(v,g.n)
+    if g:available(x,z) and not g.walls[v] then
+     local d=q.d+cost;if d<(dist[v] or math.huge) then dist[v]=d;push(heap,v,d) end
+    end
+   end end
+  end
+ end
+ self.rebuilds+=1;self.lastMS=(os.clock()-startTime)*1000;self.cache[key]=dist;return dist
+end
+function Nav:trace(start,profile,combat)
+ local field=self:field(profile,combat)
+ if not field[start] then return nil,math.huge end
+ local path={start};local at=start;local total=0;local goal=self.grid:key(self.grid.goal.x,self.grid.goal.z);local seen={[start]=true}
+ for _=1,self.grid.n*self.grid.n do
+  if at==goal then return path,total end
+  local best=nil;local score=math.huge
+  for _,v in ipairs(G.neighbors(at,self.grid.n)) do
+   local actual=self:cost(v,profile,combat)
+   local cost=if combat and actual<math.huge then self.config.CellSize/profile.Speed else actual
+   cost+=(field[v] or math.huge)
+   if not seen[v] and cost<score then best=v;score=cost end
+  end
+  if not best then return nil,math.huge end
+  total+=self:cost(best,profile,combat);at=best;seen[at]=true;table.insert(path,at)
+ end
+ return nil,math.huge
+end
+function Nav:route(start,profile)
+ local peaceful,a=self:trace(start,profile,false);local combat,b=self:trace(start,profile,true)
+ if peaceful and (not combat or a<=b*self.config.PeacefulThreshold) then return peaceful,"Peaceful",a,b end
+ return combat,"Combat",a,b
+end
+return Nav
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000027">
+        <Properties>
+          <string name="Name">SpatialService</string>
+          <ProtectedString name="Source"><![CDATA[-- Rebuilt once per simulation step. Positions and radii use grid-cell units.
+local S={};S.__index=S
+function S.new() return setmetatable({buckets={},size=4},S) end
+function S:rebuild(entities)
+ self.buckets={}
+ for _,e in pairs(entities) do if e.hp>0 then
+  local k=math.floor(e.x/self.size)..":"..math.floor(e.z/self.size)
+  local b=self.buckets[k] or {};self.buckets[k]=b;table.insert(b,e)
+ end end
+end
+function S:query(x,z,radius)
+ local out={};local s=self.size
+ for bx=math.floor((x-radius)/s),math.floor((x+radius)/s) do for bz=math.floor((z-radius)/s),math.floor((z+radius)/s) do
+  for _,e in ipairs(self.buckets[bx..":"..bz] or {}) do
+   if e.hp>0 and (e.x-x)^2+(e.z-z)^2<=radius*radius then table.insert(out,e) end
+  end
+ end end
+ return out
+end
+return S
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000028">
+        <Properties>
+          <string name="Name">SummonService</string>
+          <ProtectedString name="Source"><![CDATA[local S={};S.__index=S
+function S.new(g) return setmetatable({g=g,units={}},S) end
+function S:removeOwner(id) for k,s in pairs(self.units) do if s.ownerID==id then self.units[k]=nil end end end
+function S:count(id) local n=0;for _,s in pairs(self.units) do if s.ownerID==id and s.hp>0 then n+=1 end end;return n end
+function S:spawn(t)
+ local g=self.g;local s=t.stats
+ if self:count(t.id)>=math.min(g.config.MaxSummonsPerTower,s.SummonLimit) then return end
+ local id=g:nextID();self.units[id]={id=id,ownerID=t.id,x=t.x,z=t.z,hp=s.SummonHealth,maxHP=s.SummonHealth,cooldown=0}
+end
+function S:update(dt)
+ local g=self.g;local cell=g.config.CellSize
+ for id,s in pairs(self.units) do
+  local owner=nil;for _,t in pairs(g.grid.towers) do if t.id==s.ownerID then owner=t;break end end
+  if not owner or s.hp<=0 then self.units[id]=nil;continue end
+  local nearby=g.spatial:query(owner.x,owner.z,owner.stats.Range/cell);local target=nil;local best=math.huge
+  for _,e in ipairs(nearby) do local d=(e.x-s.x)^2+(e.z-s.z)^2;if d<best then best=d;target=e end end
+  s.cooldown=math.max(0,s.cooldown-dt)
+  local tx,tz=owner.x,owner.z;if target then tx=target.x;tz=target.z end
+  local dx,dz=tx-s.x,tz-s.z;local distance=math.sqrt(dx*dx+dz*dz)
+  if target and distance<1.1 then
+   if s.cooldown<=0 then g.combat.enemy(g,target,owner.stats.SummonDamage,owner);s.cooldown=1/owner.stats.SummonAttackSpeed end
+  elseif distance>.2 then local step=math.min(distance,owner.stats.SummonSpeed/cell*dt);s.x+=dx/distance*step;s.z+=dz/distance*step end
+ end
+end
+return S
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000029">
+        <Properties>
+          <string name="Name">TowerService</string>
+          <ProtectedString name="Source"><![CDATA[local T={};T.__index=T
+function T.new(g) return setmetatable({g=g},T) end
+function T:update(dt)
+ local g=self.g;local cell=g.config.CellSize
+ for _,t in pairs(g.grid.towers) do
+  local s=t.stats
+  if s.Regen then t.hp=math.min(s.Health,t.hp+s.Regen*dt) end
+  if t.kind=="Banker" then
+   local gain=s.Income*dt;g.money+=gain;g.upgrade.xp(t,gain*g.config.XP.Income*(1+(s.XPGeneration or 0)),g.config)
+  elseif t.kind=="Engineer" then
+   local targets={}
+   for _,other in pairs(g.grid.towers) do
+    if other~=t and other.hp<other.stats.Health and (other.x-t.x)^2+(other.z-t.z)^2<=(s.Range/cell)^2 then table.insert(targets,other) end
+   end
+   table.sort(targets,function(a,b) return a.hp/a.stats.Health<b.hp/b.stats.Health end)
+   for i=1,math.min(#targets,s.RepairTargets) do
+    local o=targets[i];local amount=math.min(o.stats.Health-o.hp,s.Repair*(1+s.Efficiency)*dt)
+    local oldBucket=math.ceil(o.hp/math.max(1,o.stats.Health/4));o.hp+=amount
+    if oldBucket~=math.ceil(o.hp/math.max(1,o.stats.Health/4)) then g.grid:touch() end
+    g.upgrade.xp(t,amount*g.config.XP.Repair,g.config)
+   end
+  elseif t.kind=="Summoner" then
+   t.summonClock-=dt;if t.summonClock<=0 then g.summons:spawn(t);t.summonClock=s.SummonInterval end
+  else
+   t.cooldown=math.max(0,t.cooldown-dt)
+   if t.cooldown<=0 then
+    local list=g.spatial:query(t.x,t.z,s.Range/cell)
+    table.sort(list,function(a,b)
+     if t.targeting=="Strongest" then return a.hp>b.hp end
+     if t.targeting=="Nearest" then return (a.x-t.x)^2+(a.z-t.z)^2<(b.x-t.x)^2+(b.z-t.z)^2 end
+     return (a.x-g.grid.goal.x)^2+(a.z-g.grid.goal.z)^2<(b.x-g.grid.goal.x)^2+(b.z-g.grid.goal.z)^2
+    end)
+    local target=list[1]
+    if target then
+     local damage=s.Damage;if (s.CritChance or 0)>g.random() then damage*=s.CritDamage end
+     g.combat.enemy(g,target,damage,t);t.cooldown=1/s.AttackSpeed
+     g:effect(t.x,t.z,target.x,target.z,t.kind)
+     if (s.Knockback or 0)>0 then target.slowUntil=g.time+.6;target.slowFactor=1/(1+s.Knockback*.2) end
+     local cleave=s.Cleave or 0;local penetration=s.Penetration or 0
+     local dx,dz=target.x-t.x,target.z-t.z;local length=math.sqrt(dx*dx+dz*dz)
+     for i=2,#list do
+      local other=list[i];local hit=false
+      if cleave>0 and (other.x-target.x)^2+(other.z-target.z)^2<4 then hit=true;cleave-=1 end
+      if penetration>0 and length>0 then
+       local projection=((other.x-t.x)*dx+(other.z-t.z)*dz)/length
+       local cross=math.abs((other.x-t.x)*dz-(other.z-t.z)*dx)/length
+       if projection>=length and cross<.7 then hit=true;penetration-=1 end
+      end
+      if hit then g.combat.enemy(g,other,damage*.6,t) end
+     end
+    end
+   end
+  end
+ end
+end
+return T
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000030">
+        <Properties>
+          <string name="Name">UpgradeService</string>
+          <ProtectedString name="Source"><![CDATA[local U={}
+function U.stats(t,defs,statDefs)
+ local out=table.clone(defs[t.kind])
+ for name,count in pairs(t.upgrades) do
+  local d=statDefs[name];local base=out[name] or 0
+  out[name]=math.max(d.Min or 0,base*(1+(d.Step or 0)*count)+(d.Add or 0)*count)
+ end
+ if t.wall then out.Range*=.5 end
+ return out
+end
+function U.xp(t,amount,config)
+ if amount<=0 then return end
+ t.xp+=amount
+ while t.xp>=t.nextXP do t.xp-=t.nextXP;t.level+=1;t.points+=1;t.nextXP=math.floor(t.nextXP*1.25+.5) end
+ t.milestone=math.floor(t.level/5) -- Hook for future behaviour-changing abilities.
+end
+function U.allowed(kind,defs)
+ local out={};for k in pairs(defs[kind]) do if k~="Cost" and k~="Color" and k~="Role" then table.insert(out,k) end end;table.sort(out);return out
+end
+function U.spend(t,name,defs,statDefs)
+ local d=statDefs[name];if not d or defs[t.kind][name]==nil or t.points<1 then return false,"No point or unsupported stat" end
+ local count=t.upgrades[name] or 0;if count>=(d.Cap or 20) then return false,"Stat limit reached" end
+ local old=t.stats.Health;t.points-=1;t.upgrades[name]=count+1;t.stats=U.stats(t,defs,statDefs)
+ if name=="Health" then t.hp+=t.stats.Health-old end
+ return true
+end
+return U
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000031">
+        <Properties>
+          <string name="Name">WaveService</string>
+          <ProtectedString name="Source"><![CDATA[local W={};W.__index=W
+function W.new(g) return setmetatable({g=g,queue={},cursor=1,timer=0},W) end
+function W:start()
+ local g=self.g;if g.phase~="Preparation" then return false,"A wave is already active" end
+ if not g.grid:reachable() then return false,"No route to the core" end
+ if g.wave>=#g.waves then return false,"All waves complete" end
+ self.queue={};self.cursor=1;self.timer=0;g.wave+=1;g.phase="Combat";g.locked=true
+ -- Interleave groups so support and frontliners arrive together.
+ local groups={};for _,group in ipairs(g.waves[g.wave]) do table.insert(groups,{kind=group[1],count=group[2],scale=group[3] or 1}) end
+ local active=true;while active do active=false;for _,group in ipairs(groups) do if group.count>0 then table.insert(self.queue,{group.kind,group.scale});group.count-=1;active=true end end end
+ return true
+end
+function W:remaining() return math.max(0,#self.queue-self.cursor+1)+self.g.enemies:count() end
+function W:update(dt)
+ local g=self.g;self.timer-=dt
+ if self.timer<=0 and self.cursor<=#self.queue and g.enemies:count()<g.config.MaxEnemies then
+  local e=self.queue[self.cursor];self.cursor+=1;g.enemies:spawn(e[1],e[2]);self.timer=g.config.SpawnInterval
+ end
+ if self.cursor>#self.queue and g.enemies:count()==0 then
+  g.money+=g.config.WaveReward+g.wave*15
+  for _,t in pairs(g.grid.towers) do if t.kind=="Banker" then g.money+=t.stats.WaveBonus end end
+  g.summons.units={};g.phase=if g.wave>=#g.waves then "Victory" else "Preparation"
+  g.message=if g.phase=="Victory" then "The bastion stands. All 20 waves defeated!" else "Wave cleared. Rebuild, repair, and choose your next upgrades."
+ end
+end
+return W
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000032">
+        <Properties>
+          <string name="Name">WorldService</string>
+          <ProtectedString name="Source"><![CDATA[-- Roblox adapter. The simulation never reads Parts as authoritative state.
+local World={};World.__index=World
+local function part(parent,name,size,position,color)
+ local p=Instance.new("Part");p.Name=name;p.Anchored=true;p.CanCollide=false;p.Size=size;p.Position=position;p.Color=color;p.Material=Enum.Material.SmoothPlastic;p.TopSurface=Enum.SurfaceType.Smooth;p.BottomSurface=Enum.SurfaceType.Smooth;p.Parent=parent;return p
+end
+local function label(p,text,color)
+ local gui=Instance.new("BillboardGui");gui.Name="Label";gui.Size=UDim2.fromOffset(145,36);gui.StudsOffset=Vector3.new(0,4,0);gui.MaxDistance=250;gui.AlwaysOnTop=true;gui.Parent=p
+ local t=Instance.new("TextLabel");t.BackgroundTransparency=1;t.Size=UDim2.fromScale(1,1);t.Font=Enum.Font.GothamBold;t.TextSize=12;t.TextColor3=color;t.TextStrokeTransparency=.35;t.Text=text;t.Parent=gui;return t
+end
+function World.new(g)
+ local self=setmetatable({g=g,objects={}},World)
+ local old=workspace:FindFirstChild("Pathforge");if old then old:Destroy() end
+ self.root=Instance.new("Folder");self.root.Name="Pathforge";self.root.Parent=workspace
+ for _,name in ipairs({"Map","Towers","Walls","Enemies","Summons"}) do local f=Instance.new("Folder");f.Name=name;f.Parent=self.root;self[name]=f end
+ local config=g.config;local size=config.GridSize*config.CellSize
+ local floor=part(self.Map,"Battlefield",Vector3.new(size,1,size),Vector3.new(0,-.5,0),Color3.fromRGB(59,72,65));floor.CanCollide=true;floor.Material=Enum.Material.Slate
+ for i=0,config.GridSize do
+  local offset=-size/2+i*config.CellSize
+  local col=if i%5==0 then Color3.fromRGB(105,125,105) else Color3.fromRGB(76,94,81)
+  part(self.Map,"Grid",Vector3.new(.045,.025,size),Vector3.new(offset,.02,0),col)
+  part(self.Map,"Grid",Vector3.new(size,.025,.045),Vector3.new(0,.02,offset),col)
+ end
+ self.boundary=part(self.Map,"BlockedBoundary",Vector3.new(size,9,4),Vector3.new(0,4.5,-size/2+2),Color3.fromRGB(38,48,48));self.boundary.CanCollide=true
+ self.spawn=part(self.Map,"EnemyEntry",Vector3.new(3.7,.3,3.7),Vector3.zero,Color3.fromRGB(235,129,87));self.spawn.Material=Enum.Material.Neon;label(self.spawn,"ENEMY ENTRY",Color3.fromRGB(255,190,138))
+ self.goal=part(self.Map,"Core",Vector3.new(3.5,7,3.5),Vector3.zero,Color3.fromRGB(97,216,197));self.goal.Material=Enum.Material.Neon;label(self.goal,"BASTION CORE",Color3.fromRGB(175,255,232))
+ for _,side in ipairs({"North","South","East","West"}) do for _,position in ipairs({10,20,30}) do
+  local x=if side=="West" then 1 elseif side=="East" then config.GridSize else position
+  local z=if side=="North" then 1 elseif side=="South" then config.GridSize else position
+  local p=part(self.Map,"EntryPad",Vector3.new(3.4,.08,3.4),self:position(x,z,.08),Color3.fromRGB(158,111,77));p.Transparency=.35
+ end end
+ local lighting=game:GetService("Lighting");lighting.ClockTime=14;lighting.Brightness=2;lighting.Ambient=Color3.fromRGB(125,145,155);lighting.OutdoorAmbient=Color3.fromRGB(160,170,170)
+ return self
+end
+function World:position(x,z,y)
+ local c=self.g.config;return Vector3.new((x-(c.GridSize+1)/2)*c.CellSize,y,(z-(c.GridSize+1)/2)*c.CellSize)
+end
+function World:tower(t)
+ local model=Instance.new("Model");model.Name=t.kind.."_"..t.id;model.Parent=self.Towers
+ local color=Color3.new(table.unpack(self.g.towerDefs[t.kind].Color));local y=if t.wall then 5 else 0
+ local pos=self:position(t.x,t.z,y)
+ local root=part(model,"Footing",Vector3.new(3.3,.6,3.3),pos+Vector3.new(0,.3,0),Color3.fromRGB(32,42,45));model.PrimaryPart=root
+ local body=part(model,"Tower",Vector3.new(2.2,3,2.2),pos+Vector3.new(0,2,0),color)
+ local cap=part(model,"Crown",Vector3.new(2.7,.6,2.7),pos+Vector3.new(0,3.8,0),color:Lerp(Color3.new(1,1,1),.18))
+ if t.kind=="Sniper" then local barrel=part(model,"Barrel",Vector3.new(.5,.5,3),pos+Vector3.new(0,3,-1.4),Color3.fromRGB(30,43,50));barrel.CFrame=CFrame.new(pos+Vector3.new(0,3,0))*CFrame.Angles(0,math.rad(t.rotation),0)*CFrame.new(0,0,-1.4)
+ elseif t.kind=="Summoner" then cap.Shape=Enum.PartType.Ball;cap.Size=Vector3.new(1.7,1.7,1.7);cap.Material=Enum.Material.Neon
+ elseif t.kind=="Banker" then body.Material=Enum.Material.Metal
+ elseif t.kind=="Engineer" then part(model,"RepairCross",Vector3.new(.6,.6,3),pos+Vector3.new(0,4,0),Color3.new(.85,1,.9)) end
+ model:SetAttribute("GridX",t.x);model:SetAttribute("GridZ",t.z);model:SetAttribute("TowerID",t.id)
+ local text=label(body,"",color:Lerp(Color3.new(1,1,1),.5));return {model=model,body=body,text=text,mounted=t.wall}
+end
+function World:sync()
+ local g=self.g;local seen={}
+ self.spawn.Position=self:position(g.grid.spawn.x,g.grid.spawn.z,.2);self.goal.Position=self:position(g.grid.goal.x,g.grid.goal.z,3.5)
+ local side=g.grid.boundary;local size=g.grid.n*g.config.CellSize
+ self.boundary.Size=if side=="North" or side=="South" then Vector3.new(size,9,4) else Vector3.new(4,9,size)
+ self.boundary.Position=if side=="North" then Vector3.new(0,4.5,-size/2+2) elseif side=="South" then Vector3.new(0,4.5,size/2-2) elseif side=="East" then Vector3.new(size/2-2,4.5,0) else Vector3.new(-size/2+2,4.5,0)
+ for _,w in pairs(g.grid.walls) do
+  local key="W"..w.id;seen[key]=true
+  if not self.objects[key] then self.objects[key]={model=part(self.Walls,"Wall",Vector3.new(3.85,5,3.85),self:position(w.x,w.z,2.5),Color3.fromRGB(131,147,144))} end
+ end
+ for _,t in pairs(g.grid.towers) do
+  local key="T"..t.id;seen[key]=true;local v=self.objects[key]
+  if v and v.mounted~=t.wall then v.model:Destroy();v=nil end
+  if not v then v=self:tower(t);self.objects[key]=v end
+  v.text.Text=t.kind.."  Lv."..t.level.."  "..math.ceil(t.hp).." HP"..(t.wall and "  [SHIELDED]" or "")
+ end
+ for id,e in pairs(g.enemies.units) do
+  local key="E"..id;seen[key]=true;local v=self.objects[key]
+  if not v then
+   local scale=e.boss and 1.8 or 1;local p=part(self.Enemies,e.kind,Vector3.new(2,2.5,2)*scale,self:position(e.x,e.z,1.5),Color3.new(table.unpack(g.enemyDefs[e.kind].Color)))
+   if e.kind=="Runner" then p.Shape=Enum.PartType.Ball end
+   v={model=p,text=label(p,"",Color3.new(1,1,1))};self.objects[key]=v
+  end
+  v.model.Position=self:position(e.x,e.z,e.boss and 2.3 or 1.5)
+  v.text.Text=(e.boss and "SIEGE " or "")..e.kind.."  "..math.ceil(e.hp).."  "..(e.targetID and "ATTACK" or e.mode)
+ end
+ for id,s in pairs(g.summons.units) do
+  local key="S"..id;seen[key]=true
+  if not self.objects[key] then local p=part(self.Summons,"Sentinel",Vector3.new(1.4,2,1.4),Vector3.zero,Color3.fromRGB(161,116,224));p.Material=Enum.Material.Neon;self.objects[key]={model=p} end
+  self.objects[key].model.Position=self:position(s.x,s.z,1.1)
+ end
+ for key,v in pairs(self.objects) do if not seen[key] then v.model:Destroy();self.objects[key]=nil end end
+end
+return World
+]]></ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="RBX00000033">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="RBX00000034">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="ModuleScript" referent="RBX00000035">
+        <Properties>
+          <string name="Name">BuildingController</string>
+          <ProtectedString name="Source"><![CDATA[local UIS=game:GetService("UserInputService")
+local B={};B.__index=B
+function B.new(context)
+ local self=setmetatable({c=context,mode=nil,rotation=0,drag=false,sent={},timer=0},B)
+ UIS.InputBegan:Connect(function(input,processed)
+  if processed then return end
+  if input.UserInputType==Enum.UserInputType.MouseButton2 then self:setMode(nil)
+  elseif input.UserInputType==Enum.UserInputType.MouseButton1 then self.drag=true;self.sent={};self.lastDrag=nil;self:click()
+  elseif input.KeyCode==Enum.KeyCode[context.config.Controls.Cancel] then self:setMode(nil);context.select(nil)
+  elseif input.KeyCode==Enum.KeyCode[context.config.Controls.Rotate] then self.rotation=(self.rotation+90)%360;context.ui:setMode(self.mode,self.rotation)
+  else
+   local keys={};for _,name in ipairs(context.config.Controls.TowerKeys) do table.insert(keys,Enum.KeyCode[name]) end;table.insert(keys,Enum.KeyCode[context.config.Controls.Wall])
+   local index=table.find(keys,input.KeyCode);if index then self:setMode(({"Brawler","Sniper","Summoner","Banker","Engineer","Wall"})[index]) end
+  end
+ end)
+ UIS.InputEnded:Connect(function(input) if input.UserInputType==Enum.UserInputType.MouseButton1 then self.drag=false end end)
+ return self
+end
+function B:setMode(mode) self.mode=mode;self.c.ui:setMode(mode,self.rotation);if mode then self.c.select(nil) end end
+function B:overUI()
+ local mouse=UIS:GetMouseLocation()
+ for _,obj in ipairs(game:GetService("Players").LocalPlayer.PlayerGui:GetGuiObjectsAtPosition(mouse.X,mouse.Y)) do
+  if obj:IsDescendantOf(self.c.ui.gui) then return true end
+ end
+ return false
+end
+function B:click(forcedX,forcedZ)
+ if self:overUI() then return end
+ local c=self.c;local x,z=c.camera:cell();if forcedX then x,z=forcedX,forcedZ end;if not x then return end
+ if self.mode=="Wall" then self.lastDrag={x=x,z=z} end
+ if not self.mode then c.select({x=x,z=z});return end
+ local ok,reason=c.rules.validate(c.state,self.mode,x,z,c.config,c.defs)
+ if not ok then c.ui:notify(reason,false);return end
+ local key=x..":"..z;if self.sent[key] then return end;self.sent[key]=true
+ if self.mode=="Spawn" or self.mode=="Goal" then c.action(string.lower(self.mode),{x=x,z=z})
+ else c.action("place",{kind=self.mode,x=x,z=z,rotation=self.rotation}) end
+end
+function B:update(dt)
+ local c=self.c;self.timer+=dt
+ if self:overUI() then c.visual:placement(nil);return end
+ if self.mode then
+  local x,z=c.camera:cell()
+  if x then
+   local key=x..":"..z..":"..self.mode..":"..tostring(c.revision)
+   if key~=self.previewKey then self.previewKey=key;self.previewOK,self.previewReason=c.rules.validate(c.state,self.mode,x,z,c.config,c.defs) end
+   local mounted=false;if c.state then for _,w in ipairs(c.state.walls) do if w.x==x and w.z==z then mounted=true;break end end end
+   c.visual:placement(x,z,self.previewOK,self.rotation,mounted)
+   c.ui.tool.Text=string.upper(self.mode).."  ·  "..(self.previewReason or "").."  ·  R rotates / Right click cancels"
+  else c.visual:placement(nil) end
+  if self.drag and self.mode=="Wall" and self.timer>=.07 then self.timer=0
+   local tx,tz=c.camera:cell()
+   if tx and self.lastDrag then
+    local lx,lz=self.lastDrag.x,self.lastDrag.z
+    if math.abs(tx-lx)>math.abs(tz-lz) then lx+=math.sign(tx-lx) else lz+=math.sign(tz-lz) end
+    self:click(lx,lz)
+   else self:click() end
+  end
+ else c.visual:placement(nil) end
+end
+return B
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000036">
+        <Properties>
+          <string name="Name">CameraController</string>
+          <ProtectedString name="Source"><![CDATA[local UIS=game:GetService("UserInputService")
+local Camera={};Camera.__index=Camera
+function Camera.new(config)
+ local self=setmetatable({config=config,center=Vector3.zero,zoom=config.Camera.DefaultZoom,middle=false},Camera)
+ workspace.CurrentCamera.CameraType=Enum.CameraType.Scriptable
+ UIS.InputBegan:Connect(function(i,processed) if not processed and i.UserInputType==Enum.UserInputType.MouseButton3 then self.middle=true end end)
+ UIS.InputEnded:Connect(function(i) if i.UserInputType==Enum.UserInputType.MouseButton3 then self.middle=false end end)
+ UIS.InputChanged:Connect(function(i,processed)
+  if i.UserInputType==Enum.UserInputType.MouseWheel and not processed then self.zoom=math.clamp(self.zoom-i.Position.Z*8,config.Camera.MinZoom,config.Camera.MaxZoom) end
+  if i.UserInputType==Enum.UserInputType.MouseMovement and self.middle then self.center+=Vector3.new(-i.Delta.X,0,-i.Delta.Y)*self.zoom*.0018 end
+ end)
+ return self
+end
+function Camera:update(dt)
+ local dir=Vector3.zero
+ if not UIS:GetFocusedTextBox() then
+  if UIS:IsKeyDown(Enum.KeyCode[self.config.Controls.Forward]) then dir+=Vector3.new(0,0,-1) end
+  if UIS:IsKeyDown(Enum.KeyCode[self.config.Controls.Back]) then dir+=Vector3.new(0,0,1) end
+  if UIS:IsKeyDown(Enum.KeyCode[self.config.Controls.Left]) then dir+=Vector3.new(-1,0,0) end
+  if UIS:IsKeyDown(Enum.KeyCode[self.config.Controls.Right]) then dir+=Vector3.new(1,0,0) end
+ end
+ if dir.Magnitude>0 then self.center+=dir.Unit*self.config.Camera.Speed*dt end
+ local limit=self.config.GridSize*self.config.CellSize*.6
+ self.center=Vector3.new(math.clamp(self.center.X,-limit,limit),0,math.clamp(self.center.Z,-limit,limit))
+ local camera=workspace.CurrentCamera;camera.CameraType=Enum.CameraType.Scriptable
+ camera.CFrame=CFrame.lookAt(self.center+Vector3.new(0,self.zoom,self.zoom*.65),self.center);camera.FieldOfView=50
+end
+function Camera:cell()
+ local mouse=UIS:GetMouseLocation();local ray=workspace.CurrentCamera:ScreenPointToRay(mouse.X,mouse.Y)
+ if ray.Direction.Y>=-.001 then return nil end
+ local t=-ray.Origin.Y/ray.Direction.Y;if t<0 then return nil end
+ local p=ray.Origin+ray.Direction*t;local c=self.config
+ return math.floor(p.X/c.CellSize+c.GridSize/2)+1,math.floor(p.Z/c.CellSize+c.GridSize/2)+1
+end
+return Camera
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="LocalScript" referent="RBX00000037">
+        <Properties>
+          <string name="Name">ClientMain</string>
+          <ProtectedString name="Source"><![CDATA[local Players=game:GetService("Players");local RS=game:GetService("ReplicatedStorage");local RunService=game:GetService("RunService")
+local player=Players.LocalPlayer;local Shared=RS:WaitForChild("Shared");local Remotes=RS:WaitForChild("Remotes")
+local config=require(Shared:WaitForChild("Config"));local defs=require(Shared:WaitForChild("TowerDefinitions"));local statDefs=require(Shared:WaitForChild("StatDefinitions"))
+local Action=Remotes:WaitForChild("Action");local State=Remotes:WaitForChild("State");local Feedback=Remotes:WaitForChild("Feedback");local Effects=Remotes:WaitForChild("Effects")
+local Camera=require(script.Parent:WaitForChild("CameraController"));local UI=require(script.Parent:WaitForChild("UIController"));local Visual=require(script.Parent:WaitForChild("VisualController"));local Building=require(script.Parent:WaitForChild("BuildingController"))
+local c={config=config,defs=defs,rules=require(Shared:WaitForChild("PlacementRules")),state=nil,revision=0,selection=nil}
+c.camera=Camera.new(config);c.visual=Visual.new(config)
+c.action=function(action,payload) Action:FireServer(action,payload) end
+c.select=function(selection) c.selection=selection;if c.state then c.ui:renderSelection(c.state,selection);c.visual:updateState(c.state,selection) end end
+c.ui=UI.new(player,defs,config,{
+ action=c.action,mode=function(mode) c.building:setMode(mode) end,
+ path=function() c.visual.pathOn=not c.visual.pathOn;c.ui.pathButton.Text=c.visual.pathOn and "Route preview: ON" or "Route preview: OFF";if c.state then c.visual:updateState(c.state,c.selection) end end,
+ stats=function(kind) local names={};for name in pairs(defs[kind]) do if statDefs[name] then table.insert(names,name) end end;table.sort(names);return names end,
+})
+c.building=Building.new(c)
+State.OnClientEvent:Connect(function(state)
+ local reset=c.state and state.wave<c.state.wave
+ c.state=state;c.revision+=1
+ if reset then c.select(nil);c.building:setMode(nil) end
+ c.ui:update(state,c.selection);c.visual:updateState(state,c.selection)
+ if state.ownerID~=player.UserId then c.ui.phaseHint.Text="SPECTATING · The first player controls this match." end
+end)
+Feedback.OnClientEvent:Connect(function(ok,message) if not ok then c.ui:notify(message,false) end end)
+Effects.OnClientEvent:Connect(function(effects) c.visual:effects(effects) end)
+RunService.RenderStepped:Connect(function(dt)
+ c.camera:update(math.min(dt,.1));c.building:update(dt);c.visual:update(dt)
+ -- Desktop-first responsive scale. Touch-specific controls are deferred.
+ local size=workspace.CurrentCamera.ViewportSize;c.ui.scale.Scale=math.clamp(math.min(size.X/1440,size.Y/900),.55,1.15)
+end)
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000038">
+        <Properties>
+          <string name="Name">UIController</string>
+          <ProtectedString name="Source"><![CDATA[local UI={};UI.__index=UI
+local C={bg=Color3.fromRGB(19,29,36),panel=Color3.fromRGB(27,40,48),line=Color3.fromRGB(66,84,91),text=Color3.fromRGB(235,239,229),muted=Color3.fromRGB(157,177,178),accent=Color3.fromRGB(100,219,190),gold=Color3.fromRGB(238,193,113),danger=Color3.fromRGB(238,134,113)}
+local function corner(obj,n) local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,n or 8);c.Parent=obj end
+local function frame(parent,name,pos,size,color)
+ local f=Instance.new("Frame");f.Name=name;f.Position=pos;f.Size=size;f.BackgroundColor3=color or C.panel;f.BackgroundTransparency=.06;f.BorderSizePixel=0;f.Parent=parent;corner(f)
+ local s=Instance.new("UIStroke");s.Color=C.line;s.Transparency=.4;s.Parent=f;return f
+end
+local function text(parent,value,pos,size,fontSize,color)
+ local t=Instance.new("TextLabel");t.BackgroundTransparency=1;t.Position=pos;t.Size=size;t.Text=value;t.TextColor3=color or C.text;t.Font=Enum.Font.GothamMedium;t.TextSize=fontSize or 14;t.TextXAlignment=Enum.TextXAlignment.Left;t.TextYAlignment=Enum.TextYAlignment.Center;t.TextWrapped=true;t.Parent=parent;return t
+end
+local function button(parent,value,pos,size,callback,color)
+ local b=Instance.new("TextButton");b.Position=pos;b.Size=size;b.Text=value;b.TextColor3=C.text;b.BackgroundColor3=color or Color3.fromRGB(44,65,71);b.BorderSizePixel=0;b.Font=Enum.Font.GothamBold;b.TextSize=12;b.AutoButtonColor=true;b.Parent=parent;corner(b,6);b.Activated:Connect(callback);return b
+end
+function UI.new(player,defs,config,callbacks)
+ local self=setmetatable({defs=defs,config=config,cb=callbacks,selection=nil,mode=nil},UI)
+ local gui=Instance.new("ScreenGui");gui.Name="PathforgeHUD";gui.ResetOnSpawn=false;gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling;gui.Parent=player:WaitForChild("PlayerGui");self.gui=gui
+ local scale=Instance.new("UIScale");scale.Scale=1;scale.Parent=gui;self.scale=scale
+ local top=frame(gui,"Header",UDim2.fromOffset(18,14),UDim2.new(1,-36,0,76),C.bg)
+ text(top,"P A T H F O R G E",UDim2.fromOffset(20,8),UDim2.fromOffset(260,30),23,C.text)
+ text(top,"BUILD THE PATH. HOLD THE LINE.",UDim2.fromOffset(21,40),UDim2.fromOffset(280,22),10,C.muted)
+ self.hud=text(top,"",UDim2.new(.38,0,0,12),UDim2.new(.62,-20,0,28),17,C.gold)
+ self.phase=text(top,"",UDim2.new(.38,0,0,42),UDim2.new(.62,-20,0,20),11,C.muted)
+ local left=frame(gui,"Planning",UDim2.fromOffset(18,104),UDim2.fromOffset(238,334))
+ text(left,"THE BASTION",UDim2.fromOffset(16,10),UDim2.fromOffset(210,26),15)
+ self.phaseHint=text(left,"",UDim2.fromOffset(16,40),UDim2.fromOffset(206,55),11,C.muted)
+ self.spawnButton=button(left,"Choose enemy entry",UDim2.fromOffset(14,106),UDim2.fromOffset(210,30),function() callbacks.mode("Spawn") end)
+ self.goalButton=button(left,"Place bastion core",UDim2.fromOffset(14,144),UDim2.fromOffset(210,30),function() callbacks.mode("Goal") end)
+ text(left,"BLOCK ONE BOUNDARY",UDim2.fromOffset(16,185),UDim2.fromOffset(210,18),10,C.muted)
+ self.boundaries={};for i,side in ipairs({"North","East","South","West"}) do self.boundaries[side]=button(left,side,UDim2.fromOffset(14+(i-1)*54,210),UDim2.fromOffset(48,30),function() callbacks.action("boundary",{side=side}) end) end
+ self.pathButton=button(left,"Route preview: ON",UDim2.fromOffset(14,253),UDim2.fromOffset(210,30),function() callbacks.path() end)
+ self.debugButton=button(left,"Navigation inspector",UDim2.fromOffset(14,291),UDim2.fromOffset(210,28),function() self.debug.Visible=not self.debug.Visible end)
+ local help=frame(gui,"Controls",UDim2.fromOffset(18,452),UDim2.fromOffset(238,129))
+ text(help,"FIELD CONTROLS",UDim2.fromOffset(16,9),UDim2.fromOffset(206,22),11,C.accent)
+ text(help,"WASD / middle drag  ·  Pan\nScroll  ·  Zoom      R  ·  Rotate\n1–5  ·  Towers      6  ·  Wall\nRight click / Esc  ·  Cancel\nDrag left mouse to lay walls",UDim2.fromOffset(16,34),UDim2.fromOffset(206,84),11,C.muted)
+ self.selected=frame(gui,"Selected",UDim2.new(1,-302,0,104),UDim2.fromOffset(284,510));self.selected.Visible=false
+ self.debug=frame(gui,"Debug",UDim2.fromOffset(270,104),UDim2.fromOffset(350,235));self.debug.Visible=false
+ self.debugText=text(self.debug,"",UDim2.fromOffset(16,12),UDim2.new(1,-32,1,-24),11,C.accent);self.debugText.TextYAlignment=Enum.TextYAlignment.Top
+ local bottom=frame(gui,"BuildMenu",UDim2.new(.5,-510,1,-136),UDim2.fromOffset(1020,118),C.bg);self.bottom=bottom
+ text(bottom,"YOUR DEFENSE",UDim2.fromOffset(16,8),UDim2.fromOffset(200,18),10,C.muted)
+ self.purchase={};for i,kind in ipairs({"Brawler","Sniper","Summoner","Banker","Engineer"}) do
+  local d=defs[kind];self.purchase[kind]=button(bottom,i.."  "..kind.."\n$"..d.Cost,UDim2.fromOffset(14+(i-1)*126,32),UDim2.fromOffset(118,67),function() callbacks.mode(kind) end,Color3.new(table.unpack(d.Color)):Lerp(C.bg,.65))
+ end
+ self.purchase.Wall=button(bottom,"6  WALL\n$"..config.WallCost.." · drag to build",UDim2.fromOffset(644,32),UDim2.fromOffset(138,67),function() callbacks.mode("Wall") end)
+ self.start=button(bottom,"START WAVE  →",UDim2.fromOffset(798,32),UDim2.fromOffset(208,67),function() callbacks.action("start",{}) end,Color3.fromRGB(49,121,105))
+ self.message=text(gui,"",UDim2.new(.5,-330,1,-183),UDim2.fromOffset(660,35),13,C.text);self.message.TextXAlignment=Enum.TextXAlignment.Center;self.message.BackgroundColor3=C.bg;self.message.BackgroundTransparency=.1;corner(self.message)
+ self.tool=text(gui,"SELECT · Click a tower to inspect",UDim2.new(.5,-250,0,99),UDim2.fromOffset(500,27),11,C.accent);self.tool.TextXAlignment=Enum.TextXAlignment.Center
+ local over=frame(gui,"GameOver",UDim2.new(.5,-230,.5,-140),UDim2.fromOffset(460,280),C.bg);over.Visible=false;self.over=over
+ self.overTitle=text(over,"",UDim2.fromOffset(25,30),UDim2.fromOffset(410,50),28,C.accent);self.overTitle.TextXAlignment=Enum.TextXAlignment.Center
+ self.overText=text(over,"",UDim2.fromOffset(30,90),UDim2.fromOffset(400,90),14,C.muted);self.overText.TextXAlignment=Enum.TextXAlignment.Center
+ button(over,"REBUILD THE BASTION",UDim2.fromOffset(50,205),UDim2.fromOffset(360,45),function() callbacks.action("restart",{}) end,Color3.fromRGB(49,121,105))
+ return self
+end
+function UI:notify(message,ok)
+ self.noticeUntil=os.clock()+3;self.message.Text=message;self.message.TextColor3=if ok then C.accent else C.danger
+end
+function UI:setMode(mode,rotation)
+ self.mode=mode;self.tool.Text=if mode then string.upper(mode).." · Click to place   |   Rotation "..rotation.."°   |   Right click cancels" else "SELECT · Click a tower or wall to inspect"
+ for name,b in pairs(self.purchase) do b.TextColor3=if mode==name then C.accent else C.text end
+end
+local function fmt(v) return if math.abs(v)>=100 then string.format("%.0f",v) else string.format("%.1f",v) end
+function UI:renderSelection(state,selection)
+ if not selection then self.selected.Visible=false;self.selectedKey=nil;return end
+ local t=nil;local w=nil;for _,v in ipairs(state.towers) do if v.x==selection.x and v.z==selection.z then t=v end end
+ for _,v in ipairs(state.walls) do if v.x==selection.x and v.z==selection.z then w=v end end
+ if not t and not w then self.selected.Visible=false;self.selectedKey=nil;return end
+ self.selected.Visible=true
+ local signature=if t then "T"..t.id..":"..t.level..":"..t.points..":"..t.targeting..":"..tostring(t.wall)..":"..state.phase else "W"..w.id..":"..state.phase
+ if self.selectedKey~=signature then
+  self.selectedKey=signature
+  for _,child in ipairs(self.selected:GetChildren()) do if child:IsA("GuiObject") then child:Destroy() end end
+  local f=self.selected
+  text(f,t and t.kind or "Bastion wall",UDim2.fromOffset(18,13),UDim2.fromOffset(250,28),21)
+  self.status=text(f,"",UDim2.fromOffset(18,47),UDim2.fromOffset(250,20),11,C.accent)
+  self.health=text(f,"",UDim2.fromOffset(18,75),UDim2.fromOffset(250,20),12)
+  self.xp=text(f,"",UDim2.fromOffset(18,101),UDim2.fromOffset(250,20),11,C.gold)
+  if t then
+   local scroll=Instance.new("ScrollingFrame");scroll.Name="StatUpgrades";scroll.Position=UDim2.fromOffset(14,135);scroll.Size=UDim2.fromOffset(256,235);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=3;scroll.Parent=f
+   local hpBar=frame(f,"HealthTrack",UDim2.fromOffset(18,96),UDim2.fromOffset(248,3),C.line);hpBar.BackgroundTransparency=0;self.hpFill=Instance.new("Frame");self.hpFill.BorderSizePixel=0;self.hpFill.BackgroundColor3=C.accent;self.hpFill.Size=UDim2.fromScale(1,1);self.hpFill.Parent=hpBar
+   local xpBar=frame(f,"XPTrack",UDim2.fromOffset(18,128),UDim2.fromOffset(248,3),C.line);xpBar.BackgroundTransparency=0;self.xpFill=Instance.new("Frame");self.xpFill.BorderSizePixel=0;self.xpFill.BackgroundColor3=C.gold;self.xpFill.Size=UDim2.fromScale(0,1);self.xpFill.Parent=xpBar
+   local y=0
+   for _,stat in ipairs(self.cb.stats(t.kind)) do
+    local row=text(scroll,stat.."   "..fmt(t.stats[stat]),UDim2.fromOffset(4,y),UDim2.fromOffset(204,28),11,C.muted)
+    if t.points>0 and state.phase=="Preparation" then button(scroll,"+",UDim2.fromOffset(216,y),UDim2.fromOffset(30,26),function() self.cb.action("upgrade",{x=t.x,z=t.z,stat=stat}) end,Color3.fromRGB(51,111,96)) end
+    y+=32
+   end;scroll.CanvasSize=UDim2.fromOffset(0,y)
+   button(f,"Target: "..t.targeting,UDim2.fromOffset(16,383),UDim2.fromOffset(252,30),function()
+    local options={"First","Nearest","Strongest"};local index=table.find(options,t.targeting) or 1;self.cb.action("target",{x=t.x,z=t.z,mode=options[index%#options+1]})
+   end)
+   button(f,"Repair",UDim2.fromOffset(16,423),UDim2.fromOffset(120,32),function() self.cb.action("repair",{x=t.x,z=t.z}) end)
+   button(f,"Sell  $"..math.floor(self.defs[t.kind].Cost*self.config.SellFraction),UDim2.fromOffset(146,423),UDim2.fromOffset(122,32),function() self.cb.action("sell",{x=t.x,z=t.z}) end,Color3.fromRGB(116,70,59))
+   if w then button(f,"Sell support wall · tower drops",UDim2.fromOffset(16,465),UDim2.fromOffset(252,30),function() self.cb.action("sell",{x=w.x,z=w.z,wallOnly=true}) end) end
+  else
+   text(f,"Permanent to normal enemies.\nSupports one protected tower.\nMounted range is halved.\n\nFuture siege damage may destroy walls.",UDim2.fromOffset(18,140),UDim2.fromOffset(248,140),13,C.muted)
+   button(f,"Sell wall  $"..math.floor(self.config.WallCost*self.config.SellFraction),UDim2.fromOffset(16,320),UDim2.fromOffset(252,35),function() self.cb.action("sell",{x=w.x,z=w.z,wallOnly=true}) end,Color3.fromRGB(116,70,59))
+  end
+ end
+ self.status.Text=if t then "LEVEL "..t.level.."  ·  "..(t.wall and "PROTECTED / HALF RANGE" or "GROUND / VULNERABLE") else "WALL  ·  INDESTRUCTIBLE TO NORMAL ENEMIES"
+ if t and self.hpFill then self.hpFill.Size=UDim2.fromScale(math.clamp(t.hp/t.stats.Health,0,1),1);self.xpFill.Size=UDim2.fromScale(math.clamp(t.xp/t.nextXP,0,1),1) end
+ self.health.Text=if t then "Health  "..math.ceil(t.hp).." / "..math.ceil(t.stats.Health) else "Wall health  "..w.hp.." / "..w.maxHP
+ self.xp.Text=if t then "XP "..math.floor(t.xp).." / "..t.nextXP.."   ·   "..t.points.." upgrade points" else "Cell "..w.x..", "..w.z
+end
+function UI:update(s,selection)
+ self.hud.Text=string.format("$ %s     CORE %d / %d     WAVE %d / %d     ENEMIES %d",s.money,s.health,s.baseHealth,s.wave,s.waveCount,s.remaining)
+ self.phase.Text=string.upper(s.phase).."   /   "..#s.towers.." TOWERS   /   "..#s.walls.." WALLS   /   "..s.kills.." ELIMINATED"
+ local upcoming={};for _,group in ipairs(s.upcoming or {}) do table.insert(upcoming,group[2].." "..group[1]) end
+ self.phaseHint.Text=if s.locked then "Layout locked. Rebuild defenses between waves.\nNext: "..table.concat(upcoming,", ") else "Choose an orange edge pad and a core cell. Block one boundary.\nDefault layout is ready to play."
+ for side,b in pairs(self.boundaries) do b.BackgroundColor3=if side==s.boundary then Color3.fromRGB(52,113,98) else Color3.fromRGB(44,65,71);b.TextTransparency=s.locked and .6 or 0 end
+ self.spawnButton.TextTransparency=s.locked and .6 or 0;self.goalButton.TextTransparency=s.locked and .6 or 0
+ self.start.Text=if s.phase=="Combat" then "WAVE IN PROGRESS\n"..s.remaining.." enemies remaining" else "START WAVE "..math.min(s.wave+1,s.waveCount).."  →"
+ self.start.BackgroundColor3=if s.phase=="Preparation" then Color3.fromRGB(49,121,105) else Color3.fromRGB(48,62,68)
+ if not self.noticeUntil or os.clock()>self.noticeUntil then self.message.Text=s.message;self.message.TextColor3=C.text end
+ local decisions={};for i,d in ipairs(s.decisions) do if i>5 then break end;table.insert(decisions,d.kind.." #"..d.id.." → "..d.mode..(d.target and " ATTACK #"..d.target or "")) end
+ self.debugText.Text=string.format("NAVIGATION INSPECTOR\n\nEnemies %d   Towers %d   Summons %d\nFlow rebuilds %d   Last field %.2f ms\nLast simulation step %.2f ms\nPreview: %s   peaceful %.1fs / combat %.1fs\n\n%s",s.enemyCount,#s.towers,s.summonCount,s.navRebuilds,s.navMS,s.tickMS,s.routeMode,s.peaceTime,s.combatTime,table.concat(decisions,"\n"))
+ self:renderSelection(s,selection)
+ self.over.Visible=s.phase=="Victory" or s.phase=="Defeat"
+ if self.over.Visible then self.overTitle.Text=s.phase=="Victory" and "THE BASTION STANDS" or "THE CORE HAS FALLEN";self.overText.Text=s.message.."\n\n"..s.kills.." enemies defeated · "..s.leaks.." reached your core" end
+end
+UI.colors=C
+return UI
+]]></ProtectedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX00000039">
+        <Properties>
+          <string name="Name">VisualController</string>
+          <ProtectedString name="Source"><![CDATA[local V={};V.__index=V
+local function part(parent,name,size,color)
+ local p=Instance.new("Part");p.Name=name;p.Size=size;p.Color=color;p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.Material=Enum.Material.Neon;p.CastShadow=false;p.Parent=parent;return p
+end
+local function beam(p,a,b,width)
+ local length=(b-a).Magnitude;p.Size=Vector3.new(width,width,math.max(.02,length));p.CFrame=CFrame.lookAt((a+b)/2,b)
+end
+function V.new(config)
+ local folder=Instance.new("Folder");folder.Name="PathforgeClientVisuals";folder.Parent=workspace
+ local path=Instance.new("Folder");path.Name="ExpectedRoute";path.Parent=folder
+ local range=Instance.new("Folder");range.Name="TowerRange";range.Parent=folder
+ local self=setmetatable({config=config,folder=folder,path=path,range=range,pathOn=true,pool={}},V)
+ self.ghost=part(folder,"PlacementPreview",Vector3.new(3.8,.35,3.8),Color3.fromRGB(107,239,180));self.ghost.Transparency=1
+ for _=1,60 do local p=part(folder,"AttackTrace",Vector3.one,Color3.fromRGB(255,222,138));p.Transparency=1;table.insert(self.pool,{part=p,life=0}) end
+ return self
+end
+function V:pos(x,z,y) local c=self.config;return Vector3.new((x-(c.GridSize+1)/2)*c.CellSize,y,(z-(c.GridSize+1)/2)*c.CellSize) end
+function V:placement(x,z,valid,rotation,mounted)
+ if not x then self.ghost.Transparency=1;return end
+ self.ghost.Color=if valid then Color3.fromRGB(105,239,176) else Color3.fromRGB(255,102,99)
+ self.ghost.Transparency=.35;self.ghost.CFrame=CFrame.new(self:pos(x,z,mounted and 5.4 or .35))*CFrame.Angles(0,math.rad(rotation),0)
+end
+function V:updateState(state,selected)
+ local pathKey=tostring(self.pathOn)..state.routeMode..table.concat(state.path,",")
+ if pathKey~=self.pathKey then
+  self.pathKey=pathKey;self.path:ClearAllChildren()
+  if self.pathOn then
+   local previous=nil
+   for _,k in ipairs(state.path) do
+    local x=(k-1)%self.config.GridSize+1;local z=math.floor((k-1)/self.config.GridSize)+1;local position=self:pos(x,z,.16)
+    if previous then local p=part(self.path,"Route",Vector3.one,if state.routeMode=="Peaceful" then Color3.fromRGB(111,223,204) else Color3.fromRGB(242,185,99));p.Transparency=.25;beam(p,previous,position,.16) end
+    previous=position
+   end
+  end
+ end
+ local tower=nil;if selected then for _,t in ipairs(state.towers) do if t.x==selected.x and t.z==selected.z then tower=t end end end
+ local key=tower and tower.id..":"..tower.stats.Range or "none"
+ if key~=self.rangeKey then
+  self.rangeKey=key;self.range:ClearAllChildren()
+  if tower and tower.stats.Range>0 then
+   local center=self:pos(tower.x,tower.z,.25);local r=tower.stats.Range
+   for i=1,64 do local a=(i-1)/64*math.pi*2;local b=i/64*math.pi*2
+    local p=part(self.range,"Range",Vector3.one,Color3.fromRGB(129,216,246));p.Transparency=.25
+    beam(p,center+Vector3.new(math.cos(a)*r,0,math.sin(a)*r),center+Vector3.new(math.cos(b)*r,0,math.sin(b)*r),.18)
+   end
+  end
+ end
+end
+function V:effects(effects)
+ for _,e in ipairs(effects) do
+  local slot=nil;for _,s in ipairs(self.pool) do if s.life<=0 then slot=s;break end end
+  if not slot then break end
+  slot.life=.18;slot.part.Color=if e.kind=="Enemy" then Color3.fromRGB(255,115,95) else Color3.fromRGB(247,226,158)
+  beam(slot.part,self:pos(e.x,e.z,3),self:pos(e.tx,e.tz,2),.15);slot.part.Transparency=0
+ end
+end
+function V:update(dt) for _,s in ipairs(self.pool) do if s.life>0 then s.life=math.max(0,s.life-dt);s.part.Transparency=1-s.life/.18 end end end
+return V
+]]></ProtectedString>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterGui" referent="RBX00000040">
+    <Properties>
+      <string name="Name">StarterGui</string>
+    </Properties>
+  </Item>
+  <Item class="Lighting" referent="RBX00000041">
+    <Properties>
+      <string name="Name">Lighting</string>
+    </Properties>
+  </Item>
+  <Item class="Players" referent="RBX00000042">
+    <Properties>
+      <string name="Name">Players</string>
+      <bool name="CharacterAutoLoads">false</bool>
+    </Properties>
+  </Item>
+</roblox>

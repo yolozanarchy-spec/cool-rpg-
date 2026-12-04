@@ -1,0 +1,25 @@
+PASS: all 26 actual Luau sources compiled.
+
+PASS	Preparation is idle and unauthorized economy requests fail
+PASS	Spawn, core, boundary validation and post-start locking
+PASS	Walls cannot seal the spawn; overlapping, occupied markers, overspending rejected
+PASS	Wall mount halves upgraded range; siege drop preserves tower
+PASS	50 percent rule chooses peaceful around expensive tower, combat through cheap tower
+PASS	Shared fields cached; structural changes invalidate navigation
+PASS	All five towers contribute and independently earn XP
+PASS	Ground tower obstruction is attacked and destroyed
+PASS	Wall avoidance, healing, friendly retaliation and mounted immunity
+PASS	Sell clears summon data and manual repair charges correctly
+PASS	Victory, defeat, wave rewards, queued spawns and clean restart
+PASS	All 20 configured waves complete under deterministic test defense
+PASS	Client prediction agrees with authoritative placement on sealing, mounts, and budgets
+PASS	No peaceful route still permits fighting through ground towers
+PASS	Summon retaliation and immunity of wall tower to a nearby berserker
+PASS	Actual enemy movement follows wall detour and damages the core
+RESULT	16	tests passed
+
+Simulation benchmark: 200 steps, start 200 enemies / 30 towers; 0.98ms median / 7.75ms p95 / 42.28ms worst; 0.422s total; 4 shared field rebuilds
+
+PASS: /workspace/pathforge/dist/Pathforge.rbxlx: 78,587 bytes, 26 exact script sources, correct entrypoints and 4 remotes
+
+Roblox Studio, live client UI/camera, and live replication were NOT tested.

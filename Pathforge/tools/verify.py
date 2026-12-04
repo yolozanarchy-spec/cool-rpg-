@@ -1,0 +1,32 @@
+"""Compile actual sources, run the simulation tests/benchmark, rebuild/read the place."""
+from pathlib import Path
+import argparse
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser()
+parser.add_argument('--luau-bin', type=Path, help='Directory containing luau and luau-compile; otherwise use PATH')
+a = parser.parse_args()
+
+def exe(name):
+    return str(a.luau_bin / name) if a.luau_bin else name
+
+log = []
+files = sorted((ROOT / 'src').rglob('*.lua'))
+for file in files:
+    result = subprocess.run([exe('luau-compile'), str(file)], capture_output=True, text=True)
+    if result.returncode:
+        sys.stderr.write(result.stderr)
+        raise SystemExit(result.returncode)
+log.append(f'PASS: all {len(files)} actual Luau sources compiled.')
+for command in ([exe('luau'), 'tests/run.luau'], [exe('luau'), 'tests/benchmark.luau'], [sys.executable, 'tools/build_place.py']):
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    print(result.stdout, end='')
+    if result.returncode:
+        sys.stderr.write(result.stderr)
+        raise SystemExit(result.returncode)
+    log.append(result.stdout.strip())
+text = '\n\n'.join(log) + '\n\nRoblox Studio, live client UI/camera, and live replication were NOT tested.\n'
+(ROOT / 'docs' / 'validation.txt').write_text(text)
+print(log[0])

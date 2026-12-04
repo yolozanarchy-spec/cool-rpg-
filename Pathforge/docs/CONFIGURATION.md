@@ -1,0 +1,58 @@
+# Configuration and extension guide
+
+Runtime modules use Roblox Instances for `require`; pure simulation modules also accept Luau CLI file paths. Keep both forms working when adding a dependency. No client setting grants authority over server state.
+
+## Global settings
+
+Edit `src/ReplicatedStorage/Shared/Config.lua`, then rebuild the XML place or sync with Rojo.
+
+- `GridSize=40`, `CellSize=4` produce the 160-stud arena. The initial spawn/core and orange pad locations are currently tuned to 40 cells in GridService/WorldService; update those when changing GridSize. The size is intentionally provisional, not an arbitrary-map editor.
+- `StartMoney`, `BaseHealth`, `WallCost`, `WallHealth`, `MaxWalls`, `MaxTowers`, `MinSeparation`, `SellFraction` and `RepairCostPerHP` govern the build economy and validation.
+- `PeacefulThreshold=.5` is the requested 50% time comparison. `DecisionCooldown=1.5` is seconds between voluntary route choices. Topology changes take effect at the next centered waypoint; complete flow fields are shared and cached.
+- `Tick=.1` is a 10Hz simulation. The server allows at most five catch-up steps and discards excessive lag. `SnapshotInterval=.35` controls HUD snapshots. This is separate from world Part replication.
+- `SpawnInterval=.9`, `MaxEnemies=250`, `WaveReward=150`, and wave index rewards control pacing. The canonical wave count is the WaveDefinitions list; the WaveCount default records the intended starting target of 20.
+- `XP.Damage`, `XP.Income` and `XP.Repair` multiply actual contribution XP. Tower thresholds begin at 100 and grow by 25%; tweak this in UpgradeService if needed.
+- `Camera` controls strategy pan speed and zoom limits. `Controls` maps named Roblox KeyCodes to pan, rotation, cancellation and tower tools. The keyboard UI hints show defaults and should be updated after rebinding. Mouse wheel, middle drag and right-click behavior are in the respective controllers.
+
+All costs, base health, tower health/damage, enemy rewards, spawn spacing and wave rewards are experimental.
+
+## Towers
+
+`TowerDefinitions.lua` contains exactly five defaults. Each has Cost, Health, Range (studs), Color (three 0–1 components), Role and role-specific numbers. Shared numeric keys found in StatDefinitions become upgradeable. New definitions need numeric defaults even for initially zero properties (e.g. Armour=0).
+
+Brawler and Sniper use the generic damage/AttackSpeed behavior. Summoner, Banker and Engineer have explicit behavior branches in TowerService. Replacing Engineer with a different support type therefore needs a corresponding server behavior update, a UI build-card/key mapping change, and a world adapter visual choice. It does not require changing navigation or the economy.
+
+Adding a sixth tower is outside the exactly-five starting design. If doing it later, update TowerDefinitions, TowerService if needed, UIController's purchase ordering, BuildingController's hotkeys and the controls config. No tower definition should award money or damage directly from a client.
+
+## Stats and upgrades
+
+`StatDefinitions.lua` maps a stat name to `Step` (fraction of base per point), `Add` (flat increment), `Cap` (number of points) and optional `Min`. Examples:
+
+- Damage = base × (1 + 0.10 × points).
+- AttackSpeed = base × (1 + 0.08 × points).
+- Health = base × (1 + 0.15 × points).
+- Range = base × (1 + 0.10 × points), then ×0.5 if mounted.
+- CritChance = base + 0.05 × points, capped at 12 points.
+- SummonInterval = max(1, base × (1 − 0.07 × points)).
+
+State is per placed tower: `id`, `owner`, `upgrades`, `level`, `xp`, `nextXP`, `points`, `targeting`, `hp`, `wall`, and `wallID`. Spending a point recomputes that tower only. Health upgrades add the increase in max HP to current HP. A milestone counter tracks each fifth level; attach future abilities to that server-side hook.
+
+## Enemies
+
+`EnemyDefinitions.lua` has Health, Speed (studs/sec), Damage, AttackSpeed, BaseDamage, Reward and Color. Healer adds Healing and HealRange. New profiles automatically participate in cached route planning; add their name/count to waves. Add custom behavior in EnemyService when a new type needs more than those basic attributes.
+
+Normal monsters have no callable wall-damage route. `BuildingService:damageWall(key, amount, true)` is an internal extension hook for a future server-validated siege ability. Never map the boolean directly from a remote request. It must be derived after ownership, energy, cooldown, range and ability checks.
+
+## Waves
+
+`WaveDefinitions.lua` is an ordered list of group lists. A group is `{enemyName, count, optionalHealthMultiplier}`. Groups interleave so healers do not all spawn after frontliners. Example:
+
+```lua
+{{"Walker", 12}, {"Runner", 5}, {"Healer", 2}}
+```
+
+The final default wave includes `{"Tank", 1, 6}`. The multiplier scales HP, bounty and boss presentation; boss leaks do triple base damage. UI counts follow the actual wave list. The sequence tests use direct server damage to isolate queue/reward/victory logic and do not prove balance.
+
+## Appearance
+
+`WorldService.lua` generates the map, boundary, entry/core, simple tower shapes and enemy models. `UIController.lua` owns the palette and HUD. `VisualController.lua` produces local route/range lines and a bounded attack-trace pool. Assets are intentionally procedural. Replace visuals here without moving simulation into the visual adapter.
