@@ -1,6 +1,6 @@
 {
   ".gitignore": "cfb8f3d6f12a033f77a58122e34f6bf59877efe2148ee3e55e68619741d612f4",
-  "README.md": "73277cd2bd48bbe801ca0b4b6e1123f4a684f98a53ee440e6963c03047142759",
+  "README.md": "b021a119fd76994ffef7ac06e55c2a41f0a144624be947911f60b45d1674debc",
   "assets/models.json": "6264c354cf476b4b0db6aaa6cf20a182f449c265251ccd9d688c7dcd8d32f714",
   "default.project.json": "98e29da5aff80e5368dee17d830228a85d1060441d7f664ad7bf46a3bf1f26e3",
   "dist/Pathforge-3D-Models.rbxmx": "3a2124108909baef61941acc016373b112bda511ee6417de2bf8fdfd686a720d",
@@ -50,7 +50,8 @@
   "tests/run.luau": "f9591948182bcb593d22f5877cb7da11200cd6fb5cd6afc65e4bbc7acbcb036c",
   "tools/build_place.py": "e7159377739881513f141c8f8c7e6696c78ac320253cb00eb4d5241a9e2ca6d3",
   "tools/create_models.py": "46b09128d9034ab9893b73e42a3ac7719ffc01a5dadddbe4e204c0f20c6eae6b",
-  "tools/package.py": "e7af8e8e80797fe078b1426cadbabc74c8ce764f843a0a4164971834135f147b",
+  "tools/pack_studio_download.py": "f2823545b94184d146988a803f9f1c89f9c4569ec531a513a30142adc3fa4be0",
+  "tools/package.py": "8fc7da3be076dcab2640b50582b01d4bd242fb3dfd4a09f13e01d1942956da29",
   "tools/render_models.py": "be60eb57a6f201fecf78df393b3fd407011c945861d578abd4429b0087be4fb6",
   "tools/render_upgraded_models.py": "8dc0db708b6b5a056521060916a8b3e05dbd162172a269cc6380f6a0118867a0",
   "tools/requirements.txt": "e9ad6b8ad343a83ea8da444b4ec8d089d3ed4c5afcebf87c3f14c4ae5ea5668e",

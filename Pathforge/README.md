@@ -6,7 +6,7 @@ This is a separate project from Cool RPG. It includes real Luau gameplay code, a
 
 ## Direct Studio download
 
-[Download Pathforge-3D-v2.rbxlx](https://github.com/yolozanarchy-spec/cool-rpg-/raw/refs/heads/pathforge-prototype/Pathforge/dist/Pathforge-3D-v2.rbxlx) — the complete playable place with upgraded models. Open it directly with **Roblox Studio → File → Open from File**. A ready-made model showcase is visible immediately; press **Play** for the game.
+[Download the Studio ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/raw/refs/heads/pathforge-prototype/Pathforge/dist/Pathforge-3D-v2-Studio.zip) — extract it, then open `Pathforge-3D-v2.rbxlx` with **Roblox Studio → File → Open from File**. The ZIP prevents your browser from displaying the XML as a web page. A ready-made model showcase is visible immediately; press **Play** for the game.
 
 ## GitHub downloads
 
