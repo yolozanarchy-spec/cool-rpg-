@@ -1,0 +1,182 @@
+"""Author native Roblox part models, then emit one catalogue for Studio, runtime and renders."""
+from pathlib import Path
+import json, math
+ROOT=Path(__file__).resolve().parents[1]
+MODELS={}
+STONE=[.27,.32,.35]; DARK=[.10,.15,.19]; STEEL=[.43,.52,.57]; LIGHT=[.68,.76,.75]; GOLD=[.92,.66,.24]
+ORANGE=[.92,.43,.19]; BLUE=[.23,.52,.83]; PURPLE=[.56,.31,.81]; MINT=[.15,.65,.50]
+WHITE=[.84,.94,.92]
+class Model:
+ def __init__(self,name,role):self.name=name;self.parts=[];MODELS[name]={'role':role,'parts':self.parts}
+ def part(self,n,p,s,c,r=None,shape='Block',m='SmoothPlastic'):
+  self.parts.append(dict(n=n,p=[round(v,6) for v in p],s=[round(v,6) for v in s],c=c,r=[round(v,6) for v in (r or [0,0,0])],shape=shape,m=m))
+ def box(self,n,p,s,c,r=None,m='SmoothPlastic'):self.part(n,p,s,c,r,m=m)
+ def cyl(self,n,p,s,c,r=None,m='Metal'):self.part(n,p,s,c,r,shape='Cylinder',m=m)
+ def ball(self,n,p,s,c,m='Neon'):self.part(n,p,s,c,shape='Ball',m=m)
+ def gem(self,center,radius,halfheight,color):
+  # Closed faceted diamond shell: each triangular face is two native WedgeParts.
+  def sub(a,b):return [a[i]-b[i] for i in range(3)]
+  def length(a):return math.sqrt(sum(v*v for v in a))
+  def unit(a):l=length(a);return [v/l for v in a]
+  def cross(a,b):return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+  ring=[(center[0]+radius,center[1],center[2]),(center[0],center[1],center[2]+radius),(center[0]-radius,center[1],center[2]),(center[0],center[1],center[2]-radius)]
+  for tip in (-1,1):
+   apex=(center[0],center[1]+tip*halfheight,center[2])
+   for i in range(4):
+    a,b=ring[i],ring[(i+1)%4];mid=[(a[j]+b[j])*.5 for j in range(3)]
+    for end in (a,b):
+     y=unit(sub(apex,mid));z=[-v for v in unit(sub(end,mid))];x=cross(y,z)
+     R=[[x[j],y[j],z[j]] for j in range(3)]
+     angleY=math.asin(max(-1,min(1,R[0][2])))
+     angleX=math.atan2(-R[1][2],R[2][2]);angleZ=math.atan2(-R[0][1],R[0][0])
+     h,d=length(sub(apex,mid)),length(sub(end,mid))
+     position=[mid[j]+y[j]*h*.5-z[j]*d*.5 for j in range(3)]
+     tint=[min(1,v*(.85+.05*i)) for v in color]
+     self.part('Crystal facet',position,(.025,h,d),tint,[math.degrees(angleX),math.degrees(angleY),math.degrees(angleZ)],shape='Wedge',m='Neon')
+ def base(self,color):
+  self.cyl('Circular footing',(0,.20,0),(3.7,.40,3.7),DARK)
+  self.box('Stone plinth',(0,.57,0),(3.15,.38,3.15),STONE)
+  self.box('Color band',(0,.82,0),(2.88,.16,2.88),color)
+  for x in (-1.37,1.37):
+   for z in (-1.37,1.37):self.box('Corner block',(x,.96,z),(.4,.52,.4),STEEL)
+ def eye(self,x,y,z,c=WHITE):self.box('Glowing lens',(x,y,z),(.24,.16,.08),c,m='Neon')
+ def cross(self,p,color=WHITE,size=1):
+  x,y,z=p;self.box('Repair cross vertical',(x,y,z),(.18*size,.68*size,.08),color,m='Neon');self.box('Repair cross horizontal',(x,y,z),(.60*size,.18*size,.09),color,m='Neon')
+# Brawler: compact armored robot with oversized fists.
+a=Model('Brawler','Orange armored close-combat bastion');a.base(ORANGE)
+a.box('Torso',(0,1.75,0),(1.7,1.55,1.15),DARK)
+a.box('Chest plate',(0,1.8,-.65),(1.45,1.05,.24),ORANGE)
+a.box('Head',(0,3.02,-.05),(1.15,.83,1.03),ORANGE)
+a.box('Visor',(0,3.02,-.59),(.94,.27,.10),DARK)
+for x in (-.28,.28):a.eye(x,3.05,-.66)
+for side in (-1,1):
+ a.box('Shoulder',(side*1.02,2.46,0),(.68,.63,.86),STEEL)
+ a.box('Forearm',(side*1.26,1.78,-.28),(.63,.73,.69),DARK,r=[0,0,side*12])
+ a.box('Armored fist',(side*1.20,1.90,-.76),(.90,.72,.82),ORANGE)
+ for k in (-.24,0,.24):a.box('Steel knuckle',(side*1.2+k,2.05,-1.19),(.15,.34,.13),LIGHT)
+ a.box('Helmet rivet',(side*.43,3.31,-.60),(.12,.12,.1),LIGHT)
+a.box('Helmet crest',(0,3.52,0),(.36,.20,.70),STEEL)
+# Sniper: braced watchtower, long barrel, scope and front insignia.
+a=Model('Sniper','Blue elevated precision turret');a.base(BLUE)
+for x in (-.83,.83):
+ for z in (-.83,.83):a.box('Braced strut',(x,1.72,z),(.28,1.8,.28),STEEL,r=[z*10,0,-x*10])
+a.box('Upper platform',(0,2.64,0),(2.70,.30,2.70),STONE)
+for x in (-1.22,1.22):a.box('Guard rail',(x,3.02,0),(.16,.55,2.45),BLUE)
+a.box('Banner',(0,2.12,-1.29),(.85,.92,.1),BLUE)
+a.cross((0,2.16,-1.37),WHITE,.55)
+a.cyl('Turret bearing',(0,2.95,0),(1.35,.40,1.35),DARK)
+a.box('Receiver',(0,3.27,-.30),(.95,.62,1.15),BLUE)
+a.cyl('Long rifle barrel',(0,3.29,-1.43),(.22,1.75,.22),STEEL,[90,0,0])
+a.cyl('Muzzle ring',(0,3.29,-2.27),(.38,.26,.38),DARK,[90,0,0])
+a.cyl('Scope',(0,3.75,-.24),(.30,.85,.30),DARK,[90,0,0])
+a.ball('Scope lens',(0,3.75,-.67),(.24,.24,.08),[.18,.83,1])
+# Summoner: luminous floating crystal, ring, four runic pillars.
+a=Model('Summoner','Violet rune shrine with floating crystal');a.base(PURPLE)
+a.cyl('Ritual pedestal',(0,1.34,0),(2.18,.85,2.18),STONE)
+a.cyl('Runic ring',(0,1.82,0),(2.50,.18,2.50),PURPLE,m='Neon')
+a.gem((0,3.10,0),.93,1.25,[.66,.40,.96])
+for x in (-1.06,1.06):
+ for z in (-1.06,1.06):
+  a.box('Rune pillar',(x,1.58,z),(.44,1.44,.44),STONE)
+  a.box('Rune cap',(x,2.31,z),(.59,.18,.59),STEEL)
+  a.box('Rune light',(x,1.75,z-.24),(.12,.52,.06),PURPLE,m='Neon')
+for i in range(4):
+ t=i*math.pi/2;a.box('Orbiting shard',(math.cos(t)*1.3,2.8+math.sin(t)*.2,math.sin(t)*1.3),(.26,.55,.26),PURPLE,r=[25,i*45,25],m='Neon')
+# Banker: readable vault, coin stacks, gold cog and illuminated lock.
+a=Model('Banker','Gold secure vault and passive income machine');a.base(GOLD)
+a.box('Vault block',(0,2.02,0),(2.55,2.25,2.20),STONE)
+a.box('Vault face',(0,2.0,-1.19),(2.10,1.91,.18),GOLD)
+a.box('Vault door',(0,2.0,-1.31),(1.69,1.53,.15),DARK)
+a.cyl('Circular lock',(0,2.04,-1.46),(1.20,.18,1.20),GOLD,[90,0,0])
+a.cross((0,2.04,-1.59),LIGHT,.8)
+for x in (-.91,.91):
+ for y in (1.25,2.73):a.ball('Vault rivet',(x,y,-1.37),(.17,.17,.10),LIGHT,m='Metal')
+a.box('Roof trim',(0,3.22,0),(2.9,.24,2.52),GOLD)
+for x,z,count in [(-.65,0,3),(.10,.35,4),(.75,-.35,2)]:
+ for i in range(count):a.cyl('Stacked gold coin',(x,3.43+i*.13,z),(.65,.11,.65),GOLD)
+for i in range(8):
+ t=i*math.pi/4;a.box('Side gear tooth',(1.38,2.18+math.cos(t)*.61,math.sin(t)*.61),(.22,.28,.28),GOLD,r=[i*45,0,0])
+a.cyl('Side gear hub',(1.36,2.18,0),(1.02,.18,1.02),GOLD,[0,0,90])
+# Engineer: braced workshop, tool rail, articulated mechanical wrench.
+a=Model('Engineer','Teal repair workshop with articulated wrench');a.base(MINT)
+a.box('Workshop',(0,1.85,0),(2.3,1.8,1.95),STONE)
+a.box('Roof',(0,2.86,0),(2.85,.28,2.55),MINT)
+a.box('Front board',(0,1.95,-1.04),(1.12,1.11,.14),DARK);a.cross((0,2,-1.15),WHITE,1.05)
+for x in (-.93,.93):a.box('Front support',(x,1.84,-1.12),(.18,1.79,.18),GOLD)
+a.box('Tool rail',(0,1.1,-1.11),(1.8,.13,.14),STEEL)
+for x in (-.65,.65):
+ a.box('Hanging wrench handle',(x,1.44,-1.20),(.10,.61,.10),LIGHT)
+ a.box('Wrench jaw',(x,1.78,-1.20),(.27,.15,.1),LIGHT)
+a.cyl('Arm bearing',(.70,3.08,.4),(.69,.32,.69),STEEL)
+a.box('Lower hydraulic arm',(.65,3.55,.30),(.28,1.0,.28),GOLD,r=[0,0,30])
+a.box('Upper hydraulic arm',(.25,4.17,.30),(.33,1.0,.3),STEEL,r=[0,0,-40])
+a.cyl('Elbow pin',(.40,3.95,.30),(.40,.4,.40),GOLD,[90,0,0])
+a.box('Wrench stem',(-.15,4.55,.30),(.24,.65,.20),LIGHT,r=[0,0,-30])
+for x,r in [(-.46,-28),(.03,28)]:a.box('Wrench jaw',(x,4.88,.30),(.17,.53,.24),LIGHT,r=[0,0,r])
+# Enemies: compact, recognizable silhouettes. Static block rigs (no Humanoid overhead).
+def person(name,color,body=(.95,1.05,.65),leg=.8):
+ a=Model(name,name+' enemy')
+ for side in (-1,1):
+  a.box('Boot',(side*.28,.20,-.10),(.43,.36,.76),DARK)
+  a.box('Leg',(side*.28,.75,0),(.37,leg,.43),color)
+ a.box('Torso',(0,1.46,0),body,color)
+ a.box('Belt',(0,1.03,0),(1.02,.17,.70),DARK)
+ a.box('Head',(0,2.36,-.06),(.76,.72,.72),color)
+ for x in (-.19,.19):a.eye(x,2.40,-.445)
+ for side in (-1,1):a.box('Arm',(side*.72,1.43,-.05),(.34,.90,.41),color,r=[0,0,side*12])
+ return a
+
+a=person('Walker',[.40,.59,.27]);a.box('Moss shoulder',(-.64,1.99,0),(.65,.32,.76),[.31,.44,.16]);a.box('Moss crest',(-.13,2.78,0),(.38,.17,.6),[.28,.41,.13])
+a=person('Runner',[.96,.68,.21],(.70,.91,.52));a.box('Scout visor',(0,2.44,-.47),(.8,.29,.1),DARK)
+a.box('Scarf tail',(.66,1.97,.18),(.95,.15,.34),GOLD,r=[0,15,-20]);a.box('Helmet ridge',(0,2.78,.08),(.20,.16,.68),LIGHT)
+a=person('Tank',[.40,.50,.64],(1.50,1.35,.95))
+a.box('Chest armor',(0,1.59,-.54),(1.45,1.10,.18),STEEL);a.box('Great helm',(0,2.48,-.05),(1.08,.95,.93),STONE)
+a.box('Helmet visor',(0,2.43,-.55),(.80,.15,.1),[.35,.85,.92],m='Neon')
+for side in (-1,1):a.box('Heavy pauldron',(side*.89,2.02,0),(.75,.58,1.0),STEEL)
+a=person('Berserker',[.74,.25,.17]);a.box('War helm',(0,2.53,.02),(.94,.82,.88),ORANGE)
+a.box('Eyeslit',(0,2.43,-.47),(.65,.14,.1),WHITE,m='Neon')
+for side in (-1,1):
+ a.box('Helm horn',(side*.46,3.02,.01),(.20,.58,.22),GOLD,r=[0,0,-side*24])
+ a.box('Axe handle',(side*1.01,1.24,-.32),(.13,1.46,.14),DARK,r=[0,0,-side*14])
+ a.box('Axe blade',(side*1.12,1.90,-.32),(.64,.54,.18),LIGHT,r=[0,0,-side*14])
+a=person('Healer',MINT);a.box('Robe skirt',(0,.73,0),(1.13,1.23,.84),[.13,.43,.35])
+a.box('Hood',(0,2.56,.04),(.98,.91,.91),MINT);a.box('Hood shadow',(0,2.39,-.45),(.67,.52,.08),DARK)
+for x in (-.18,.18):a.eye(x,2.44,-.51)
+a.box('Healing staff',(.99,1.55,-.11),(.14,3.05,.14),GOLD)
+a.box('Staff crystal',(.99,3.27,-.11),(.48,.63,.48),[.40,1,.80],r=[0,40,30],m='Neon')
+a=person('Sentinel',PURPLE);a.box('Sentinel breastplate',(0,1.54,-.38),(.79,.80,.16),STEEL);a.box('Sentinel rune',(0,1.58,-.49),(.22,.40,.08),PURPLE,m='Neon')
+# Wall and core.
+a=Model('Wall','Stone crenellated support wall')
+a.box('Wall foundation',(0,.25,0),(3.85,.50,3.85),STONE)
+a.box('Wall main',(0,2.5,0),(3.55,4.0,3.55),[.40,.47,.48])
+for y in (1.4,2.8,4.2):a.box('Stone course',(0,y,0),(3.69,.12,3.69),STEEL)
+a.box('Tower mounting surface',(0,4.88,0),(3.85,.24,3.85),STONE)
+for x in (-1.43,1.43):
+ for z in (-1.43,1.43):a.box('Merlon',(x,4.64,z),(.57,.71,.57),LIGHT)
+a=Model('Core','Teal crystalline bastion core')
+a.cyl('Core base',(0,.24,0),(3.85,.48,3.85),DARK)
+a.cyl('Core dais',(0,.64,0),(3.3,.39,3.3),STONE)
+a.cyl('Core seal',(0,.89,0),(2.9,.13,2.9),MINT,m='Neon')
+a.gem((0,3.3,0),1.05,2.10,[.26,.95,.79])
+for i in range(4):
+ t=i*math.pi/2;x,z=math.cos(t)*1.30,math.sin(t)*1.3
+ a.box('Core buttress',(x,1.45,z),(.44,1.35,.44),STEEL)
+ a.box('Core node',(x,2.18,z),(.37,.22,.37),MINT,m='Neon')
+a=Model('SpawnPad','Enemy entry rune')
+a.cyl('Spawn ring',(0,.10,0),(3.70,.20,3.7),DARK)
+a.cyl('Spawn light',(0,.23,0),(3.1,.08,3.1),ORANGE,m='Neon')
+a.cyl('Dark center',(0,.28,0),(2.6,.06,2.6),DARK)
+for x in (-.6,.6):a.box('Entry rune',(x,.33,0),(.14,.08,1.5),ORANGE,m='Neon')
+
+def lua(value):
+ if isinstance(value,dict):return '{'+','.join('['+json.dumps(k)+']='+lua(v) for k,v in value.items())+'}'
+ if isinstance(value,(list,tuple)):return '{'+','.join(lua(v) for v in value)+'}'
+ if isinstance(value,str):return json.dumps(value,ensure_ascii=True)
+ return str(round(value,6))
+
+def write():
+ (ROOT/'assets').mkdir(exist_ok=True)
+ (ROOT/'assets/models.json').write_text(json.dumps({'version':2,'models':MODELS},indent=2)+'\n')
+ (ROOT/'src/ReplicatedStorage/Shared/ModelDefinitions.lua').write_text('-- Generated by tools/create_models.py; edit the authoring file, not this table.\nreturn '+lua(MODELS)+'\n')
+ print('Authored',len(MODELS),'models /',sum(len(v['parts']) for v in MODELS.values()),'native geometric parts')
+if __name__=='__main__':write()

@@ -1,4 +1,4 @@
-PASS: all 26 actual Luau sources compiled.
+PASS: all 28 actual Luau sources compiled.
 
 PASS	Preparation is idle and unauthorized economy requests fail
 PASS	Spawn, core, boundary validation and post-start locking
@@ -18,8 +18,13 @@ PASS	Summon retaliation and immunity of wall tower to a nearby berserker
 PASS	Actual enemy movement follows wall detour and damages the core
 RESULT	16	tests passed
 
-Simulation benchmark: 200 steps, start 200 enemies / 30 towers; 0.98ms median / 7.75ms p95 / 42.28ms worst; 0.422s total; 4 shared field rebuilds
+Simulation benchmark: 200 steps, start 200 enemies / 30 towers; 0.88ms median / 7.26ms p95 / 53.20ms worst; 0.393s total; 4 shared field rebuilds
 
-PASS: /workspace/pathforge/dist/Pathforge.rbxlx: 78,587 bytes, 26 exact script sources, correct entrypoints and 4 remotes
+PASS: 14 runtime model definitions / 289 parts; five distinct towers, five enemies, finite dimensions, valid shapes/materials and support assets
+
+Authored 14 models / 289 native geometric parts
+PASS: /workspace/cool-rpg-/Pathforge/dist/Pathforge.rbxlx: 953,785 bytes, 28 exact scripts; 14 prebuilt models, visible showcase, 4 remotes
+
+PASS: delivered place/prefab pack: 14 models / 289 visible parts, exact sizes/positions, orthonormal transforms, canonical colors, valid pivots, visible edit-mode showcase
 
 Roblox Studio, live client UI/camera, and live replication were NOT tested.

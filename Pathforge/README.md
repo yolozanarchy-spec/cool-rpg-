@@ -1,8 +1,12 @@
-# Pathforge — Roblox siege-defense prototype
+# Pathforge — 3D model upgrade v0.2
 
 Design the maze. Build the bastion. Let the enemy choose whether to go around your towers or fight through them.
 
 This is a separate project from Cool RPG. It includes real Luau gameplay code, a generated Roblox XML place, and Rojo-compatible source. All visuals use native Roblox parts and UI; no paid assets, external plugins, API keys, or external runtime downloads are needed to play in Studio.
+
+## Direct Studio download
+
+[Download Pathforge-3D-v2.rbxlx](https://github.com/yolozanarchy-spec/cool-rpg-/raw/refs/heads/pathforge-prototype/Pathforge/dist/Pathforge-3D-v2.rbxlx) — the complete playable place with upgraded models. Open it directly with **Roblox Studio → File → Open from File**. A ready-made model showcase is visible immediately; press **Play** for the game.
 
 ## GitHub downloads
 
@@ -13,20 +17,20 @@ These files live on the dedicated `pathforge-prototype` branch under `Pathforge/
 
 ## 3D model previews
 
-The game uses **3D Roblox parts with an angled strategy camera**. See [current models and proposed art direction](previews/README.md) for the implemented placeholder geometry and the separate finished-design concept. The polished concept art is not included as implemented game models.
+The game uses **3D Roblox parts with an angled strategy camera**. Version 2 implements 14 native model designs: five detailed towers, five character-shaped enemies, a sentinel, crenellated wall, faceted core and entry rune. See the [actual upgraded model render and import instructions](previews/README.md). The earlier concept art remains a separate aspirational reference.
 
 ## Open in Roblox Studio
 
 1. Download and extract `Pathforge-prototype.zip`.
-2. In **Roblox Studio**, use **File → Open from File…** and select `dist/Pathforge.rbxlx`.
-3. Press **Play** (F5), not Run. Wait for the HUD. The camera is controlled by a LocalScript and no avatar is spawned.
+2. In **Roblox Studio**, use **File → Open from File…** and select `dist/Pathforge-3D-v2.rbxlx`.
+3. The place opens with a visible 3D model gallery. Press **Play** (F5), not Run, to start the game. Wait for the HUD. The camera is controlled by a LocalScript and no avatar is spawned.
 4. Start in preparation with **$2,000** and **100 core health**. No wave starts automatically.
 5. Build walls and a mix of towers. The default entry, core and north boundary are valid, so marker setup is optional. Try two Snipers near the middle of the route plus a Brawler and a Banker, leaving a budget for walls. This is a starting experiment, not a verified winning build.
 6. Click **Start Wave**. After the wave, rebuild, repair and spend each tower's earned upgrade points.
 
 No HTTP access, DataStores or Studio API access settings are required. The easiest import is the place file. Do not merge this place over an existing published experience; test it as a new place.
 
-**Validation status:** 16 executable Luau simulation tests pass; all 26 source scripts compile; the XML place is read back and its embedded scripts checked. Roblox Studio is unavailable in the development environment. Studio loading, interactive UI/camera, rendering and live networking have **not** been run here. See `docs/TESTING.md` for the precise boundary between automated evidence and Studio checks.
+**Validation status:** 16 executable Luau simulation tests pass; all 28 source scripts compile; the model catalogue and actual exported prefabs also pass geometry/pivot/color checks; the XML place is read back and its embedded scripts checked. Roblox Studio is unavailable in the development environment. Studio loading, interactive UI/camera, rendering and live networking have **not** been run here. See `docs/TESTING.md` for the precise boundary between automated evidence and Studio checks.
 
 ## Controls
 
@@ -71,7 +75,7 @@ Green previews indicate predicted valid placement; red previews explain why the 
 - Friendly sentinels phase through structures and cannot block paths. They are not fully routed agents. Healers use a configured fallback attack of 4 damage at 1 attack/sec.
 - Structures can be modified only between waves. Nonfunctional button states are enforced by the server and explained by feedback. Keyboard bindings are configured in `Config.Controls`; HUD hints currently describe the default bindings.
 - Desktop mouse/keyboard first. UI scales with viewport size but touch controls, gamepad and accessibility testing remain unverified.
-- Enemy Parts move on the server at 10Hz. Client interpolation and large-wave replication profiling are future work. Synthetic simulation timings exclude rendering/network cost.
+- Enemy Models move on the server at 10Hz. The richer multi-part art increases rendering and replication work; live profiling remains required. Client interpolation and large-wave replication profiling are future work. Synthetic simulation timings exclude rendering/network cost.
 - The map, all builds, match XP and money reset on restart. No save/load of layouts or persistent account progression.
 - The linked visual references were treated as style direction. This is an original placeholder-part presentation, not a reproduction of the referenced screenshots.
 

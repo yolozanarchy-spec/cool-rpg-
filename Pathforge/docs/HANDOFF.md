@@ -1,5 +1,11 @@
 # Pathforge developer handoff
 
+## Version 2: native model implementation
+
+Actual native model geometry replaces the plain placeholders. `tools/create_models.py` writes a shared catalogue in `assets/models.json` and `Shared/ModelDefinitions.lua`; `ModelFactory` instantiates it, or clones prebuilt templates from `ServerStorage.PathforgeModels`. WorldService moves complete Models via PivotTo (including boss scaling), preserves the gameplay cell coordinates and remounts dropped towers. `tools/build_place.py` embeds a visible edit-mode showcase, a prebuilt 14-model library and a separate .rbxmx asset pack. The gallery is removed only in Play by WorldService. Rojo startup falls back to runtime model construction if prebuilt ServerStorage assets are absent.
+
+The upgraded render is generated from the same geometry; the earlier AI concept art is not the implemented model set. Tests cover both the catalogue and exported geometry; Studio integration is still unrun. Static part rigs have no skeletal animations. Profile live model motion/replication before scaling the wave counts.
+
 ## Current deliverable
 
 An asset-free, single-defender Roblox prototype with a complete simulation, server bootstrap, client controls/HUD, generated `.rbxlx`, Rojo tree and executable Luau tests. It was implemented on a Linux cloud machine without Roblox Studio. Treat Studio playtesting as the next gate. Cool RPG was not modified.

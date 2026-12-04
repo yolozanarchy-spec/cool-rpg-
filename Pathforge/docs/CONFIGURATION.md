@@ -55,4 +55,4 @@ The final default wave includes `{"Tank", 1, 6}`. The multiplier scales HP, boun
 
 ## Appearance
 
-`WorldService.lua` generates the map, boundary, entry/core, simple tower shapes and enemy models. `UIController.lua` owns the palette and HUD. `VisualController.lua` produces local route/range lines and a bounded attack-trace pool. Assets are intentionally procedural. Replace visuals here without moving simulation into the visual adapter.
+`tools/create_models.py` authors the 14 model designs. It generates `assets/models.json` and `Shared/ModelDefinitions.lua`. `ModelFactory.lua` builds those native parts or clones the matching prebuilt ServerStorage templates; `WorldService.lua` places and moves the complete models. The builder also embeds the model library and an edit-mode showcase; the renderer uses the same catalogue. Regenerate the catalogue and place after art changes. `UIController.lua` owns the palette and HUD. `VisualController.lua` produces local route/range lines and a bounded attack-trace pool. Assets are intentionally procedural. Replace visuals here without moving simulation into the visual adapter.

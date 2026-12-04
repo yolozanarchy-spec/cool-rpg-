@@ -34,5 +34,6 @@ with ZipFile(output) as z:
     assert sorted(embedded) == sorted(sources)
     for name, expected in manifest.items():
         assert sha256(z.read('Pathforge/' + name)).hexdigest() == expected
-shutil.copy2(ROOT / 'dist/Pathforge.rbxlx', a.output_dir / 'Pathforge.rbxlx')
+for filename in ('Pathforge.rbxlx', 'Pathforge-3D-v2.rbxlx', 'Pathforge-3D-Models.rbxmx'):
+    shutil.copy2(ROOT / 'dist' / filename, a.output_dir / filename)
 print(f'PASS: {output}: {output.stat().st_size:,} bytes, {len(files)} files, all CRCs/hashes/source embeddings valid')
