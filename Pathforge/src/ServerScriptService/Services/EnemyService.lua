@@ -42,7 +42,7 @@ function E:update(dt)
   if not e.path then e.stuck+=dt;e.decision=0;continue end
   local nextKey=e.path[e.index]
   if not nextKey then
-   g.health=math.max(0,g.health-p.BaseDamage*(e.boss and 3 or 1));self.units[id]=nil;g.leaks+=1;continue
+   g:damageCore(p.BaseDamage*(e.boss and 3 or 1));self.units[id]=nil;g.leaks+=1;continue
   end
   local tower=g.grid.towers[nextKey]
   if tower and not tower.wall then

@@ -6,32 +6,37 @@ from lxml import etree
 import shutil
 
 ROOT=Path(__file__).resolve().parents[1]
-place=ROOT/'dist/Pathforge-3D-v2.rbxlx'
-archive=ROOT/'dist/Pathforge-3D-v2-Studio.zip'
+place=ROOT/'dist/Pathforge-Interactive-v3.rbxlx'
+archive=ROOT/'dist/Pathforge-Interactive-v3-Studio.zip'
 assert place.exists(), 'Build the place first with tools/build_place.py'
 instructions='''PATHFORGE — ROBLOX STUDIO DOWNLOAD
 
 1. Extract this ZIP (Windows: right-click > Extract All; Mac: double-click).
 2. Open Roblox Studio.
-3. Choose File > Open from File and select Pathforge-3D-v2.rbxlx.
+3. Choose File > Open from File and select Pathforge-Interactive-v3.rbxlx.
 4. The 3D model gallery appears. Press Play (F5) to start the game.
+5. WASD walks; Tab switches character/commander mode. On gamepad use Y.
+6. Q / LB opens the build menu. Start Wave when your defenses are ready.
+7. During a wave: T / LT holds paid repair nearby, F / D-pad Up uses Rally.
+   Approach a station and use E / X to interact.
 
 The .rbxlx file is the game. Open it in Roblox Studio, not in a web browser.
 No code needs to be copied or pasted.
 
-The game contains upgraded 3D towers, enemies, walls, core and a visible
-model showcase. Script, simulation and model export checks passed;
-Roblox Studio playtesting remains unverified.
+This interactive update contains a playable character, switchable cameras,
+updated controls and defense activities. Full source, controls and limitations:
+https://github.com/yolozanarchy-spec/cool-rpg-/tree/pathforge-prototype/Pathforge
+Roblox Studio playtesting remains unverified in the Linux build environment.
 '''
 with ZipFile(archive,'w',ZIP_DEFLATED) as z:
     z.write(place,place.name)
     z.writestr('OPEN-IN-ROBLOX-STUDIO.txt',instructions)
 with ZipFile(archive) as z:
     assert z.testzip() is None
-    assert set(z.namelist())=={'Pathforge-3D-v2.rbxlx','OPEN-IN-ROBLOX-STUDIO.txt'}
+    assert set(z.namelist())=={'Pathforge-Interactive-v3.rbxlx','OPEN-IN-ROBLOX-STUDIO.txt'}
     content=z.read(place.name)
     assert sha256(content).digest()==sha256(place.read_bytes()).digest()
-    assert len(etree.fromstring(content).findall('.//ProtectedString'))==28
+    assert sorted(n.text for n in etree.fromstring(content).findall('.//ProtectedString')) == sorted(p.read_text() for p in (ROOT/'src').rglob('*.lua'))
 output=Path('/workspace/shared')
 if output.is_dir():shutil.copy2(archive,output/archive.name)
 print(f'PASS: {archive}: {archive.stat().st_size:,} bytes; verified place at ZIP root, CRCs and source hash')

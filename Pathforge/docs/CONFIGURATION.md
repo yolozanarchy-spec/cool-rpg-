@@ -12,7 +12,7 @@ Edit `src/ReplicatedStorage/Shared/Config.lua`, then rebuild the XML place or sy
 - `Tick=.1` is a 10Hz simulation. The server allows at most five catch-up steps and discards excessive lag. `SnapshotInterval=.35` controls HUD snapshots. This is separate from world Part replication.
 - `SpawnInterval=.9`, `MaxEnemies=250`, `WaveReward=150`, and wave index rewards control pacing. The canonical wave count is the WaveDefinitions list; the WaveCount default records the intended starting target of 20.
 - `XP.Damage`, `XP.Income` and `XP.Repair` multiply actual contribution XP. Tower thresholds begin at 100 and grow by 25%; tweak this in UpgradeService if needed.
-- `Camera` controls strategy pan speed and zoom limits. `Controls` maps named Roblox KeyCodes to pan, rotation, cancellation and tower tools. The keyboard UI hints show defaults and should be updated after rebinding. Mouse wheel, middle drag and right-click behavior are in the respective controllers.
+- `Camera` controls strategy pan speed and zoom limits. ContextActionService bindings for the interactive update are centralized in `InputController.lua`; edit those tables when rebinding and update HUD hints. `Config.Controls` retains legacy defaults and is only effective where a controller explicitly reads it. Mouse wheel and middle-drag behavior live in CameraController.
 
 All costs, base health, tower health/damage, enemy rewards, spawn spacing and wave rewards are experimental.
 
@@ -56,3 +56,22 @@ The final default wave includes `{"Tank", 1, 6}`. The multiplier scales HP, boun
 ## Appearance
 
 `tools/create_models.py` authors the 14 model designs. It generates `assets/models.json` and `Shared/ModelDefinitions.lua`. `ModelFactory.lua` builds those native parts or clones the matching prebuilt ServerStorage templates; `WorldService.lua` places and moves the complete models. The builder also embeds the model library and an edit-mode showcase; the renderer uses the same catalogue. Regenerate the catalogue and place after art changes. `UIController.lua` owns the palette and HUD. `VisualController.lua` produces local route/range lines and a bounded attack-trace pool. Assets are intentionally procedural. Replace visuals here without moving simulation into the visual adapter.
+
+## Interactive-update configuration
+
+Version 3 keeps the same five tower definitions and per-instance upgrades. New tuning lives in `Config.lua`:
+
+- `FreeWalls=25` is a reusable match allowance. A wall records whether it consumed that allowance. Selling a free wall restores one free segment and gives no gold; selling a paid wall uses the configured paid refund. The existing `MaxWalls=80` still limits total segments.
+- `Player` contains walking/sprint speed and nearby interaction/build distances in studs. Character mode uses nearby placement; commander mode uses the same authoritative placement rules over the battlefield. Client mode selection never grants money, damage or ownership.
+- `Stations` maps Blacksmith, Mining and CoreCharging to grid coordinates in the utility area outside the buildable grid. Their physical centers and server distance checks must use the same values. `StationRange` controls the server's usable radius in studs. Moving the deck requires updating its generated geometry as well.
+- `ManualRepair` contains healing rate, per-HP price and the short renewal timeout. A missing renewal, changed phase, lost range, full health, insufficient money or lost target must stop the channel. This is intentionally weaker than the Engineer and awards no artificial tower contribution XP.
+- `Rally` defaults to a 20% attack-speed bonus, 8-second duration, 20-stud radius and 45-second cooldown. Eligibility comes from the defender's server-observed position; the cooldown belongs to the match, not a GUI or character instance.
+- `MiniGames` overrides station-specific server settings such as cooldown, duration and position. The registry in `MiniGameService.lua` holds rounds, timing periods/windows and reward caps. Blacksmith rewards at most 25% damage for 20 seconds, Mining at most $100 and Core Charging at most 15 shield for 30 seconds with the starting settings. Combat must continue during all sessions.
+- `PracticeMiniGames=true` enables explicit no-reward preparation practice; it is off by default when omitted. Practice does not bypass range or simultaneous-session checks and never awards money, shield, XP or buffs.
+- `BuffCaps` limits additive totals per supported stat. Same-source IDs replace their previous entry; do not multiply repeated casts indefinitely. New effects must have server-owned source/target/magnitude/expiry and be cleared with match state.
+
+Input bindings are centralized by the client input controller. Use its actual table and `Config.Controls` where read; keyboard prompt text is not itself a binding. Preserve Roblox default movement and camera controls in character mode, and sink/disable those controls in commander mode. After rebinding, test both menu focus and world actions on keyboard and controller.
+
+### Adding another mini-game later
+
+Add a server registry entry and its validated round/input/reward behavior in `MiniGameService`, a physical station/prompt in the world adapter, a matching entry in Config and the client presentation/input adapter. Reuse the existing session ID, range, time, cooldown, cancel and bounded-reward machinery. Do not accept a client score, reward amount, completion assertion or client-supplied elapsed time. Future attacker activities should reuse that framework with explicit server role/energy rules; full attacker mode is not implemented here.

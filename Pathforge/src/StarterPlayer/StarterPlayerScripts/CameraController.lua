@@ -1,35 +1,71 @@
+-- Default Roblox character camera and movement remain owned by PlayerModule.
+-- Commander mode keeps the avatar in place; the server also anchors it authoritatively.
+local Players=game:GetService("Players")
 local UIS=game:GetService("UserInputService")
 local Camera={};Camera.__index=Camera
-function Camera.new(config)
- local self=setmetatable({config=config,center=Vector3.zero,zoom=config.Camera.DefaultZoom,middle=false},Camera)
- workspace.CurrentCamera.CameraType=Enum.CameraType.Scriptable
- UIS.InputBegan:Connect(function(i,processed) if not processed and i.UserInputType==Enum.UserInputType.MouseButton3 then self.middle=true end end)
- UIS.InputEnded:Connect(function(i) if i.UserInputType==Enum.UserInputType.MouseButton3 then self.middle=false end end)
- UIS.InputChanged:Connect(function(i,processed)
-  if i.UserInputType==Enum.UserInputType.MouseWheel and not processed then self.zoom=math.clamp(self.zoom-i.Position.Z*8,config.Camera.MinZoom,config.Camera.MaxZoom) end
-  if i.UserInputType==Enum.UserInputType.MouseMovement and self.middle then self.center+=Vector3.new(-i.Delta.X,0,-i.Delta.Y)*self.zoom*.0018 end
+function Camera.new(config,player)
+ local self=setmetatable({config=config,player=player or Players.LocalPlayer,mode="Character",center=Vector3.zero,zoom=config.Camera.DefaultZoom,yaw=0,pitch=.85,pan=Vector2.zero,orbit=Vector2.zero,middle=false,gamepad=false},Camera)
+ task.spawn(function()
+  local scripts=self.player:WaitForChild("PlayerScripts");local module=scripts:WaitForChild("PlayerModule")
+  self.controls=require(module):GetControls()
+  if self.mode=="Commander" then self.controls:Disable() end
  end)
+ self.player.CharacterAdded:Connect(function(character)
+  local humanoid=character:WaitForChild("Humanoid")
+  if self.mode=="Character" then workspace.CurrentCamera.CameraSubject=humanoid;workspace.CurrentCamera.CameraType=Enum.CameraType.Custom end
+ end)
+ UIS.InputChanged:Connect(function(input,processed)
+  if self.mode~="Commander" then return end
+  if input.UserInputType==Enum.UserInputType.MouseWheel and not processed then self:zoomBy(-input.Position.Z*8) end
+  if input.UserInputType==Enum.UserInputType.MouseMovement and self.middle then
+   if UIS:IsKeyDown(Enum.KeyCode.LeftShift) then self.yaw-=input.Delta.X*.006;self.pitch=math.clamp(self.pitch+input.Delta.Y*.004,.4,1.4)
+   else
+    local right=Vector3.new(math.cos(self.yaw),0,-math.sin(self.yaw));local forward=Vector3.new(math.sin(self.yaw),0,math.cos(self.yaw))
+    self.center+=(-right*input.Delta.X-forward*input.Delta.Y)*self.zoom*.0018
+   end
+  end
+ end)
+ UIS.InputBegan:Connect(function(input,processed) if not processed and input.UserInputType==Enum.UserInputType.MouseButton3 then self.middle=true end end)
+ UIS.InputEnded:Connect(function(input) if input.UserInputType==Enum.UserInputType.MouseButton3 then self.middle=false end end)
+ self:setMode("Character")
  return self
 end
-function Camera:update(dt)
- local dir=Vector3.zero
- if not UIS:GetFocusedTextBox() then
-  if UIS:IsKeyDown(Enum.KeyCode[self.config.Controls.Forward]) then dir+=Vector3.new(0,0,-1) end
-  if UIS:IsKeyDown(Enum.KeyCode[self.config.Controls.Back]) then dir+=Vector3.new(0,0,1) end
-  if UIS:IsKeyDown(Enum.KeyCode[self.config.Controls.Left]) then dir+=Vector3.new(-1,0,0) end
-  if UIS:IsKeyDown(Enum.KeyCode[self.config.Controls.Right]) then dir+=Vector3.new(1,0,0) end
+function Camera:setMode(mode)
+ if mode~="Character" and mode~="Commander" then return end
+ self.mode=mode;local camera=workspace.CurrentCamera
+ local humanoid=self.player.Character and self.player.Character:FindFirstChildOfClass("Humanoid")
+ if mode=="Commander" then
+  if self.controls then self.controls:Disable() end
+  if humanoid then humanoid:Move(Vector3.zero,false) end
+  camera.CameraType=Enum.CameraType.Scriptable
+ else
+  self.pan=Vector2.zero;self.orbit=Vector2.zero;self.middle=false
+  camera.CameraType=Enum.CameraType.Custom;if humanoid then camera.CameraSubject=humanoid end
+  if self.controls then self.controls:Enable() end
  end
- if dir.Magnitude>0 then self.center+=dir.Unit*self.config.Camera.Speed*dt end
- local limit=self.config.GridSize*self.config.CellSize*.6
+end
+function Camera:zoomBy(delta) self.zoom=math.clamp(self.zoom+delta,self.config.Camera.MinZoom,self.config.Camera.MaxZoom) end
+function Camera:toggle() self:setMode(self.mode=="Character" and "Commander" or "Character");return self.mode end
+function Camera:update(dt)
+ if self.mode~="Commander" then return end
+ local right=Vector3.new(math.cos(self.yaw),0,-math.sin(self.yaw));local forward=Vector3.new(math.sin(self.yaw),0,math.cos(self.yaw))
+ self.center+=(right*self.pan.X-forward*self.pan.Y)*self.config.Camera.Speed*dt
+ self.yaw-=self.orbit.X*dt*1.6;self.pitch=math.clamp(self.pitch+self.orbit.Y*dt,.4,1.4)
+ local limit=self.config.GridSize*self.config.CellSize*.65
  self.center=Vector3.new(math.clamp(self.center.X,-limit,limit),0,math.clamp(self.center.Z,-limit,limit))
- local camera=workspace.CurrentCamera;camera.CameraType=Enum.CameraType.Scriptable
- camera.CFrame=CFrame.lookAt(self.center+Vector3.new(0,self.zoom,self.zoom*.65),self.center);camera.FieldOfView=50
+ local y=self.zoom*math.sin(self.pitch);local distance=self.zoom*math.cos(self.pitch)
+ local position=self.center+Vector3.new(math.sin(self.yaw)*distance,y,math.cos(self.yaw)*distance)
+ local camera=workspace.CurrentCamera;camera.CameraType=Enum.CameraType.Scriptable;camera.CFrame=CFrame.lookAt(position,self.center);camera.FieldOfView=50
+ local humanoid=self.player.Character and self.player.Character:FindFirstChildOfClass("Humanoid")
+ if humanoid then humanoid:Move(Vector3.zero,false) end
 end
 function Camera:cell()
- local mouse=UIS:GetMouseLocation();local ray=workspace.CurrentCamera:ScreenPointToRay(mouse.X,mouse.Y)
+ local camera=workspace.CurrentCamera;local ray
+ if self.gamepad then local size=camera.ViewportSize;ray=camera:ViewportPointToRay(size.X*.5,size.Y*.5)
+ else local mouse=UIS:GetMouseLocation();ray=camera:ScreenPointToRay(mouse.X,mouse.Y) end
  if ray.Direction.Y>=-.001 then return nil end
- local t=-ray.Origin.Y/ray.Direction.Y;if t<0 then return nil end
- local p=ray.Origin+ray.Direction*t;local c=self.config
+ local distance=-ray.Origin.Y/ray.Direction.Y;if distance<0 then return nil end
+ local p=ray.Origin+ray.Direction*distance;local c=self.config
  return math.floor(p.X/c.CellSize+c.GridSize/2)+1,math.floor(p.Z/c.CellSize+c.GridSize/2)+1
 end
 return Camera

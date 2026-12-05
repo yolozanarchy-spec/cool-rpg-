@@ -8,11 +8,12 @@ function B:place(owner,kind,x,z,rotation)
  if kind=="Wall" then
   if wall or grid.towers[k] then return false,"Cell occupied" end
   if g.wallCount>=g.config.MaxWalls then return false,"Wall limit reached" end
-  if g.money<g.config.WallCost then return false,"Not enough money" end
-  local w={id=g:nextID(),owner=owner,x=x,z=z,hp=g.config.WallHealth,maxHP=g.config.WallHealth,rotation=rotation or 0}
+  local free=g.freeWallsRemaining>0
+  if not free and g.money<g.config.WallCost then return false,"Not enough money" end
+  local w={id=g:nextID(),owner=owner,x=x,z=z,hp=g.config.WallHealth,maxHP=g.config.WallHealth,rotation=rotation or 0,free=free}
   grid.walls[k]=w
   if not grid:reachable() then grid.walls[k]=nil;return false,"Keep an open route to the core" end
-  g.money-=g.config.WallCost;g.wallCount+=1;grid:touch();return true
+  if free then g.freeWallsRemaining-=1 else g.money-=g.config.WallCost end;g.wallCount+=1;grid:touch();return true
  end
  local def=g.towerDefs[kind];if not def then return false,"Unknown tower" end
  if grid.towers[k] then return false,"Cell occupied" end
@@ -34,7 +35,7 @@ function B:removeWall(k,reward)
  local g=self.g;local w=g.grid.walls[k];if not w then return end
  local t=g.grid.towers[k]
  if t then t.wall=false;t.wallID=nil;t.stats=g.upgrade.stats(t,g.towerDefs,g.statDefs) end
- if reward then g.money+=math.floor(g.config.WallCost*g.config.SellFraction) end
+ if w.free then g.freeWallsRemaining=math.min(g.config.FreeWalls,g.freeWallsRemaining+1) elseif reward then g.money+=math.floor(g.config.WallCost*g.config.SellFraction) end
  g.grid.walls[k]=nil;g.wallCount-=1;g.grid:touch()
 end
 function B:damageWall(k,amount,authorizedSiege)
@@ -49,6 +50,21 @@ function B:sell(owner,x,z,wallOnly)
  local k=g.grid:key(x,z);local obj=if wallOnly then g.grid.walls[k] else (g.grid.towers[k] or g.grid.walls[k])
  if not obj or obj.owner~=owner then return false,"Not your structure" end
  if not wallOnly and g.grid.towers[k] then self:removeTower(k,true) else self:removeWall(k,true) end;return true
+end
+function B:relocate(owner,x,z,toX,toZ)
+ local g=self.g;local grid=g.grid
+ if g.phase~="Preparation" then return false,"Relocate between waves" end
+ if not grid:available(x,z) or not grid:available(toX,toZ) or grid:isMarker(toX,toZ) then return false,"Invalid destination" end
+ local from=grid:key(x,z);local to=grid:key(toX,toZ);local t=grid.towers[from]
+ if not t or t.owner~=owner then return false,"Not your tower" end
+ if from==to then return false,"Choose a different cell" end
+ if grid.towers[to] then return false,"Destination occupied" end
+ local wall=grid.walls[to];if wall and wall.owner~=owner then return false,"Not your supporting wall" end
+ if grid.walls[from] then grid.walls[from].supportedTowerID=nil end
+ grid.towers[from]=nil;grid.towers[to]=t;t.x=toX;t.z=toZ;t.wall=wall~=nil;t.wallID=wall and wall.id
+ if wall then wall.supportedTowerID=t.id end
+ t.stats=g.upgrade.stats(t,g.towerDefs,g.statDefs)
+ g.summons:removeOwner(t.id);grid:touch();return true,"Tower relocated without resetting progression"
 end
 function B:repair(owner,x,z)
  local g=self.g;if g.phase~="Preparation" or not g.grid:available(x,z) then return false,"Repair between waves" end

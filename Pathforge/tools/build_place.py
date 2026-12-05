@@ -3,7 +3,7 @@ from pathlib import Path
 from lxml import etree
 import argparse, math, json, subprocess, sys
 ROOT=Path(__file__).resolve().parents[1]
-parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,default=ROOT/'dist'/'Pathforge.rbxlx');args=parser.parse_args()
+parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,default=ROOT/'dist'/'Pathforge-Interactive-v3.rbxlx');args=parser.parse_args()
 subprocess.run([sys.executable,str(ROOT/'tools/create_models.py')],check=True)
 models=json.loads((ROOT/'assets/models.json').read_text())['models']
 root=etree.Element('roblox',version='4')
@@ -102,9 +102,11 @@ for n in ('Action','State','Feedback','Effects'):item(remotes,'RemoteEvent',n)
 server,_=item(root,'ServerScriptService','ServerScriptService');directory(server,ROOT/'src/ServerScriptService')
 player,_=item(root,'StarterPlayer','StarterPlayer');scripts,_=item(player,'StarterPlayerScripts','StarterPlayerScripts');directory(scripts,ROOT/'src/StarterPlayer/StarterPlayerScripts')
 item(root,'StarterGui','StarterGui');lighting,lp=item(root,'Lighting','Lighting');val(lp,'float','ClockTime',14);val(lp,'float','Brightness',2);color(lp,'Ambient',(.5,.57,.6));color(lp,'OutdoorAmbient',(.63,.67,.67))
-players,pp=item(root,'Players','Players');val(pp,'bool','CharacterAutoLoads',False)
+players,pp=item(root,'Players','Players');val(pp,'bool','CharacterAutoLoads',True)
 args.output.parent.mkdir(parents=True,exist_ok=True);xml=etree.tostring(root,xml_declaration=True,encoding='utf-8',pretty_print=True);args.output.write_bytes(xml)
-(ROOT/'dist/Pathforge-3D-v2.rbxlx').write_bytes(xml)
+# The generic alias follows the latest build; version-2 artifacts remain untouched.
+(ROOT/'dist/Pathforge.rbxlx').write_bytes(xml)
+(ROOT/'dist/Pathforge-Interactive-v3.rbxlx').write_bytes(xml)
 # A separate insertable asset pack (not the playable place).
 pack=etree.Element('roblox',version='4')
 folder,_=item(pack,'Folder','PathforgeModels')
@@ -114,6 +116,7 @@ parsed=etree.parse(str(args.output));actual=[s.text for s in parsed.findall('.//
 assert sorted(actual)==sorted(expected)
 assert len(parsed.findall('.//Item[@class="Script"]'))==1 and len(parsed.findall('.//Item[@class="LocalScript"]'))==1
 assert len(parsed.findall('.//Item[@class="RemoteEvent"]'))==4
+assert parsed.find('.//Item[@class="Players"]/Properties/bool[@name="CharacterAutoLoads"]').text=='true'
 lib=parsed.find('.//Item[@class="ServerStorage"]/Item[@class="Folder"]');assert len(lib.findall('Item[@class="Model"]'))==14
 assert parsed.find('.//Item[@class="Workspace"]/Item[@class="Folder"]/Item[@class="Model"]') is not None
 print(f'PASS: {args.output}: {len(xml):,} bytes, {len(actual)} exact scripts; 14 prebuilt models, visible showcase, 4 remotes')

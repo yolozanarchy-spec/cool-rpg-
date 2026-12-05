@@ -1,4 +1,4 @@
-PASS: all 28 actual Luau sources compiled.
+PASS: all 32 actual Luau sources compiled.
 
 PASS	Preparation is idle and unauthorized economy requests fail
 PASS	Spawn, core, boundary validation and post-start locking
@@ -18,12 +18,35 @@ PASS	Summon retaliation and immunity of wall tower to a nearby berserker
 PASS	Actual enemy movement follows wall detour and damages the core
 RESULT	16	tests passed
 
-Simulation benchmark: 200 steps, start 200 enemies / 30 towers; 0.88ms median / 7.26ms p95 / 53.20ms worst; 0.393s total; 4 shared field rebuilds
+PASS	Free wall refunds never generate money and paid walls refund only paid amount
+PASS	Relocation preserves independent progression, upgrades, health and support identity
+PASS	Character build range and camera changes preserve match and positions
+PASS	Paid hold repair is proximity validated, capped, stops on stale input and never grants XP
+PASS	Rally targets nearby towers, expires, has persistent cooldown and buffs mounted range after upgrades
+PASS	Buffs replace rather than multiply, cap cross-source stacking, shield absorbs and expires
+PASS	Mini-game action integration keeps waves moving and rejects unauthorized score/reward messages
+PASS	End of match and restart remove buffs, shields, sessions, holds and wall accounting
+PASS	First target uses remaining route rather than geometric proximity
+RESULT	9	interactive update tests passed
+
+PASS	Only combat, owner and physical range permit sessions; one active session and replay rejection
+PASS	Five server-timed blacksmith strikes award capped damage buff; duplicate inputs cannot score
+PASS	Ten mining rounds max100; duplicate/wrong/late inputs penalized; camera or respawn cannot reset cooldown
+PASS	Charging validates playback and sequence, three rounds grant only15 shield; failed rounds earn only completed progress
+PASS	Timeout, departure, phase end and cancellation grant no reward; future session id cannot replay
+PASS	Opt-in practice has no reward; gameplay time continues without a client completion message
+PASS	Server registration reuses sessions and caps custom validated rewards
+RESULT	7	mini-game security/scoring tests passed
+
+Simulation-only benchmark: 200 steps / 20.0s simulated, start 50 enemies / 30 towers; 0.19ms median / 1.56ms p95 / 19.31ms worst; 0.097s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
+Simulation-only benchmark: 200 steps / 20.0s simulated, start 100 enemies / 30 towers; 0.38ms median / 3.19ms p95 / 25.59ms worst; 0.183s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
+Simulation-only benchmark: 200 steps / 20.0s simulated, start 200 enemies / 30 towers; 0.95ms median / 7.10ms p95 / 42.91ms worst; 0.382s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
+Measurement boundary: excludes Roblox model motion, character physics, rendering, UI and network; these numbers do not establish Studio FPS or multiplayer capacity.
 
 PASS: 14 runtime model definitions / 289 parts; five distinct towers, five enemies, finite dimensions, valid shapes/materials and support assets
 
 Authored 14 models / 289 native geometric parts
-PASS: /workspace/cool-rpg-/Pathforge/dist/Pathforge.rbxlx: 953,785 bytes, 28 exact scripts; 14 prebuilt models, visible showcase, 4 remotes
+PASS: /workspace/cool-rpg-/Pathforge/dist/Pathforge-Interactive-v3.rbxlx: 1,019,353 bytes, 32 exact scripts; 14 prebuilt models, visible showcase, 4 remotes
 
 PASS: delivered place/prefab pack: 14 models / 289 visible parts, exact sizes/positions, orthonormal transforms, canonical colors, valid pivots, visible edit-mode showcase
 

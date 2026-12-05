@@ -3,10 +3,10 @@ function T.new(g) return setmetatable({g=g},T) end
 function T:update(dt)
  local g=self.g;local cell=g.config.CellSize
  for _,t in pairs(g.grid.towers) do
-  local s=t.stats
+  local s=g:effectiveStats(t)
   if s.Regen then t.hp=math.min(s.Health,t.hp+s.Regen*dt) end
   if t.kind=="Banker" then
-   local gain=s.Income*dt;g.money+=gain;g.upgrade.xp(t,gain*g.config.XP.Income*(1+(s.XPGeneration or 0)),g.config)
+   local gain=s.Income*dt;g.money+=gain;t.incomeEarned=(t.incomeEarned or 0)+gain;g.upgrade.xp(t,gain*g.config.XP.Income*(1+(s.XPGeneration or 0))*g.buffs:factor("XP",t.id),g.config)
   elseif t.kind=="Engineer" then
    local targets={}
    for _,other in pairs(g.grid.towers) do
@@ -17,7 +17,9 @@ function T:update(dt)
     local o=targets[i];local amount=math.min(o.stats.Health-o.hp,s.Repair*(1+s.Efficiency)*dt)
     local oldBucket=math.ceil(o.hp/math.max(1,o.stats.Health/4));o.hp+=amount
     if oldBucket~=math.ceil(o.hp/math.max(1,o.stats.Health/4)) then g.grid:touch() end
-    g.upgrade.xp(t,amount*g.config.XP.Repair,g.config)
+    t.repairDone=(t.repairDone or 0)+amount
+    g.upgrade.xp(t,amount*g.config.XP.Repair*g.buffs:factor("XP",t.id),g.config)
+    if amount>0 then g:effect(t.x,t.z,o.x,o.z,"Repair") end
    end
   elseif t.kind=="Summoner" then
    t.summonClock-=dt;if t.summonClock<=0 then g.summons:spawn(t);t.summonClock=s.SummonInterval end
@@ -28,7 +30,7 @@ function T:update(dt)
     table.sort(list,function(a,b)
      if t.targeting=="Strongest" then return a.hp>b.hp end
      if t.targeting=="Nearest" then return (a.x-t.x)^2+(a.z-t.z)^2<(b.x-t.x)^2+(b.z-t.z)^2 end
-     return (a.x-g.grid.goal.x)^2+(a.z-g.grid.goal.z)^2<(b.x-g.grid.goal.x)^2+(b.z-g.grid.goal.z)^2
+     return (a.path and (#a.path-a.index) or math.huge)<(b.path and (#b.path-b.index) or math.huge)
     end)
     local target=list[1]
     if target then

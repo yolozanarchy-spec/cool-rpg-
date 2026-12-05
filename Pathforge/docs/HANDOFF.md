@@ -1,4 +1,4 @@
-# Pathforge developer handoff
+# Pathforge developer handoff — interactive update v3
 
 ## Version 2: native model implementation
 
@@ -8,7 +8,9 @@ The upgraded render is generated from the same geometry; the earlier AI concept 
 
 ## Current deliverable
 
-An asset-free, single-defender Roblox prototype with a complete simulation, server bootstrap, client controls/HUD, generated `.rbxlx`, Rojo tree and executable Luau tests. It was implemented on a Linux cloud machine without Roblox Studio. Treat Studio playtesting as the next gate. Cool RPG was not modified.
+This update extends the existing five-tower prototype rather than restarting it. The v3 place/source includes the normal playable Roblox avatar, character/commander camera modes, centralized keyboard/gamepad input, compact HUD and selectable build menu, physical interaction stations, a reusable wall allowance, tower relocation, manual paid repair, Rally, three validated mini-games and expiring effects. Exact executed checks are in `docs/validation.txt`. Live Roblox Studio/controller/UI testing is unavailable on the Linux build machine and remains a release gate.
+
+The compact download is `dist/Pathforge-Interactive-v3-Studio.zip`, containing `Pathforge-Interactive-v3.rbxlx` at its root. Use a ZIP link for users because raw XML links can display text in a browser. The full source archive is `Pathforge-prototype.zip`. Version-2 standalone place files remain in `dist`; an exact pre-update backup was created outside the checkout at `/workspace/shared/Pathforge-before-interactive-v3.zip` before editing. Keep it until Studio regression checks are complete.
 
 ## Architecture
 
@@ -16,18 +18,20 @@ The suggested many-service structure is condensed where it reduces cross-service
 
 - Shared Config / TowerDefinitions / EnemyDefinitions / WaveDefinitions / StatDefinitions are data.
 - GridUtilities and PlacementRules are shared deterministic utilities; PlacementRules is only a prediction for the client.
-- GameService owns the match, phase transitions, command authorization and bounded HUD snapshots.
+- GameService owns the match, phase transitions, authorization, server-observed player cell positions, mode/ability/repair state and bounded HUD snapshots. Match time advances in preparation so cooldowns/expirations do not freeze between waves.
 - GridService stores occupancy, spawn/core/boundary and flood-fill connectivity.
-- BuildingService owns transactions, structures, selling, paid repairs and the siege wall-collapse hook.
+- BuildingService owns transactions, free-vs-paid walls, refunds, progression-preserving tower relocation, structures, selling, paid repairs and the siege wall-collapse hook.
 - NavigationService stores two reverse-Dijkstra fields per enemy profile. Topology/health-bucket revisions invalidate the shared cache.
 - EnemyService owns enemies, waypoint movement, attacking obstructions, berserker aggression, summon retaliation and healer behavior.
 - TowerService owns attack, income, repair, regeneration and summon-spawn timers.
 - CombatService applies authoritative damage and meaningful XP/bounties. UpgradeService calculates individual stats. EconomyService handles paid repairs and generic nonnegative spending.
 - SpatialService provides bucket queries. SummonService simulates nonblocking friendly units and attributes XP to their owner.
 - WaveService handles composition, queue, spawn pacing, wave rewards and match completion.
+- BuffService owns source IDs, targets, additive capped factors, replacement/refresh rules and expiration. Core shield absorption happens before base-health damage. Never overwrite base tower stats to apply a temporary effect.
+- MiniGameService is the shared registry/session framework. It owns IDs, station/range checks, rounds, server timing, score, reward bounds, cooldowns, cancellation and optional no-reward practice. Registered extensions can reuse this infrastructure; only Defender activities are integrated in this update.
 - WorldService is the Roblox adapter. It creates parts and mirrors simulation state, never reads Part state to decide damage or placement.
-- ServerMain is the only server entrypoint. It creates remotes, assigns one defender, rate-limits and sanitizes incoming commands, and runs a central fixed-step loop.
-- ClientMain connects UIController, CameraController, BuildingController and VisualController. Selection is kept in client context and the UI module, rather than a separate service. GUI lives in PlayerGui at runtime; no manually authored StarterGui tree is required.
+- ServerMain is the only server entrypoint. It creates remotes, assigns one defender, configures avatars/collision groups/invulnerability/safe spawn, observes physical positions, anchors the character in commander mode, validates mode-dependent construction range, sanitizes/rate-limits requests and runs the centralized fixed-step loop.
+- ClientMain connects camera, input, building, mini-game, HUD and local visual controllers. The normal Roblox PlayerModule owns character movement/camera when active; commander mode disables those movement controls and uses the saved strategy view. InputController routes ContextActionService actions according to world/radial/mini-game context. UI lives in PlayerGui at runtime and essential buttons are selectable; controller-emulator/device testing remains unrun.
 
 ## Navigation contract
 
@@ -43,18 +47,29 @@ The suggested many-service structure is condensed where it reduces cross-service
 
 Only the first connected player can mutate the match. Spectators receive replicated visuals and snapshots. Remote payloads are flattened to whitelisted primitive fields; finite coordinates, valid types, phase, owner, counts, budget, placement and connectivity are rechecked on the server. Token bucket: burst 40, refill 25 requests/sec. Unknown commands, client-specified money/damage/XP and arbitrary tables/Instances are discarded. No remote invokes `damageWall`.
 
-A departed defender transfers the existing structures and match to the next spectator. If no players remain, the world is removed. Restart is allowed after victory/defeat, clears all transient simulation/visual state and resets money/progression. GUI persists because no character is spawned. All per-enemy/tower state is data; no per-enemy Heartbeat connections exist.
+A departed defender transfers the existing structures and match to the next spectator. If no players remain, the world is removed. Restart is allowed after victory/defeat, clears all transient simulation/visual state and resets money/progression. GUI persists independently of character respawn. Respawning does not create a new match or reset station/ability cooldowns. All per-enemy/tower state is data; no per-enemy Heartbeat connections exist.
 
-## Known gaps and next work
+## Interaction and reward authority
 
-1. **Open in Studio and run TESTING.md before publishing.** GUI/camera/Part replication and remote security have not been integration-tested against Roblox APIs.
-2. Tune early waves for varied viable mazes; validate the intelligence choice is fun. Tests prove rule arithmetic, not player experience or balance.
-3. Implement actual knockback displacement if desired; the current stat staggers/slows. Add line-of-sight/animations/art only after the maze loop works well.
-4. Profile live Roblox server and client separately with MicroProfiler and the inspector. CLI synthetic numbers exclude renderer/network overhead. Add client interpolation for 10Hz Part motion, limit billboard updates at scale, and consider smaller delta snapshots.
-5. The simple summoned units phase through walls and use direct steering. They fight and have health but need richer navigation if that is part of the desired game feel.
-6. Add milestone abilities to the already tracked per-tower milestone counter. No milestone abilities currently trigger.
-7. Add persistence or siege only as separate work after fun/balance validation. Do not expose the internal siege boolean to clients. Multiplayer requires arenas/per-player economies/energy/ability validation, not merely enabling a second builder.
-8. Camera/keyboard actions use Config.Controls; HUD prompts currently assume defaults. Mouse/touch rebinding, mobile/gamepad controls and accessibility need dedicated UI testing.
+The avatar does not enter the navigation grid occupancy. Collision groups and invulnerability isolate player traversal from normal waves. Mode changes preserve physical position; the server, rather than a client-reported position, controls range checks and the commander anchor. Client preview colors are predictions only.
+
+A free wall records its origin. Selling it returns allowance, never gold; paid walls retain their paid refund rule. Relocation changes the grid entry for the same tower object and updates support references/effective range without resetting HP/progression or crediting money. Existing navigation still invalidates on relevant changes.
+
+Manual repair uses a short server renewal deadline and a rate/cost/range check every central tick. The client cannot heal by sending an amount or earn contribution XP through needless repairs. Rally captures eligible tower IDs around the server-observed character and stores one expiring attack-speed source with a match-owned cooldown.
+
+Mini-game inputs are intents, not scores. A server-owned session ID identifies one active activity; each node/strike is checked against the server's current round and clock. Forged scores, old sessions, duplicate inputs and early/late inputs do not award arbitrary resources. Blacksmith damage, Mining cash and Core Charging shields have bounded calculation paths. A cancellation/left-range/combat-end can yield no reward. Studio latency behavior still needs testing; server validation is not a claim that a local timing/memory task cannot be automated.
+
+`PracticeMiniGames=true` is a developer preparation-only mode. The normal station path derives practice on the server from config/phase and grants no rewards. Do not expose a client boolean that turns arbitrary sessions into rewarded completions.
+
+## Known gaps and recommended next phase
+
+1. **Run the full Studio checklist first.** Verify avatar/camera transitions, UI/default-control conflicts, real ProximityPrompts, controller focus, live remote rejection, respawn and cleanup. Compilation and headless simulation do not validate those Roblox integration points.
+2. Playtest the maze decision and active-wave activity pacing. Tune free walls, early waves, walk distances, repair cost, minigame latency tolerance and Rally. Station sessions currently cancel without a reward when the wave ends, so a short early wave may not leave enough time to finish; the automated campaign queue test is not game balance evidence.
+3. Profile 50/100/200 live enemies separately on server/client. Synthetic numbers exclude model replication, physics and GUI. Consider client interpolation/delta snapshots before expanding simultaneous counts.
+4. Improve sentinel steering and real knockback only after regression checks. Current sentinels phase through structures, and the Knockback stat is stagger/slow. Skeletal animation, richer sounds and effects can remain replaceable cosmetics.
+5. Keep the exactly-five starting types and independent points. Milestone counters exist, but milestone abilities and a full character/class/combat system are future work.
+6. Add persistence or attacker mode as separate work. Reuse MiniGameService's session machinery, but introduce server-validated roles, camps, energy and siege abilities before exposing any wall damage to clients. Full attacker-vs-defender, co-op and ranked play are not implemented.
+7. Add touch and accessibility testing. Implemented controller bindings/selectable UI still require emulator/physical-device verification and viewport/focus tests.
 
 ## Build and test maintenance
 

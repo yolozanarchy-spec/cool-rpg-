@@ -23,7 +23,7 @@ function P.validate(state,kind,x,z,config,defs)
   if math.abs(x-other.x)+math.abs(z-other.z)<config.MinSeparation then return false,"Move farther from the other marker" end
  else
   if (state.spawn.x==x and state.spawn.z==z) or (state.goal.x==x and state.goal.z==z) then return false,"Keep markers clear" end
-  local cost=kind=="Wall" and config.WallCost or (defs[kind] and defs[kind].Cost)
+  local cost=kind=="Wall" and ((state.freeWallsRemaining or 0)>0 and 0 or config.WallCost) or (defs[kind] and defs[kind].Cost)
   if not cost then return false,"Unknown structure" end
   if state.money<cost then return false,"Not enough money" end
   if kind=="Wall" and wallAt then return false,"Wall already exists" end

@@ -1,101 +1,98 @@
-# Pathforge — 3D model upgrade v0.2
+# Pathforge — interactive defense update v3
 
-Design the maze. Build the bastion. Let the enemy choose whether to go around your towers or fight through them.
+Build a maze, command five tower types, then walk the battlefield and support the defense during each wave. This continues the existing Pathforge prototype and retains its native 3D models, grid construction, enemy route decisions, 20 waves and independent tower upgrades.
 
-This is a separate project from Cool RPG. It includes real Luau gameplay code, a generated Roblox XML place, and Rojo-compatible source. All visuals use native Roblox parts and UI; no paid assets, external plugins, API keys, or external runtime downloads are needed to play in Studio.
+## Download and open
 
-## Direct Studio download
+**[Download the compact Roblox Studio ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/raw/refs/heads/pathforge-prototype/Pathforge/dist/Pathforge-Interactive-v3-Studio.zip)**. This ZIP downloads as a file instead of showing XML in your browser.
 
-[Download the Studio ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/raw/refs/heads/pathforge-prototype/Pathforge/dist/Pathforge-3D-v2-Studio.zip) — extract it, then open `Pathforge-3D-v2.rbxlx` with **Roblox Studio → File → Open from File**. The ZIP prevents your browser from displaying the XML as a web page. A ready-made model showcase is visible immediately; press **Play** for the game.
+1. Extract the ZIP.
+2. Open **Roblox Studio → File → Open from File** and select **Pathforge-Interactive-v3.rbxlx**.
+3. The place opens with the existing model gallery. Press **Play (F5)**, not Run, to start the playable game and character.
+4. Start with $2,000, 100 core health and a configurable allowance of 25 free wall segments. No wave starts automatically. The initial entry/core/boundary layout is valid.
+5. Walk with standard Roblox controls, or switch to commander mode to plan the maze. Place towers, then use **Start Wave**. During combat, manually repair nearby towers, use Rally or visit the three stations in the utility area.
 
-## GitHub downloads
+The [complete source ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/raw/refs/heads/pathforge-prototype/Pathforge/Pathforge-prototype.zip) includes Luau source, Rojo configuration, tests, builders and documentation. Full-project users open `dist/Pathforge-Interactive-v3.rbxlx`. Version-2 place files remain in `dist/` for reference. An exact pre-update backup was preserved as `Pathforge-before-interactive-v3.zip` in the task's shared downloads.
 
-- [Download the complete project ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/raw/refs/heads/pathforge-prototype/Pathforge/Pathforge-prototype.zip)
-- [Download the Roblox place](https://github.com/yolozanarchy-spec/cool-rpg-/raw/refs/heads/pathforge-prototype/Pathforge/dist/Pathforge.rbxlx)
+**Verification boundary:** executable source/geometry tests and build checks run on Linux. Roblox Studio, live character movement, camera collision, real gamepad input, UI viewport tests and live replication are unavailable here and remain **unrun**. See [testing evidence and Studio checklist](docs/TESTING.md) and `docs/validation.txt`; code compilation is not a Studio playtest.
 
-These files live on the dedicated `pathforge-prototype` branch under `Pathforge/`. The original Cool RPG project is preserved.
+## PC and controller controls
 
-## 3D model previews
+| Action | Keyboard / mouse | Gamepad |
+|---|---|---|
+| Move avatar / pan commander | WASD | Left stick |
+| Normal character camera | Roblox mouse controls | Right stick |
+| Switch character / commander | Tab | Y |
+| Sprint in character mode | Hold Shift | Hold left-stick press |
+| Select / place | Left click | RT, using center reticle |
+| Rotate placement | R | RB |
+| Build radial menu | Q | LB |
+| Choose in radial | Mouse/button, 1–6 or directional input | Left stick / D-pad, then A |
+| Quick build | 1–5 towers, 6 wall | Radial menu |
+| Cancel / deselect | Escape or right click | B |
+| Nearby interaction prompt | E | X |
+| Manual repair selected nearby tower | Hold T | Hold LT |
+| Rally nearby towers | F or HUD button | D-pad up when UI focus is clear, or HUD button |
+| Commander zoom | Mouse wheel | D-pad down toggles near/far zoom |
+| Commander orbit | Z/C; Shift + middle drag | Right stick |
+| Commander drag pan | Middle drag | Left stick |
+| Confirm mini-game / timing strike | E or Space | A or X |
+| Mini-game nodes 1 / 2 / 3 / 4 | Number keys 1 / 2 / 3 / 4 | D-pad up / right / down / left |
+| Toggle HUD focus | Click a button | View / Select button |
+| Debug panel | F3 or debug button | Selectable debug button |
 
-The game uses **3D Roblox parts with an angled strategy camera**. Version 2 implements 14 native model designs: five detailed towers, five character-shaped enemies, a sentinel, crenellated wall, faceted core and entry rune. See the [actual upgraded model render and import instructions](previews/README.md). The earlier concept art remains a separate aspirational reference.
+Menus use selectable buttons and Roblox GUI focus for controller navigation. These bindings are implemented but still require Studio controller-emulator and real-device testing. Touch/gamepad accessibility and rebinding are not considered verified.
 
-## Open in Roblox Studio
+Character mode uses the normal Roblox camera and movement. Nearby cursor/reticle placement is distance-limited. Commander mode preserves the avatar's location and the strategy view, disables avatar movement, and permits long-distance planning over the same validated grid. Neither mode changes match progression.
 
-1. Download and extract `Pathforge-prototype.zip`.
-2. In **Roblox Studio**, use **File → Open from File…** and select `dist/Pathforge-3D-v2.rbxlx`.
-3. The place opens with a visible 3D model gallery. Press **Play** (F5), not Run, to start the game. Wait for the HUD. The camera is controlled by a LocalScript and no avatar is spawned.
-4. Start in preparation with **$2,000** and **100 core health**. No wave starts automatically.
-5. Build walls and a mix of towers. The default entry, core and north boundary are valid, so marker setup is optional. Try two Snipers near the middle of the route plus a Brawler and a Banker, leaving a budget for walls. This is a starting experiment, not a verified winning build.
-6. Click **Start Wave**. After the wave, rebuild, repair and spend each tower's earned upgrade points.
+## Changes in this update
 
-No HTTP access, DataStores or Studio API access settings are required. The easiest import is the place file. Do not merge this place over an existing published experience; test it as a new place.
+- A standard playable character, sprinting, safe spawn/respawn handling, collision groups and a second interchangeable camera mode.
+- Context-aware keyboard/gamepad actions, a radial build selector, a normal hotbar and selectable menus.
+- Compact money/core/wave/remaining HUD; tower inspection only when selected; collapsible preparation and debug information; simple minimap and temporary-effect/cooldown information.
+- Nearby structure/station prompts, continuous paid manual repair and Rally: 20% attack speed for 8 seconds in a 20-stud radius, with a 45-second cooldown at the starting settings.
+- A reusable 25-wall allowance: removed free walls restore allowance and never yield gold. Additional segments cost the normal price. The maximum wall count and unsealed-route rule remain.
+- Preparation-only tower relocation that preserves identity, progression, upgrades and current health rather than selling/rebuying the tower.
+- Three server-session mini-games, with scoring, timings, range checks, cancellation, reward limits and match-owned cooldowns. Waves continue during activities.
+- A reusable temporary-effect service, capped source replacement, expiration and core shields. End/restart cleanup is part of the match lifecycle.
+- Additional tower feedback and health/progression information while preserving the existing five tower roles and per-instance stat upgrade system.
 
-**Validation status:** 16 executable Luau simulation tests pass; all 28 source scripts compile; the model catalogue and actual exported prefabs also pass geometry/pivot/color checks; the XML place is read back and its embedded scripts checked. Roblox Studio is unavailable in the development environment. Studio loading, interactive UI/camera, rendering and live networking have **not** been run here. See `docs/TESTING.md` for the precise boundary between automated evidence and Studio checks.
+## Defender stations
 
-## Controls
+Stations sit in a utility area beside the main grid; they are not permanent path obstacles. Approach the physical station and use its interaction prompt during an active wave.
 
-| Input | Action |
-|---|---|
-| WASD | Pan the angled strategy camera |
-| Mouse wheel | Zoom |
-| Middle mouse drag | Pan |
-| Left click | Select a structure or place the active tool |
-| Drag left mouse with Wall selected | Lay connected wall cells at a rate-limited pace |
-| 1–5 | Select Brawler, Sniper, Summoner, Banker, Engineer |
-| 6 | Select wall |
-| R | Rotate a placement by 90 degrees |
-| Right click | Cancel placement |
-| Escape | Cancel placement and deselect |
+| Station | Activity | Starting reward / limit |
+|---|---|---|
+| Blacksmith | Five progressively tighter timing strikes | 5% tower damage per successful strike, up to 25% for 20 seconds; 60-second station cooldown |
+| Mining | Activate the highlighted node before it expires; wrong/late inputs lose score | Up to $100; 60-second station cooldown |
+| Core Charging | Watch and repeat increasingly long node sequences | Up to 15 temporary core shield HP, expiring after 30 seconds; 90-second station cooldown |
 
-The left planning panel selects entry, core and blocked boundary; these lock on starting the first wave. The twelve orange pads are designated spawn options. The map is 160×160 studs, with 40×40 four-stud cells. North is the far edge in the initial camera view.
+The server creates the session, validates each input and decides the reward. A score, timestamp or completion assertion supplied by a client is not authoritative. Only one station activity may be active at once. Leaving range, cancellation or combat ending can terminate a session without a reward. Cooldowns are match data and do not reset by changing cameras or respawning. Preparation practice can be enabled by a developer setting and pays nothing.
 
-Green previews indicate predicted valid placement; red previews explain why the move is invalid. The server makes the final decision. Drag slowly enough to let the preview keep up; wall placement catches up one cardinal cell at a time. Place a tower on an existing wall to mount it. The tower panel identifies **ground/vulnerable** versus **protected/half range**; select a tower to see its effective attack/support radius.
+## Preserved strategy mechanics
 
-## The playable systems
+The map remains 40×40 four-stud cells (160×160 studs), with customizable entry/core and one blocked boundary before wave one. Ground towers can be attacked and destroyed; ordinary walls cannot be damaged by normal monsters. All five starting tower types can be wall-mounted where placed on a wall, with exactly 50% of upgraded ground range. Removing a support drops its tower without deleting progression.
 
-- Custom spawn/core and one blocked boundary, grid-snapped structures, overlap/cost/limit validation, rotation, selling, repair, cancel and drag-wall placement.
-- Permanent-wall connectivity validation that prevents sealing the core. Ground towers are traversable by destruction and may fill a corridor.
-- Two cached reverse-Dijkstra fields per enemy profile, expected-route preview, route decision cooldowns, tower destruction and obstruction-change invalidation.
-- Five towers: Brawler attacks nearby enemies; Sniper attacks at long range; Summoner raises allied sentinels; Banker generates wave-only income; Engineer repairs damaged towers.
-- Exactly half range for wall-mounted towers, applied after upgrades; normal enemies cannot damage them. Selling or server-authorized destruction of a supporting wall drops the existing tower to ground. An internal siege API exists; there is no client siege button or multiplayer attack mode.
-- Per-instance XP, increasing level thresholds, upgrade points, configurable stat caps, targeting choices and health/XP bars. Combat, summon damage, meaningful repairs and income each reward the correct owner tower.
-- Walkers, Runners, Tanks, Berserkers and Healers; Berserkers also engage adjacent exposed towers, Healers restore nearby enemies, and enemies retaliate against summoned units.
-- Twenty manual-start mixed waves, a 6×-health Tank on wave 20, cash rewards, kills, remaining counts, upcoming composition, victory, defeat and restart.
-- Server-owned money, building ownership, damage, upgrades and progression. The first player defends; other connected players spectate. The next spectator inherits the base if the defender leaves.
-- Navigation inspector, local path/range overlays, pooled local attack traces, central simulation loop and spatial buckets for tower target queries.
+Navigation compares a peaceful route with a shortest physical corridor through vulnerable towers, adding estimated destruction time to the latter. It uses the configurable `peaceTime <= 0.5 × combatTime` decision and cached reverse fields rather than one full search per enemy/frame. That combat candidate is not a globally optimized combined travel-and-fighting path; see [handoff](docs/HANDOFF.md).
 
-## Prototype limitations
+## Known limits
 
-- **Not Studio playtested.** First verify the Studio checklist before publishing. No claim of a fully balanced or production-ready game.
-- One match and one active defender per server, with spectators. Co-op, siege players, mini-games, ranked play and persistence are future work.
-- All five towers are wall-mountable. For Summoner and Engineer, the same 50% range rule affects control/repair radius.
-- Combat route planning uses the shortest geometric corridor through ground towers, then adds their estimated destruction time. It does not optimize the combined travel-and-fighting cost across every alternative corridor. Peaceful routes avoid all ground towers. See `docs/HANDOFF.md` for the exact 50% rule and a future routing improvement.
-- Navigation uses cardinal movement. Tower HP changes invalidate fields when crossing 25% health buckets; structural changes invalidate immediately. Estimates ignore future healing, tower regeneration, allied-unit fights and incoming defender damage. Decision/target persistence avoids per-frame replanning.
-- The `Knockback` upgrade currently applies a short stagger/slow; physical displacement is deferred. Cleave and penetration are working simplified multi-hit effects. Milestone counters are stored but milestone abilities are not implemented.
-- Friendly sentinels phase through structures and cannot block paths. They are not fully routed agents. Healers use a configured fallback attack of 4 damage at 1 attack/sec.
-- Structures can be modified only between waves. Nonfunctional button states are enforced by the server and explained by feedback. Keyboard bindings are configured in `Config.Controls`; HUD hints currently describe the default bindings.
-- Desktop mouse/keyboard first. UI scales with viewport size but touch controls, gamepad and accessibility testing remain unverified.
-- Enemy Models move on the server at 10Hz. The richer multi-part art increases rendering and replication work; live profiling remains required. Client interpolation and large-wave replication profiling are future work. Synthetic simulation timings exclude rendering/network cost.
-- The map, all builds, match XP and money reset on restart. No save/load of layouts or persistent account progression.
-- The linked visual references were treated as style direction. This is an original placeholder-part presentation, not a reproduction of the referenced screenshots.
+- **Studio integration remains unrun.** Test the complete checklist before publishing or describing the game as production-ready. Controller menu focus, camera/default-control conflicts, avatar networking and physical prompt behavior need actual engine testing.
+- One active defender per server with spectators. Co-op, attacker mini-games/energy/siege, ranked play and persistence are not implemented. The mini-game session service is intended for reuse by future roles, not a completed attacker mode.
+- Temporary effects and mini-game timing are server validated, but this does not make a local reflex/memory activity impossible to automate. No arbitrary client score or reward amount is trusted.
+- Friendly sentinels do not block routes and still use simplified steering. The Knockback stat applies stagger/slow rather than physical displacement; milestone counters exist but milestone abilities remain future work.
+- Native models are static part rigs with simple cosmetic feedback, not fully skeletal animated characters. More parts increase real rendering/replication cost. Synthetic CLI timings exclude those costs.
+- A station session is canceled without reward when its wave ends. Short early waves may finish before an activity can be completed; activity/wave pacing needs playtesting.
+- Balance, complete campaign play, real-device accessibility and all target viewport sizes are unverified. No persistent base/account progression is included.
 
-## Source and rebuilding
+## Development and handoff
 
-`src/ReplicatedStorage/Shared` holds config and data. `src/ServerScriptService/Services` contains the authoritative game simulation and the Roblox world adapter. `src/StarterPlayer/StarterPlayerScripts` contains camera, building, HUD, local visuals and the client entrypoint.
-
-Use `default.project.json` with Rojo if you already use it; Rojo is optional and wasn't executed here. Runtime-generated models, Remotes and GUI do not need to be manually created. For an asset-free place build:
+No paid assets, external asset permissions, HTTP access or DataStore settings are required. [Model previews](previews/README.md) distinguish actual native geometry from the earlier concept sheet.
 
 ```sh
 python3 -m pip install -r tools/requirements.txt
-python3 tools/build_place.py
+python3 tools/verify.py --luau-bin /path/to/official/luau/tools
+python3 tools/package.py --output-dir /your/download/folder
 ```
 
-With the official Luau CLI on your PATH:
-
-```sh
-luau tests/run.luau
-luau tests/benchmark.luau
-python3 tools/verify.py --luau-bin /path/to/luau/tools
-```
-
-The ZIP includes the source, documentation, builder, tests and place. See `docs/CONFIGURATION.md`, `docs/TESTING.md` and `docs/HANDOFF.md` before expanding the prototype.
+The verifier compiles the actual sources, runs original and interactive suites plus geometry checks, measures a synthetic workload and rebuilds/reads the place. It cannot replace Roblox Studio integration checks. See [configuration](docs/CONFIGURATION.md), [testing](docs/TESTING.md), and [developer handoff](docs/HANDOFF.md) before extending the project.

@@ -1,119 +1,208 @@
+-- Compact HUD; all actionable controls use selectable Roblox GuiButtons.
+local GuiService=game:GetService("GuiService")
 local UI={};UI.__index=UI
-local C={bg=Color3.fromRGB(19,29,36),panel=Color3.fromRGB(27,40,48),line=Color3.fromRGB(66,84,91),text=Color3.fromRGB(235,239,229),muted=Color3.fromRGB(157,177,178),accent=Color3.fromRGB(100,219,190),gold=Color3.fromRGB(238,193,113),danger=Color3.fromRGB(238,134,113)}
-local function corner(obj,n) local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,n or 8);c.Parent=obj end
-local function frame(parent,name,pos,size,color)
- local f=Instance.new("Frame");f.Name=name;f.Position=pos;f.Size=size;f.BackgroundColor3=color or C.panel;f.BackgroundTransparency=.06;f.BorderSizePixel=0;f.Parent=parent;corner(f)
- local s=Instance.new("UIStroke");s.Color=C.line;s.Transparency=.4;s.Parent=f;return f
+local C={bg=Color3.fromRGB(17,25,30),panel=Color3.fromRGB(26,38,43),line=Color3.fromRGB(65,83,84),text=Color3.fromRGB(235,237,224),muted=Color3.fromRGB(154,174,171),accent=Color3.fromRGB(109,214,177),gold=Color3.fromRGB(235,192,112),danger=Color3.fromRGB(232,130,107)}
+local order={"Brawler","Sniper","Summoner","Banker","Engineer","Wall"}
+local glyph={Brawler="✊",Sniper="⌖",Summoner="✧",Banker="$",Engineer="⚒",Wall="▦"}
+local function corner(o,r) local v=Instance.new("UICorner");v.CornerRadius=UDim.new(0,r or 7);v.Parent=o end
+local function frame(parent,name,p,s,color)
+ local f=Instance.new("Frame");f.Name=name;f.Position=p;f.Size=s;f.BackgroundColor3=color or C.panel;f.BackgroundTransparency=.06;f.BorderSizePixel=0;f.Parent=parent;corner(f)
+ local stroke=Instance.new("UIStroke");stroke.Color=C.line;stroke.Transparency=.4;stroke.Parent=f;return f
 end
-local function text(parent,value,pos,size,fontSize,color)
- local t=Instance.new("TextLabel");t.BackgroundTransparency=1;t.Position=pos;t.Size=size;t.Text=value;t.TextColor3=color or C.text;t.Font=Enum.Font.GothamMedium;t.TextSize=fontSize or 14;t.TextXAlignment=Enum.TextXAlignment.Left;t.TextYAlignment=Enum.TextYAlignment.Center;t.TextWrapped=true;t.Parent=parent;return t
+local function text(parent,value,p,s,size,color)
+ local t=Instance.new("TextLabel");t.BackgroundTransparency=1;t.Position=p;t.Size=s;t.Text=value;t.TextColor3=color or C.text;t.Font=Enum.Font.GothamMedium;t.TextSize=size or 12;t.TextXAlignment=Enum.TextXAlignment.Left;t.TextWrapped=true;t.Parent=parent;return t
 end
-local function button(parent,value,pos,size,callback,color)
- local b=Instance.new("TextButton");b.Position=pos;b.Size=size;b.Text=value;b.TextColor3=C.text;b.BackgroundColor3=color or Color3.fromRGB(44,65,71);b.BorderSizePixel=0;b.Font=Enum.Font.GothamBold;b.TextSize=12;b.AutoButtonColor=true;b.Parent=parent;corner(b,6);b.Activated:Connect(callback);return b
+local function button(parent,value,p,s,fn,color)
+ local b=Instance.new("TextButton");b.Position=p;b.Size=s;b.Text=value;b.BackgroundColor3=color or Color3.fromRGB(42,62,64);b.BorderSizePixel=0;b.TextColor3=C.text;b.Font=Enum.Font.GothamBold;b.TextSize=11;b.TextWrapped=true;b.Selectable=true;b.AutoButtonColor=true;b.Parent=parent;corner(b,5)
+ b.Activated:Connect(fn);return b
 end
-function UI.new(player,defs,config,callbacks)
- local self=setmetatable({defs=defs,config=config,cb=callbacks,selection=nil,mode=nil},UI)
+local function clearGui(f) for _,v in ipairs(f:GetChildren()) do if v:IsA("GuiObject") then v:Destroy() end end end
+local function enabled(b,on) b.Active=on;b.Selectable=on;b.AutoButtonColor=on;b.TextTransparency=on and 0 or .5 end
+local function fmt(v) return math.abs(v)>=100 and string.format("%.0f",v) or string.format("%.1f",v) end
+local function meter(parent,name,y,color)
+ local f=frame(parent,name,UDim2.fromOffset(14,y),UDim2.new(1,-28,0,4),C.line)
+ local fill=Instance.new("Frame");fill.Size=UDim2.fromScale(0,1);fill.BackgroundColor3=color;fill.BorderSizePixel=0;fill.Parent=f;corner(fill,3);return fill
+end
+function UI.new(player,defs,config,cb)
+ local self=setmetatable({player=player,defs=defs,config=config,cb=cb,cameraMode="Character",gamepad=false,radialOpen=false,radialIndex=1,repairing=false},UI)
  local gui=Instance.new("ScreenGui");gui.Name="PathforgeHUD";gui.ResetOnSpawn=false;gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling;gui.Parent=player:WaitForChild("PlayerGui");self.gui=gui
- local scale=Instance.new("UIScale");scale.Scale=1;scale.Parent=gui;self.scale=scale
- local top=frame(gui,"Header",UDim2.fromOffset(18,14),UDim2.new(1,-36,0,76),C.bg)
- text(top,"P A T H F O R G E",UDim2.fromOffset(20,8),UDim2.fromOffset(260,30),23,C.text)
- text(top,"BUILD THE PATH. HOLD THE LINE.",UDim2.fromOffset(21,40),UDim2.fromOffset(280,22),10,C.muted)
- self.hud=text(top,"",UDim2.new(.38,0,0,12),UDim2.new(.62,-20,0,28),17,C.gold)
- self.phase=text(top,"",UDim2.new(.38,0,0,42),UDim2.new(.62,-20,0,20),11,C.muted)
- local left=frame(gui,"Planning",UDim2.fromOffset(18,104),UDim2.fromOffset(238,334))
- text(left,"THE BASTION",UDim2.fromOffset(16,10),UDim2.fromOffset(210,26),15)
- self.phaseHint=text(left,"",UDim2.fromOffset(16,40),UDim2.fromOffset(206,55),11,C.muted)
- self.spawnButton=button(left,"Choose enemy entry",UDim2.fromOffset(14,106),UDim2.fromOffset(210,30),function() callbacks.mode("Spawn") end)
- self.goalButton=button(left,"Place bastion core",UDim2.fromOffset(14,144),UDim2.fromOffset(210,30),function() callbacks.mode("Goal") end)
- text(left,"BLOCK ONE BOUNDARY",UDim2.fromOffset(16,185),UDim2.fromOffset(210,18),10,C.muted)
- self.boundaries={};for i,side in ipairs({"North","East","South","West"}) do self.boundaries[side]=button(left,side,UDim2.fromOffset(14+(i-1)*54,210),UDim2.fromOffset(48,30),function() callbacks.action("boundary",{side=side}) end) end
- self.pathButton=button(left,"Route preview: ON",UDim2.fromOffset(14,253),UDim2.fromOffset(210,30),function() callbacks.path() end)
- self.debugButton=button(left,"Navigation inspector",UDim2.fromOffset(14,291),UDim2.fromOffset(210,28),function() self.debug.Visible=not self.debug.Visible end)
- local help=frame(gui,"Controls",UDim2.fromOffset(18,452),UDim2.fromOffset(238,129))
- text(help,"FIELD CONTROLS",UDim2.fromOffset(16,9),UDim2.fromOffset(206,22),11,C.accent)
- text(help,"WASD / middle drag  ·  Pan\nScroll  ·  Zoom      R  ·  Rotate\n1–5  ·  Towers      6  ·  Wall\nRight click / Esc  ·  Cancel\nDrag left mouse to lay walls",UDim2.fromOffset(16,34),UDim2.fromOffset(206,84),11,C.muted)
- self.selected=frame(gui,"Selected",UDim2.new(1,-302,0,104),UDim2.fromOffset(284,510));self.selected.Visible=false
- self.debug=frame(gui,"Debug",UDim2.fromOffset(270,104),UDim2.fromOffset(350,235));self.debug.Visible=false
- self.debugText=text(self.debug,"",UDim2.fromOffset(16,12),UDim2.new(1,-32,1,-24),11,C.accent);self.debugText.TextYAlignment=Enum.TextYAlignment.Top
- local bottom=frame(gui,"BuildMenu",UDim2.new(.5,-510,1,-136),UDim2.fromOffset(1020,118),C.bg);self.bottom=bottom
- text(bottom,"YOUR DEFENSE",UDim2.fromOffset(16,8),UDim2.fromOffset(200,18),10,C.muted)
- self.purchase={};for i,kind in ipairs({"Brawler","Sniper","Summoner","Banker","Engineer"}) do
-  local d=defs[kind];self.purchase[kind]=button(bottom,i.."  "..kind.."\n$"..d.Cost,UDim2.fromOffset(14+(i-1)*126,32),UDim2.fromOffset(118,67),function() callbacks.mode(kind) end,Color3.new(table.unpack(d.Color)):Lerp(C.bg,.65))
+ local scale=Instance.new("UIScale");scale.Parent=gui;self.scale=scale
+ local top=frame(gui,"Header",UDim2.fromOffset(12,10),UDim2.new(1,-24,0,58),C.bg)
+ text(top,"P A T H F O R G E",UDim2.fromOffset(14,7),UDim2.fromOffset(210,24),19)
+ self.phase=text(top,"PREPARATION",UDim2.fromOffset(15,34),UDim2.fromOffset(205,15),9,C.accent)
+ self.hud=text(top,"Connecting…",UDim2.fromOffset(230,7),UDim2.new(1,-430,0,24),14,C.gold)
+ self.buffText=text(top,"",UDim2.fromOffset(230,33),UDim2.new(1,-430,0,17),10,C.muted)
+ self.cameraButton=button(top,"Character · Tab / Y",UDim2.new(1,-185,0,10),UDim2.fromOffset(171,35),function() if cb.camera then cb.camera() end end)
+ self.progress=meter(top,"WaveProgress",56,C.accent)
+ local shortcuts=frame(gui,"FieldMenu",UDim2.fromOffset(12,80),UDim2.fromOffset(184,35),C.bg)
+ self.planButton=button(shortcuts,"Plan",UDim2.fromOffset(4,4),UDim2.fromOffset(56,27),function() self:togglePlanning() end)
+ button(shortcuts,"Help",UDim2.fromOffset(64,4),UDim2.fromOffset(55,27),function() self.help.Visible=not self.help.Visible end)
+ button(shortcuts,"Debug",UDim2.fromOffset(123,4),UDim2.fromOffset(57,27),function() self:toggleDebug() end)
+ self.planning=frame(gui,"Preparation",UDim2.fromOffset(12,125),UDim2.fromOffset(226,260));self.planning.Visible=false
+ text(self.planning,"BATTLEFIELD PLAN",UDim2.fromOffset(14,9),UDim2.fromOffset(200,22),12,C.gold)
+ self.phaseHint=text(self.planning,"",UDim2.fromOffset(14,36),UDim2.fromOffset(198,47),10,C.muted)
+ self.spawnButton=button(self.planning,"Choose entry",UDim2.fromOffset(12,90),UDim2.fromOffset(98,29),function() cb.mode("Spawn") end)
+ self.goalButton=button(self.planning,"Place core",UDim2.fromOffset(118,90),UDim2.fromOffset(96,29),function() cb.mode("Goal") end)
+ self.boundaryTitle=text(self.planning,"BLOCK ONE BOUNDARY",UDim2.fromOffset(14,130),UDim2.fromOffset(198,18),9,C.muted)
+ self.boundaries={};for i,side in ipairs({"North","East","South","West"}) do self.boundaries[side]=button(self.planning,side,UDim2.fromOffset(12+(i-1)*51,154),UDim2.fromOffset(47,28),function() cb.action("boundary",{side=side}) end) end
+ self.pathButton=button(self.planning,"Route preview: ON",UDim2.fromOffset(12,196),UDim2.fromOffset(202,28),function() cb.path() end)
+ self.freeLabel=text(self.planning,"",UDim2.fromOffset(14,231),UDim2.fromOffset(198,18),10,C.accent)
+ self.help=frame(gui,"Help",UDim2.fromOffset(12,125),UDim2.fromOffset(248,252));self.help.Visible=false
+ text(self.help,"FIELD CONTROLS",UDim2.fromOffset(14,10),UDim2.fromOffset(220,22),12,C.gold)
+ self.helpText=text(self.help,"",UDim2.fromOffset(14,42),UDim2.fromOffset(220,195),11,C.muted);self.helpText.TextYAlignment=Enum.TextYAlignment.Top
+ self.debug=frame(gui,"NavigationInspector",UDim2.fromOffset(250,80),UDim2.fromOffset(340,230));self.debug.Visible=false
+ self.debugText=text(self.debug,"",UDim2.fromOffset(14,12),UDim2.new(1,-28,1,-24),10,C.accent);self.debugText.TextYAlignment=Enum.TextYAlignment.Top
+ local mini=frame(gui,"Minimap",UDim2.new(1,-178,0,80),UDim2.fromOffset(166,180),C.bg);self.minimap=mini
+ text(mini,"BATTLEFIELD",UDim2.fromOffset(10,5),UDim2.fromOffset(145,17),9,C.muted)
+ self.mapDots=Instance.new("Frame");self.mapDots.Position=UDim2.fromOffset(9,29);self.mapDots.Size=UDim2.fromOffset(148,142);self.mapDots.BackgroundColor3=Color3.fromRGB(39,57,49);self.mapDots.BorderSizePixel=0;self.mapDots.ClipsDescendants=true;self.mapDots.Parent=mini
+ self.selected=frame(gui,"TowerInspection",UDim2.new(1,-284,0,80),UDim2.fromOffset(272,482));self.selected.Visible=false
+ local hotbar=frame(gui,"Hotbar",UDim2.new(.5,-439,1,-100),UDim2.fromOffset(878,88),C.bg);self.bottom=hotbar
+ self.purchase={}
+ for i,kind in ipairs(order) do
+  local d=defs[kind];local color=d and Color3.new(table.unpack(d.Color)):Lerp(C.bg,.64) or Color3.fromRGB(67,79,75)
+  self.purchase[kind]=button(hotbar,"",UDim2.fromOffset(8+(i-1)*91,8),UDim2.fromOffset(85,71),function() cb.mode(kind) end,color)
  end
- self.purchase.Wall=button(bottom,"6  WALL\n$"..config.WallCost.." · drag to build",UDim2.fromOffset(644,32),UDim2.fromOffset(138,67),function() callbacks.mode("Wall") end)
- self.start=button(bottom,"START WAVE  →",UDim2.fromOffset(798,32),UDim2.fromOffset(208,67),function() callbacks.action("start",{}) end,Color3.fromRGB(49,121,105))
- self.message=text(gui,"",UDim2.new(.5,-330,1,-183),UDim2.fromOffset(660,35),13,C.text);self.message.TextXAlignment=Enum.TextXAlignment.Center;self.message.BackgroundColor3=C.bg;self.message.BackgroundTransparency=.1;corner(self.message)
- self.tool=text(gui,"SELECT · Click a tower to inspect",UDim2.new(.5,-250,0,99),UDim2.fromOffset(500,27),11,C.accent);self.tool.TextXAlignment=Enum.TextXAlignment.Center
- local over=frame(gui,"GameOver",UDim2.new(.5,-230,.5,-140),UDim2.fromOffset(460,280),C.bg);over.Visible=false;self.over=over
- self.overTitle=text(over,"",UDim2.fromOffset(25,30),UDim2.fromOffset(410,50),28,C.accent);self.overTitle.TextXAlignment=Enum.TextXAlignment.Center
- self.overText=text(over,"",UDim2.fromOffset(30,90),UDim2.fromOffset(400,90),14,C.muted);self.overText.TextXAlignment=Enum.TextXAlignment.Center
- button(over,"REBUILD THE BASTION",UDim2.fromOffset(50,205),UDim2.fromOffset(360,45),function() callbacks.action("restart",{}) end,Color3.fromRGB(49,121,105))
+ self.start=button(hotbar,"START WAVE",UDim2.fromOffset(561,8),UDim2.fromOffset(155,71),function() cb.action("start",{}) end,Color3.fromRGB(43,107,89))
+ self.rallyButton=button(hotbar,"RALLY\nF / D-pad Up",UDim2.fromOffset(724,8),UDim2.fromOffset(146,71),function() if cb.rally then cb.rally() end end,Color3.fromRGB(104,83,45))
+ self.message=text(gui,"",UDim2.new(.5,-340,1,-140),UDim2.fromOffset(680,27),11,C.text);self.message.TextXAlignment=Enum.TextXAlignment.Center;self.message.BackgroundColor3=C.bg;self.message.BackgroundTransparency=.18;corner(self.message,5)
+ self.tool=text(gui,"",UDim2.new(.5,-310,0,77),UDim2.fromOffset(620,28),10,C.accent);self.tool.TextXAlignment=Enum.TextXAlignment.Center
+ self.reticle=text(gui,"+",UDim2.new(.5,-8,.5,-8),UDim2.fromOffset(16,16),16,C.accent);self.reticle.TextXAlignment=Enum.TextXAlignment.Center;self.reticle.Visible=false
+ local radial=frame(gui,"RadialBuildMenu",UDim2.new(.5,-230,.5,-210),UDim2.fromOffset(460,420),C.bg);radial.Visible=false;self.radial=radial
+ text(radial,"CHOOSE YOUR DEFENSE",UDim2.fromOffset(40,16),UDim2.fromOffset(380,30),17,C.gold).TextXAlignment=Enum.TextXAlignment.Center
+ text(radial,"Stick / D-pad · A to confirm · B to cancel",UDim2.fromOffset(35,375),UDim2.fromOffset(390,23),10,C.muted).TextXAlignment=Enum.TextXAlignment.Center
+ self.radialButtons={};for i,kind in ipairs(order) do
+  local a=-math.pi/2+(i-1)*math.pi/3;local x=230+math.cos(a)*140-57;local y=210+math.sin(a)*132-32
+  self.radialButtons[i]=button(radial,glyph[kind].."  "..kind,UDim2.fromOffset(x,y),UDim2.fromOffset(114,64),function() self.radialIndex=i;self:radialConfirm() end)
+ end
+ local over=frame(gui,"MatchResult",UDim2.new(.5,-220,.5,-130),UDim2.fromOffset(440,260),C.bg);over.Visible=false;self.over=over
+ self.overTitle=text(over,"",UDim2.fromOffset(25,22),UDim2.fromOffset(390,48),24,C.accent);self.overTitle.TextXAlignment=Enum.TextXAlignment.Center
+ self.overText=text(over,"",UDim2.fromOffset(28,82),UDim2.fromOffset(384,92),12,C.muted);self.overText.TextXAlignment=Enum.TextXAlignment.Center
+ self.restartButton=button(over,"REBUILD THE BASTION",UDim2.fromOffset(40,195),UDim2.fromOffset(360,42),function() cb.action("restart",{}) end,Color3.fromRGB(43,107,89))
+ self:setInputMethod(false);self:setMode(nil,0)
  return self
 end
-function UI:notify(message,ok)
- self.noticeUntil=os.clock()+3;self.message.Text=message;self.message.TextColor3=if ok then C.accent else C.danger
+function UI:notify(value,ok) self.noticeUntil=os.clock()+3;self.message.Text=tostring(value or "");self.message.TextColor3=ok and C.accent or C.danger end
+function UI:setCameraMode(mode) self.cameraMode=mode;self.cameraButton.Text=mode..(self.gamepad and " · Y" or " · Tab");self.reticle.Visible=self.gamepad end
+function UI:setInputMethod(gamepad)
+ self.gamepad=gamepad;self:setCameraMode(self.cameraMode)
+ self.helpText.Text=gamepad and "LS  ·  Walk / commander pan\nRS  ·  Camera / commander rotate\nRT  ·  Place or select\nRB  ·  Rotate building\nLB  ·  Radial build menu\nX  ·  Context interaction\nY  ·  Camera mode\nL3  ·  Sprint    LT  ·  Hold repair\nD-pad Up  ·  Rally    B  ·  Cancel\nView  ·  Focus HUD menus" or "WASD  ·  Walk / commander pan\nMouse  ·  Look / select / place\nTab  ·  Character / commander\nShift  ·  Sprint\nQ  ·  Build menu   R  ·  Rotate\nE  ·  Interact   T  ·  Hold repair\nF  ·  Rally\n1–5  ·  Towers   6  ·  Walls\nRight click / Esc  ·  Cancel"
 end
 function UI:setMode(mode,rotation)
- self.mode=mode;self.tool.Text=if mode then string.upper(mode).." · Click to place   |   Rotation "..rotation.."°   |   Right click cancels" else "SELECT · Click a tower or wall to inspect"
- for name,b in pairs(self.purchase) do b.TextColor3=if mode==name then C.accent else C.text end
+ self.mode=mode;self.tool.Text=mode and (string.upper(mode).."  ·  "..tostring(rotation or 0).."°  ·  "..(self.gamepad and "RT place / RB rotate / B cancel" or "Click place / R rotate / Right click cancel")) or (self.gamepad and "RT select · X interact · LB build · Y camera" or "Click inspect · E interact · Q build · Tab camera")
+ for name,b in pairs(self.purchase) do b.TextColor3=name==mode and C.accent or C.text end
 end
-local function fmt(v) return if math.abs(v)>=100 then string.format("%.0f",v) else string.format("%.1f",v) end
-function UI:renderSelection(state,selection)
- if not selection then self.selected.Visible=false;self.selectedKey=nil;return end
- local t=nil;local w=nil;for _,v in ipairs(state.towers) do if v.x==selection.x and v.z==selection.z then t=v end end
- for _,v in ipairs(state.walls) do if v.x==selection.x and v.z==selection.z then w=v end end
- if not t and not w then self.selected.Visible=false;self.selectedKey=nil;return end
- self.selected.Visible=true
- local signature=if t then "T"..t.id..":"..t.level..":"..t.points..":"..t.targeting..":"..tostring(t.wall)..":"..state.phase else "W"..w.id..":"..state.phase
- if self.selectedKey~=signature then
-  self.selectedKey=signature
-  for _,child in ipairs(self.selected:GetChildren()) do if child:IsA("GuiObject") then child:Destroy() end end
-  local f=self.selected
-  text(f,t and t.kind or "Bastion wall",UDim2.fromOffset(18,13),UDim2.fromOffset(250,28),21)
-  self.status=text(f,"",UDim2.fromOffset(18,47),UDim2.fromOffset(250,20),11,C.accent)
-  self.health=text(f,"",UDim2.fromOffset(18,75),UDim2.fromOffset(250,20),12)
-  self.xp=text(f,"",UDim2.fromOffset(18,101),UDim2.fromOffset(250,20),11,C.gold)
-  if t then
-   local scroll=Instance.new("ScrollingFrame");scroll.Name="StatUpgrades";scroll.Position=UDim2.fromOffset(14,135);scroll.Size=UDim2.fromOffset(256,235);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=3;scroll.Parent=f
-   local hpBar=frame(f,"HealthTrack",UDim2.fromOffset(18,96),UDim2.fromOffset(248,3),C.line);hpBar.BackgroundTransparency=0;self.hpFill=Instance.new("Frame");self.hpFill.BorderSizePixel=0;self.hpFill.BackgroundColor3=C.accent;self.hpFill.Size=UDim2.fromScale(1,1);self.hpFill.Parent=hpBar
-   local xpBar=frame(f,"XPTrack",UDim2.fromOffset(18,128),UDim2.fromOffset(248,3),C.line);xpBar.BackgroundTransparency=0;self.xpFill=Instance.new("Frame");self.xpFill.BorderSizePixel=0;self.xpFill.BackgroundColor3=C.gold;self.xpFill.Size=UDim2.fromScale(0,1);self.xpFill.Parent=xpBar
-   local y=0
-   for _,stat in ipairs(self.cb.stats(t.kind)) do
-    local row=text(scroll,stat.."   "..fmt(t.stats[stat]),UDim2.fromOffset(4,y),UDim2.fromOffset(204,28),11,C.muted)
-    if t.points>0 and state.phase=="Preparation" then button(scroll,"+",UDim2.fromOffset(216,y),UDim2.fromOffset(30,26),function() self.cb.action("upgrade",{x=t.x,z=t.z,stat=stat}) end,Color3.fromRGB(51,111,96)) end
-    y+=32
-   end;scroll.CanvasSize=UDim2.fromOffset(0,y)
-   button(f,"Target: "..t.targeting,UDim2.fromOffset(16,383),UDim2.fromOffset(252,30),function()
-    local options={"First","Nearest","Strongest"};local index=table.find(options,t.targeting) or 1;self.cb.action("target",{x=t.x,z=t.z,mode=options[index%#options+1]})
-   end)
-   button(f,"Repair",UDim2.fromOffset(16,423),UDim2.fromOffset(120,32),function() self.cb.action("repair",{x=t.x,z=t.z}) end)
-   button(f,"Sell  $"..math.floor(self.defs[t.kind].Cost*self.config.SellFraction),UDim2.fromOffset(146,423),UDim2.fromOffset(122,32),function() self.cb.action("sell",{x=t.x,z=t.z}) end,Color3.fromRGB(116,70,59))
-   if w then button(f,"Sell support wall · tower drops",UDim2.fromOffset(16,465),UDim2.fromOffset(252,30),function() self.cb.action("sell",{x=w.x,z=w.z,wallOnly=true}) end) end
-  else
-   text(f,"Permanent to normal enemies.\nSupports one protected tower.\nMounted range is halved.\n\nFuture siege damage may destroy walls.",UDim2.fromOffset(18,140),UDim2.fromOffset(248,140),13,C.muted)
-   button(f,"Sell wall  $"..math.floor(self.config.WallCost*self.config.SellFraction),UDim2.fromOffset(16,320),UDim2.fromOffset(252,35),function() self.cb.action("sell",{x=w.x,z=w.z,wallOnly=true}) end,Color3.fromRGB(116,70,59))
-  end
+function UI:togglePlanning() self.planning.Visible=not self.planning.Visible;self.help.Visible=false;if self.planning.Visible and self.gamepad then GuiService.SelectedObject=self.pathButton end end
+function UI:toggleDebug() self.debug.Visible=not self.debug.Visible;return self.debug.Visible end
+function UI:toggleRadial(force)
+ self.radialOpen=if force==nil then not self.radialOpen else force;self.radial.Visible=self.radialOpen
+ if self.radialOpen then self.oldSelection=GuiService.SelectedObject;self:_highlightRadial();if self.gamepad then GuiService.SelectedObject=self.radialButtons[self.radialIndex] end
+ elseif GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(self.radial) then GuiService.SelectedObject=nil end
+ return self.radialOpen
+end
+function UI:_highlightRadial() for i,b in ipairs(self.radialButtons) do b.BackgroundColor3=i==self.radialIndex and Color3.fromRGB(55,114,93) or Color3.fromRGB(42,62,64) end end
+function UI:radialStep(dx,dy)
+ if not self.radialOpen or math.abs(dx)+math.abs(dy)<.15 then return end
+ dy=-dy -- Thumbstick up uses +Y, whereas GUI screen coordinates point down.
+ local best=-math.huge
+ for i=1,6 do local a=-math.pi/2+(i-1)*math.pi/3;local dot=dx*math.cos(a)+dy*math.sin(a);if dot>best then best=dot;self.radialIndex=i end end
+ self:_highlightRadial();if self.gamepad then GuiService.SelectedObject=self.radialButtons[self.radialIndex] end
+end
+function UI:radialCycle(delta)
+ if not self.radialOpen then return end
+ self.radialIndex=(self.radialIndex-1+delta)%6+1;self:_highlightRadial()
+ if self.gamepad then GuiService.SelectedObject=self.radialButtons[self.radialIndex] end
+end
+function UI:radialConfirm() if self.radialOpen then local kind=order[self.radialIndex];self:toggleRadial(false);self.cb.mode(kind) end end
+function UI:setRepairing(on) self.repairing=on;if self.repairButton and self.state then self.repairButton.Text=self.state.phase=="Preparation" and "Repair now" or (on and "Stop repair" or "Hold repair") end end
+function UI:renderSelection(s,selection)
+ local t,w=nil,nil
+ if selection then
+  for _,v in ipairs(s.towers) do if v.x==selection.x and v.z==selection.z then t=v;break end end
+  for _,v in ipairs(s.walls) do if v.x==selection.x and v.z==selection.z then w=v;break end end
  end
- self.status.Text=if t then "LEVEL "..t.level.."  ·  "..(t.wall and "PROTECTED / HALF RANGE" or "GROUND / VULNERABLE") else "WALL  ·  INDESTRUCTIBLE TO NORMAL ENEMIES"
- if t and self.hpFill then self.hpFill.Size=UDim2.fromScale(math.clamp(t.hp/t.stats.Health,0,1),1);self.xpFill.Size=UDim2.fromScale(math.clamp(t.xp/t.nextXP,0,1),1) end
- self.health.Text=if t then "Health  "..math.ceil(t.hp).." / "..math.ceil(t.stats.Health) else "Wall health  "..w.hp.." / "..w.maxHP
- self.xp.Text=if t then "XP "..math.floor(t.xp).." / "..t.nextXP.."   ·   "..t.points.." upgrade points" else "Cell "..w.x..", "..w.z
+ if not t and not w then self.selected.Visible=false;self.selectedKey=nil;self.minimap.Visible=true;return end
+ self.selected.Visible=true;self.minimap.Visible=false
+ local key=if t then "T"..t.id..":"..t.x..":"..t.z..":"..tostring(t.rotation or 0)..":"..t.level..":"..t.points..":"..tostring(t.wall)..":"..t.targeting..":"..s.phase else "W"..w.id..":"..s.phase
+ if self.selectedKey~=key then
+  self.selectedKey=key;local restoreFocus=GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(self.selected);clearGui(self.selected)
+  local f=self.selected
+  text(f,t and t.kind or "Bastion wall",UDim2.fromOffset(14,9),UDim2.fromOffset(245,27),19)
+  self.status=text(f,"",UDim2.fromOffset(14,40),UDim2.fromOffset(245,17),10,C.accent)
+  self.health=text(f,"",UDim2.fromOffset(14,64),UDim2.fromOffset(245,18),11)
+  self.hpFill=meter(f,"Health",88,C.accent)
+  self.xp=text(f,"",UDim2.fromOffset(14,97),UDim2.fromOffset(245,18),10,C.gold)
+  self.xpFill=meter(f,"Experience",122,C.gold)
+  if t then
+   local scroll=Instance.new("ScrollingFrame");scroll.Name="StatUpgrades";scroll.Position=UDim2.fromOffset(10,139);scroll.Size=UDim2.fromOffset(252,205);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=3;scroll.Parent=f
+   self.statLabels={};local y=0
+   for _,stat in ipairs(self.cb.stats(t.kind)) do
+    self.statLabels[stat]=text(scroll,stat,UDim2.fromOffset(4,y),UDim2.fromOffset(205,25),10,C.muted)
+    if t.points>0 and s.phase=="Preparation" then button(scroll,"+",UDim2.fromOffset(217,y),UDim2.fromOffset(26,25),function() self.cb.action("upgrade",{x=t.x,z=t.z,stat=stat}) end,Color3.fromRGB(48,104,84)) end;y+=28
+   end;scroll.CanvasSize=UDim2.fromOffset(0,y)
+   self.targetButton=button(f,"Target: "..t.targeting,UDim2.fromOffset(12,354),UDim2.fromOffset(248,27),function() local modes={"First","Nearest","Strongest"};self.cb.action("target",{x=t.x,z=t.z,mode=modes[(table.find(modes,t.targeting) or 1)%3+1]}) end);enabled(self.targetButton,s.phase=="Preparation")
+   self.repairButton=button(f,"",UDim2.fromOffset(12,391),UDim2.fromOffset(118,30),function()
+    if self.state.phase=="Preparation" then self.cb.action("repair",{x=t.x,z=t.z})
+    elseif self.cb.repairHold then self:setRepairing(not self.repairing);self.cb.repairHold(t,self.repairing) end
+   end)
+   local sell=button(f,"Sell $"..math.floor(self.defs[t.kind].Cost*self.config.SellFraction),UDim2.fromOffset(140,391),UDim2.fromOffset(120,30),function() self.cb.action("sell",{x=t.x,z=t.z}) end,Color3.fromRGB(108,66,54));enabled(sell,s.phase=="Preparation")
+   local relocate=button(f,"Relocate",UDim2.fromOffset(12,430),UDim2.fromOffset(118,30),function() if self.cb.relocate then self.cb.relocate(t) end end);enabled(relocate,s.phase=="Preparation")
+   if w then local support=button(f,"Remove support",UDim2.fromOffset(140,430),UDim2.fromOffset(120,30),function() self.cb.action("sell",{x=w.x,z=w.z,wallOnly=true}) end);enabled(support,s.phase=="Preparation") else text(f,"Keep close for repair",UDim2.fromOffset(140,430),UDim2.fromOffset(120,30),9,C.muted) end
+  else
+   text(f,"Permanent to normal monsters.\n\nSupports one protected tower with half range.\n\nFree walls restore allowance when removed; paid walls refund normal sell value.",UDim2.fromOffset(14,145),UDim2.fromOffset(244,160),12,C.muted)
+   local sell=button(f,w.free and "Remove · restore free wall" or "Sell wall",UDim2.fromOffset(12,340),UDim2.fromOffset(248,34),function() self.cb.action("sell",{x=w.x,z=w.z,wallOnly=true}) end,Color3.fromRGB(108,66,54));enabled(sell,s.phase=="Preparation")
+  end
+  if self.gamepad and restoreFocus then GuiService.SelectedObject=self.selected:FindFirstChildWhichIsA("TextButton",true) end
+ end
+ self.status.Text=t and ("LEVEL "..t.level.." · "..(t.wall and "PROTECTED / HALF RANGE" or "GROUND / VULNERABLE")) or "NORMAL ENEMIES CANNOT DAMAGE THIS WALL"
+ local hp,maxhp=t and t.hp or w.hp,t and t.stats.Health or w.maxHP
+ self.health.Text="Health "..math.ceil(hp).." / "..math.ceil(maxhp);self.hpFill.Size=UDim2.fromScale(math.clamp(hp/maxhp,0,1),1)
+ self.xp.Text=t and ("XP "..math.floor(t.xp).." / "..t.nextXP.."   ·   "..t.points.." points") or ((w.free and "FREE WALL" or "PURCHASED WALL").." · "..w.x..", "..w.z)
+ self.xpFill.Size=UDim2.fromScale(t and math.clamp(t.xp/t.nextXP,0,1) or 0,1)
+ if t then for stat,label in pairs(self.statLabels or {}) do label.Text=stat.."   "..fmt(t.stats[stat] or 0) end;self:setRepairing(self.repairing) end
+end
+function UI:_updateMap(s)
+ clearGui(self.mapDots)
+ local n=self.config.GridSize
+ local function dot(x,z,color,size) if type(x)~="number" or type(z)~="number" then return end;local d=Instance.new("Frame");d.Position=UDim2.fromScale((x-.5)/n,(z-.5)/n);d.AnchorPoint=Vector2.new(.5,.5);d.Size=UDim2.fromOffset(size,size);d.BorderSizePixel=0;d.BackgroundColor3=color;d.Parent=self.mapDots end
+ for _,w in ipairs(s.walls) do dot(w.x,w.z,C.muted,3) end
+ for _,t in ipairs(s.towers) do dot(t.x,t.z,C.gold,4) end
+ for _,e in ipairs(s.enemyGroups or s.enemyPositions or s.enemyMarkers or {}) do dot(e.x,e.z,C.danger,4) end
+ if s.spawn then dot(s.spawn.x,s.spawn.z,Color3.fromRGB(242,143,91),7) end
+ if s.goal then dot(s.goal.x,s.goal.z,C.accent,7) end
+ local p=s.player and (s.player.position or s.player.pos)
+ if not p then local char=self.player.Character;local root=char and char:FindFirstChild("HumanoidRootPart");if root then p={x=root.Position.X/self.config.CellSize+(n+1)/2,z=root.Position.Z/self.config.CellSize+(n+1)/2} end end
+ if p then dot(p.x,p.z,Color3.new(1,1,1),6) end
 end
 function UI:update(s,selection)
- self.hud.Text=string.format("$ %s     CORE %d / %d     WAVE %d / %d     ENEMIES %d",s.money,s.health,s.baseHealth,s.wave,s.waveCount,s.remaining)
- self.phase.Text=string.upper(s.phase).."   /   "..#s.towers.." TOWERS   /   "..#s.walls.." WALLS   /   "..s.kills.." ELIMINATED"
- local upcoming={};for _,group in ipairs(s.upcoming or {}) do table.insert(upcoming,group[2].." "..group[1]) end
- self.phaseHint.Text=if s.locked then "Layout locked. Rebuild defenses between waves.\nNext: "..table.concat(upcoming,", ") else "Choose an orange edge pad and a core cell. Block one boundary.\nDefault layout is ready to play."
- for side,b in pairs(self.boundaries) do b.BackgroundColor3=if side==s.boundary then Color3.fromRGB(52,113,98) else Color3.fromRGB(44,65,71);b.TextTransparency=s.locked and .6 or 0 end
- self.spawnButton.TextTransparency=s.locked and .6 or 0;self.goalButton.TextTransparency=s.locked and .6 or 0
- self.start.Text=if s.phase=="Combat" then "WAVE IN PROGRESS\n"..s.remaining.." enemies remaining" else "START WAVE "..math.min(s.wave+1,s.waveCount).."  →"
- self.start.BackgroundColor3=if s.phase=="Preparation" then Color3.fromRGB(49,121,105) else Color3.fromRGB(48,62,68)
- if not self.noticeUntil or os.clock()>self.noticeUntil then self.message.Text=s.message;self.message.TextColor3=C.text end
- local decisions={};for i,d in ipairs(s.decisions) do if i>5 then break end;table.insert(decisions,d.kind.." #"..d.id.." → "..d.mode..(d.target and " ATTACK #"..d.target or "")) end
- self.debugText.Text=string.format("NAVIGATION INSPECTOR\n\nEnemies %d   Towers %d   Summons %d\nFlow rebuilds %d   Last field %.2f ms\nLast simulation step %.2f ms\nPreview: %s   peaceful %.1fs / combat %.1fs\n\n%s",s.enemyCount,#s.towers,s.summonCount,s.navRebuilds,s.navMS,s.tickMS,s.routeMode,s.peaceTime,s.combatTime,table.concat(decisions,"\n"))
- self:renderSelection(s,selection)
+ self.state=s;local p=s.player or s.playerState or {};local now=s.time or 0
+ if s.phase=="Combat" and self.progressWave~=s.wave then self.progressWave=s.wave;self.waveStartCount=s.remaining end
+ self.hud.Text=string.format("$ %d     CORE %d/%d     WAVE %d/%d     ENEMIES %d",s.money,s.health,s.baseHealth or 100,s.wave,s.waveCount or 20,s.remaining)
+ self.phase.Text=string.upper(s.phase).."  ·  "..#s.towers.." TOWERS  /  "..#s.walls.." WALLS"
+ local total=s.waveEnemyTotal or s.waveTotal or self.waveStartCount or s.remaining;local progress=total>0 and 1-s.remaining/total or (s.phase=="Preparation" and 1 or 0);self.progress.Size=UDim2.fromScale(math.clamp(progress,0,1),1)
+ local buffs={};for _,b in pairs(p.buffs or s.buffs or {}) do if type(b)=="table" then local left=math.max(0,(b.expiresAt or b.expires or b.endsAt or now)-now);if left>0 then table.insert(buffs,(b.source or b.id or b.kind or "Buff").." "..math.ceil(left).."s") end end end
+ local shield=type(s.coreShield)=="table" and (s.coreShield.amount or s.coreShield.strength or 0) or (s.coreShield or 0)
+ if shield>0 then table.insert(buffs,"Shield "..math.ceil(shield)) end
+ self.buffText.Text=#buffs>0 and table.concat(buffs,"  ·  ") or (s.phase=="Combat" and "Visit utility stations for temporary advantages" or "Build your route. Prepare your defense.")
+ local ready=math.max(0,(p.rallyReadyAt or 0)-now);self.rallyButton.Text=ready>0 and ("RALLY\n"..math.ceil(ready).."s cooldown") or ("RALLY\n"..(self.gamepad and "D-pad Up" or "F").." · +20% speed");enabled(self.rallyButton,s.phase=="Combat" and ready<=0)
+ local free=s.freeWallsRemaining or 0;self.freeLabel.Text=free.." / "..(s.freeWallsTotal or self.config.FreeWalls or 25).." free walls remaining"
+ for i,kind in ipairs(order) do
+  local cost=kind=="Wall" and (free>0 and 0 or self.config.WallCost) or self.defs[kind].Cost
+  local label=self.gamepad and ("LB · "..i) or tostring(i)
+  self.purchase[kind].Text=glyph[kind].."  "..kind.."\n"..label.."  ·  "..(cost==0 and "FREE" or "$"..cost)
+  self.purchase[kind].TextTransparency=(s.money<cost or s.phase~="Preparation") and .48 or 0;self.purchase[kind].TextColor3=self.mode==kind and C.accent or C.text
+ end
+ self.start.Text=s.phase=="Preparation" and ("START WAVE "..math.min(s.wave+1,s.waveCount or 20).."  →") or (s.phase=="Combat" and "WAVE ACTIVE\n"..s.remaining.." remaining" or "MATCH COMPLETE");enabled(self.start,s.phase=="Preparation")
+ local upcoming={};for _,g in ipairs(s.upcoming or {}) do table.insert(upcoming,g[2].." "..g[1]) end
+ self.phaseHint.Text=(s.locked and "Layout locked after first wave." or "Choose entry, core and one boundary.").."\nNext: "..table.concat(upcoming,", ")
+ local canLayout=s.phase=="Preparation" and not s.locked
+ self.spawnButton.Visible=canLayout;self.goalButton.Visible=canLayout;self.boundaryTitle.Visible=canLayout
+ for side,b in pairs(self.boundaries) do b.Visible=canLayout;b.BackgroundColor3=side==s.boundary and Color3.fromRGB(48,104,84) or Color3.fromRGB(42,62,64) end
+ if not self.noticeUntil or os.clock()>self.noticeUntil then self.message.Text=s.message or "";self.message.TextColor3=C.text end
+ local d={};for i,v in ipairs(s.decisions or {}) do if i>4 then break end;table.insert(d,v.kind.." #"..v.id.." → "..v.mode..(v.target and " ATTACK #"..v.target or "")) end
+ self.debugText.Text=string.format("NAVIGATION INSPECTOR\n\nEnemies %d   Towers %d   Summons %d\nShared field rebuilds %d   Last %.2fms\nSimulation step %.2fms\nRoute %s  ·  Peace %.1fs / Combat %.1fs\n\n%s",s.enemyCount,#s.towers,s.summonCount,s.navRebuilds,s.navMS,s.tickMS,s.routeMode,s.peaceTime,s.combatTime,table.concat(d,"\n"))
+ self:renderSelection(s,selection);self:_updateMap(s)
  self.over.Visible=s.phase=="Victory" or s.phase=="Defeat"
- if self.over.Visible then self.overTitle.Text=s.phase=="Victory" and "THE BASTION STANDS" or "THE CORE HAS FALLEN";self.overText.Text=s.message.."\n\n"..s.kills.." enemies defeated · "..s.leaks.." reached your core" end
+ if self.over.Visible then self.overTitle.Text=s.phase=="Victory" and "THE BASTION STANDS" or "THE CORE HAS FALLEN";self.overText.Text=(s.message or "").."\n\n"..s.kills.." enemies defeated · "..s.leaks.." reached your core" end
 end
 UI.colors=C
 return UI
