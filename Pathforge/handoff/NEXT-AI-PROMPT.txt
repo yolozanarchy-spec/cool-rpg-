@@ -1,0 +1,112 @@
+PATHFORGE — CONTINUE THE EXISTING ROBLOX PROJECT
+
+Act as an experienced Roblox/Luau developer, gameplay designer, UI/input engineer and performance engineer. Continue the existing Pathforge interactive v3 project. Inspect and improve the supplied files directly. Do not restart it, replace its working simulation, or merely give design suggestions.
+
+PROJECT AND FILES
+
+Repository: https://github.com/yolozanarchy-spec/cool-rpg-
+Branch: pathforge-prototype
+Project folder: Pathforge/ (the repository also contains a separate, older Cool RPG project; leave that alone).
+Baseline reviewed commit: 1b7ea228b5458f2e5905cf92e4587c10c5c211d2.
+Project browser: https://github.com/yolozanarchy-spec/cool-rpg-/tree/pathforge-prototype/Pathforge
+
+Playable Studio ZIP:
+https://github.com/yolozanarchy-spec/cool-rpg-/raw/refs/heads/pathforge-prototype/Pathforge/dist/Pathforge-Interactive-v3-Studio.zip
+
+Complete source ZIP:
+https://github.com/yolozanarchy-spec/cool-rpg-/raw/refs/heads/pathforge-prototype/Pathforge/Pathforge-prototype.zip
+
+Extract the Studio ZIP and use Roblox Studio > File > Open from File > Pathforge-Interactive-v3.rbxlx, then Play (F5), not Run. The place initially contains an edit-mode model gallery; the runtime replaces it with the actual battlefield. Prefer ZIP downloads: raw .rbxlx links can display XML in a browser rather than download.
+
+Start by reading README.md, docs/HANDOFF.md, docs/CONFIGURATION.md, docs/TESTING.md and docs/validation.txt, then inspect the actual current source and working tree. Preserve existing edits and make a recoverable backup before substantial changes. Use existing checkouts where suitable; each cloud task is already isolated and does not need a new worktree unless requested.
+
+IMPORTANT EVIDENCE BOUNDARY
+
+The current code was developed on Linux without Roblox Studio. All 32 actual Luau scripts compile and 32 behavioral tests passed: 16 original simulation tests, nine interactive-update tests and seven mini-game scoring/security tests. Native-model catalogue, XML/pivot/color/source checks and archive integrity checks also passed.
+
+This DOES NOT establish that Roblox Studio loading, avatar controls, camera collision/switching, ProximityPrompts, controller focus, GUI layouts or real RemoteEvent replication work correctly in the engine. Those integration tests are still UNRUN. If Studio is unavailable to you, state that limitation, complete useful source/simulation work, and provide exact Studio checks rather than inventing gameplay screenshots or passed integration tests. The campaign queue test kills enemies through deterministic server damage; it is not a player-completed or balanced campaign. Do not report these tests as live gameplay validation.
+
+GAME IDENTITY
+
+An original 3D Roblox strategy defense game inspired broadly by Bloons TD6 and Clash of Clans. Its main hook is designing an enemy maze yourself, choosing whether to expose a ground tower or protect it on a wall, and actively helping the defense as a physical player. Prioritize whether this loop is enjoyable over adding content.
+
+IMPLEMENTED FOUNDATION — RETAIN THESE MECHANICS
+
+- 160x160-stud arena: 40x40 cells, four studs per cell. Starting money $2,000, core health 100, 80-wall limit, 30-tower limit and 20 manual-start waves. Unlimited preparation; building/relocation/most upgrades occur between waves.
+- Before wave one: choose one of twelve designated enemy entry pads, position the Bastion Core, and choose one blocked boundary. Markers have minimum-separation and obstruction validation. These layout choices lock when wave one starts.
+- Grid placement, valid/invalid footprint and radius previews, rotation, cancellation, continuous wall dragging, selection, selling, paid repair, and path preview. Client previews are predictions; the server validates final actions.
+- 25 free reusable wall segments, then $25 each. Free-wall removal restores allowance and pays no money; paid-wall refunds use the configured sell fraction. No sell/rebuild gold exploit.
+- Preparation-only tower relocation preserves the same tower ID, current HP, XP, level, upgrade points and purchased upgrades; it updates visual placement, support relationships, effective range and navigation, without charging or refunding money.
+- Ground towers have full range, can obstruct routes, and can be attacked/destroyed. Ordinary monsters cannot damage normal walls or protected mounted towers. Mounted range is exactly half equivalent upgraded ground range. Removing/destroying a support drops the existing tower to the ground without deleting its progression.
+- Every tower has independent contribution XP, increasing level thresholds, spendable points and capped stat upgrades. No fixed upgrade paths. First, Nearest and Strongest targeting options exist; First now uses remaining route progress instead of only straight-line core distance.
+- Five permanent tower types, and no more: Brawler (close melee/tank), Sniper (long-range damage), Summoner (friendly sentinels and owner-attributed XP), Banker (combat-only income) and Engineer (meaningful-damage repair). Bankers never farm income during unlimited preparation.
+- Starting tower values: Brawler $250/500HP/15 damage/2 attacks per second/8-stud range; Sniper $450/100HP/50 damage/.5 attacks per second/80 range; Summoner $600/150HP/30 control radius, one summon per five seconds up to three (60HP/10 damage); Banker $500/100HP/$5 per combat second; Engineer $400/200HP/10HP per second repair/15 range. Treat tuning values as experimental, not permanent.
+- Walker, Runner, Tank, Berserker and Healer enemies, mixed later waves, six-times-health siege Tank in wave20, bounties, wave rewards, completion pauses, victory, defeat and clean restart.
+
+NAVIGATION CONTRACT — READ BEFORE CHANGING IT
+
+Cardinal grid movement uses two cached reverse-Dijkstra fields per enemy profile, spatial buckets for targeting, shared centralized updates and decision persistence. Walls are permanently blocked for normal AI. Peaceful routes exclude ground towers. The combat candidate is a shortest GEOMETRIC corridor through destructible ground towers, then its estimate adds tower HP divided by effective enemy DPS to travel time.
+
+Use the configurable rule: if peacefulTime <= 0.5 * estimatedCombatTime, choose peaceful; otherwise use the valid combat candidate. Attack ground obstructions before proceeding. If only one valid candidate exists, use it. Structural changes invalidate navigation; tower-health bucket changes update fighting estimates. Enemies should not re-search an entire field every frame or oscillate targets every frame.
+
+The combat candidate is not a globally optimal combined travel-and-fighting route. This is an intentional prototype limitation documented in HANDOFF.md. Simply allowing a fully weighted combat planner to choose any peaceful route can make the specified 50% comparison uninformative. Preserve tested behavior until a routing change is explicitly designed and regression-tested.
+
+INTERACTIVE V3 FEATURES
+
+- Standard visible Roblox avatar, safe spawn, sprint, prototype invulnerability, collision isolation from navigation actors/structures, and ground-level tower prompts, including for mounted towers. Character death/respawn is separate from the match and does not reset station/Rally cooldowns.
+- Character mode uses normal Roblox third-person movement/camera. Commander mode preserves the strategy pan/orbit/zoom view and physically anchors the avatar at its existing position. Switching modes must not teleport the avatar or reset the match; commander movement must not drive the avatar.
+- Central ContextActionService inputs, six-option radial menu, normal hotbar, selectable gamepad buttons and HUD-focus mode. Future mobile is an architecture goal, not finished touch support.
+- Compact HUD: money, core HP/shield, wave/remaining/progress, buffs, ability cooldown, selection-only tower inspector, mini-map and collapsible planning/help/debug. Developer route/target decisions are in the debug inspector; normal enemies show health bars rather than constant debug text.
+- Continuous manual repair: hold T or LT near a selected damaged tower, five HP/sec at $0.5/HP, 14-stud range, short server-renewal timeout. It stops on cancellation/departure and grants no exploitable contribution XP. Paid instant repair remains available in preparation.
+- Rally: +20% attack speed to eligible nearby towers for eight seconds, 20-stud radius, 45-second match-owned cooldown.
+- Reusable temporary-effect service: damage, attack speed, range, repair, movement, income, XP and core shields, with source IDs, targets, caps, replacement/refresh and expiration. Derived effects must not overwrite base stats. Shields absorb incoming core damage before base HP. Match end/restart cleans temporary state.
+- One active defender per server plus spectators, with ownership transfer if the defender leaves. Full co-op and attacker multiplayer are not implemented.
+
+THREE DEFENDER MINI-GAMES
+
+Physical stations occupy a walkable utility deck outside the build grid, at cell coordinates Blacksmith(6,44), Mining(20,44), CoreCharging(34,44). They are not maze obstructions. Waves continue while a station activity is open.
+
+1. Blacksmith: five increasingly tight timing strikes; each success grants 5% tower damage, up to25% for20 seconds; station cooldown60 seconds.
+2. Mining: ten timed highlighted-node rounds with wrong/late penalties; at most$100; cooldown60 seconds.
+3. Core Charging: increasing memory sequences; up to15 temporary core shield HP, expiring after30 seconds; cooldown90 seconds.
+
+MiniGameService owns sessions, IDs, server clocks, scoring, reward limits, range/phase checks, duplicate/replay rejection, cooldowns, cancellation and future game registration. Clients send node/strike intents, never trusted scores, timestamps, money or completion assertions. Only one activity at a time. Changing camera or respawning must not reset cooldowns. Developer-only preparation practice is opt-in and pays no rewards. Do not make preparation an infinite-resource farm.
+
+CURRENT CONTROL DEFAULTS
+
+PC: WASD movement/pan, mouse normal camera, Tab mode switch, Shift sprint, Q radial, 1-5 tower tools/6 walls, left click select/place, R rotate, E interact, T hold repair, F Rally, right-click/Escape cancel. Commander uses wheel zoom, middle-drag pan, Shift+middle-drag orbit and Z/C rotation. Mini-game nodes use1-4; Blacksmith uses E/Space.
+
+Gamepad: left stick move/pan, right stick camera/orbit, Y modes, RT select/place, RB rotate, LB radial, stick or D-pad choose/A confirm, X prompts, LT hold repair, L3 sprint, B cancel, View/Select HUD focus, D-pad menu navigation. With no HUD focus D-pad Up activates Rally; commander D-pad Down cycles zoom. Blacksmith accepts A/X; node games use Up/Right/Down/Left. InputController.lua is the current binding source; Config.Controls retains some legacy values and is not the full mapping.
+
+ART AND SOURCE ORGANIZATION
+
+Fourteen native model templates contain289 visible parts in total before instancing: five towers, five enemies, Sentinel, Wall, Core and SpawnPad. No external MeshIds/textures/asset permissions are required. Static part rigs, not skeletal animation. The embedded library is ServerStorage/PathforgeModels; edit-mode gallery is Workspace/ModelShowcase. Runtime uses the same catalogue through ModelFactory and WorldService.
+
+Author art in tools/create_models.py; it generates assets/models.json and Shared/ModelDefinitions.lua. Do not edit just the generated table and let it diverge. The Blender model render uses the actual geometry data; polished earlier AI concept art is only an aspirational reference.
+
+Shared config/data/grid/prediction live under src/ReplicatedStorage/Shared. Authoritative Services under src/ServerScriptService cover Game, Grid, Building, Navigation, Enemy, Tower, Combat, Economy, Upgrade, Wave, Spatial, Summon, Buff and MiniGame. WorldService is the Roblox visual adapter; ServerMain handles avatars, physical positions, remotes, ownership and fixed ticks. ClientMain coordinates Camera, Input, Building, UI, MiniGame and Visual controllers. Remotes whitelist primitive data and rate-limit requests. Do not expose the internal authorized siege-wall-damage hook directly to clients.
+
+RECOMMENDED NEXT WORK — IN ORDER
+
+1. ENGINE VALIDATION FIRST. Open v3 in Studio, examine server/client Output, run docs/TESTING.md with Play and local server/client tools. Test real character spawn/respawn, both cameras, collision, prompts, controller focus, every mini-game, build/relocate/repair, shields, wave end/restart and remote rejection. Fix concrete bugs before expanding scope. One suspected visual issue to check: WorldService's main floor and utility deck overlap at the same top height around world Z=76..80, which produced a coplanar seam in Blender. The reference render offsets the presentation floor by0.01 stud; that is not a game fix or proof of a Studio bug. Capture real screenshots and exact results; do not treat renders as tested UI.
+2. TEST THE FUN LOOP. Play the early waves using several mazes/tower combinations. Tune free-wall allowance, wave lengths, station walking distances, repair costs and Rally. A known issue: stations currently cancel WITHOUT REWARD when the wave ends, so short early waves may prevent completion. Recommend a deliberate policy (adjust durations/pacing, partial combat-earned payout, or safely bounded continuation), explain the tradeoff and test it without creating free preparation rewards.
+3. REAL PERFORMANCE. Profile50/100/200 simultaneous enemies in Studio on both server and client. The last CLI-only200-enemy/30-tower run measured ~0.95ms median,7.10ms p95 and42.91ms worst step; it excluded model motion, physics, replication, UI and control cost. Investigate10Hz model motion, interpolation, snapshot deltas, billboard updates and minimap object churn before raising limits. Preserve cached navigation and centralized simulation.
+4. POLISH AFTER STABILITY. Improve sentinel steering, actual knockback (current stat only slows/staggers), readable feedback, animation/sounds, accessibility and mobile/gamepad UX. Milestone counters exist but milestone abilities do not. Keep exactly five starting towers and independent stat points.
+5. LATER, not before these gates: layout/account persistence, further content, and an attacker-vs-defender slice. Reuse the session framework but add explicit server-authorized roles/camps, passive attack energy, energy spending and siege validation. Do not pretend full attacker/co-op/ranked modes exist now.
+
+DELIVERABLES FOR YOUR NEXT UPDATE
+
+Provide an audit, prioritized implementation plan proportional to findings, actual modified project/scripts, tests and measured results, explicit unrun/failed checks, updated handoff/controls/limitations and a directly downloadable Studio ZIP with the .rbxlx at ZIP root. Preserve a backup. Use the existing builders and tests; do not replace meaningful assertions with trivial passes.
+
+Commands from Pathforge/:
+python3 tools/verify.py --luau-bin /path/to/official/luau/tools
+python3 tools/package.py --output-dir /your/download/folder
+
+ATTACHED IMAGE EVIDENCE
+
+01-implemented-models-RENDER.png: exact-geometry Blender illustration of implemented native model templates; not a Studio screenshot.
+02-battlefield-example-RENDER.png: code-derived example layout/stations render; 59 walls/five towers accepted by actual GameService using a $10,000 test starting budget instead of the normal $2,000 and the actual Walker preview path. Not a default save, balance demonstration or Studio screenshot.
+02B-utility-stations-RENDER.png: close-up of the implemented physical station geometry; not the mini-game UI or a Studio screenshot.
+03-system-reference-DIAGRAM.png: code-derived system relationships; not a HUD screenshot.
+04-future-style-CONCEPT.png: earlier AI-generated visual target, not implemented production models.
+Use the included screenshot checklist to capture actual v3 screens in Studio. Do not infer finished UI/animation or live gameplay validation from these reference images.
