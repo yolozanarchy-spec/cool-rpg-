@@ -10,18 +10,20 @@ function Grid:blocked(x,z)
 end
 function Grid:available(x,z) return G.valid(x,z,self.n) and not self:blocked(x,z) end
 function Grid:touch() self.version+=1 end
-function Grid:reachable() -- Permanent structures only: ground towers may be destroyed.
+function Grid:reachable(extraStarts)
  local first=self:key(self.spawn.x,self.spawn.z);local goal=self:key(self.goal.x,self.goal.z)
  if not self:available(self.spawn.x,self.spawn.z) or not self:available(self.goal.x,self.goal.z) or self.walls[first] or self.walls[goal] then return false end
- local queue={first};local seen={[first]=true};local head=1
+ local queue={goal};local seen={[goal]=true};local head=1
  while head<=#queue do
-  local k=queue[head];head+=1;if k==goal then return true end
+  local k=queue[head];head+=1
   for _,v in ipairs(G.neighbors(k,self.n)) do
    local x,z=G.coords(v,self.n)
    if not seen[v] and not self.walls[v] and self:available(x,z) then seen[v]=true;table.insert(queue,v) end
   end
  end
- return false
+ if not seen[first] then return false end
+ for _,k in ipairs(extraStarts or {}) do if not seen[k] then return false end end
+ return true
 end
 function Grid:isMarker(x,z) return (x==self.spawn.x and z==self.spawn.z) or (x==self.goal.x and z==self.goal.z) end
 function Grid:entry(x,z)

@@ -3,9 +3,13 @@ local G=require(if script then script.Parent.GridUtilities else "./GridUtilities
 local P={}
 function P.validate(state,kind,x,z,config,defs)
  if not state then return false,"Waiting for server" end
- if state.phase~="Preparation" then return false,"Build between waves" end
+ if state.phase~="Preparation" and not (state.phase=="Combat" and config.BuildDuringWaves) then return false,"Building is unavailable" end
  if not G.valid(x,z,config.GridSize) then return false,"Outside the grid" end
  local n=config.GridSize
+ for _,e in ipairs(state.enemyMarkers or {}) do
+  if math.abs(e.x-x)<.75 and math.abs(e.z-z)<.75 then return false,"An enemy occupies this cell" end
+  if kind=="Wall" and e.nextKey==G.key(x,z,n) then return false,"An enemy is entering this cell" end
+ end
  local function blocked(a,b) return (state.boundary=="North" and b==1) or (state.boundary=="South" and b==n) or (state.boundary=="West" and a==1) or (state.boundary=="East" and a==n) end
  if blocked(x,z) then return false,"Boundary is blocked" end
  local wallAt=false
@@ -36,10 +40,14 @@ function P.validate(state,kind,x,z,config,defs)
   local spawn=kind=="Spawn" and {x=x,z=z} or state.spawn;local goal=kind=="Goal" and {x=x,z=z} or state.goal
   local first=G.key(spawn.x,spawn.z,n);local target=G.key(goal.x,goal.z,n);local queue={first};local seen={[first]=true};local head=1
   while head<=#queue do
-   local k=queue[head];head+=1;if k==target then return true,"Valid placement" end
+   local k=queue[head];head+=1
    for _,v in ipairs(G.neighbors(k,n)) do local a,b=G.coords(v,n);if not seen[v] and not walls[v] and not blocked(a,b) then seen[v]=true;table.insert(queue,v) end end
   end
-  return false,"Keep an open route to the core"
+  if not seen[target] then return false,"Keep an open route to the core" end
+  for _,e in ipairs(state.enemyMarkers or {}) do
+   if not seen[G.key(math.floor(e.x+.5),math.floor(e.z+.5),n)] then return false,"Do not trap an active enemy" end
+  end
+  return true,"Valid placement"
  end
  return true,wallAt and "Protected mount · half range" or "Ground placement · full range"
 end

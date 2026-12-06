@@ -1,4 +1,4 @@
-PASS: all 32 actual Luau sources compiled.
+PASS: all 38 actual Luau sources compiled.
 
 PASS	Preparation is idle and unauthorized economy requests fail
 PASS	Spawn, core, boundary validation and post-start locking
@@ -38,16 +38,33 @@ PASS	Opt-in practice has no reward; gameplay time continues without a client com
 PASS	Server registration reuses sessions and caps custom validated rewards
 RESULT	7	mini-game security/scoring tests passed
 
-Simulation-only benchmark: 200 steps / 20.0s simulated, start 50 enemies / 30 towers; 0.19ms median / 1.56ms p95 / 19.31ms worst; 0.097s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
-Simulation-only benchmark: 200 steps / 20.0s simulated, start 100 enemies / 30 towers; 0.38ms median / 3.19ms p95 / 25.59ms worst; 0.183s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
-Simulation-only benchmark: 200 steps / 20.0s simulated, start 200 enemies / 30 towers; 0.95ms median / 7.10ms p95 / 42.91ms worst; 0.382s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
+PASS	24 unique upgrades, compatible random offers and server-only choice validation
+PASS	Permanent kill damage is credited once and isolated per tower
+PASS	Doubled range and raw upgrades retain exact half mounted range
+PASS	Chain, splash, extra strikes, frost and execution affect real attacks
+PASS	Every role-specific stat perk is functional and contribution XP stays independent
+PASS	Credited kills apply actual-damage lifesteal, bounties and summon-owner healing only once
+PASS	Banker interest and dividends pay once on wave clear using authoritative money
+PASS	Active construction preserves routes for every enemy, rejects overlap and spends nothing on rejection
+PASS	Auto-start is opt-in, preserves first-wave preparation, has real-time delay and ends at victory
+PASS	1x to 5x speed scales defense simulation while station timing and hold heartbeat remain real-time
+PASS	All 16 wall masks classify and adjacency responds to removal
+PASS	Normal wave clear pays only validated partial station progress, even at 5x
+RESULT	12	polish and milestone tests passed
+
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 0.19ms median / 1.65ms p95 / 19.36ms worst per real tick; 0.101s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 1.01ms median / 6.22ms p95 / 20.36ms worst per real tick; 0.100s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 0.39ms median / 3.36ms p95 / 26.07ms worst per real tick; 0.189s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 2.21ms median / 13.77ms p95 / 29.07ms worst per real tick; 0.190s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 0.99ms median / 6.89ms p95 / 40.25ms worst per real tick; 0.376s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 5.73ms median / 28.85ms p95 / 43.70ms worst per real tick; 0.389s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
 Measurement boundary: excludes Roblox model motion, character physics, rendering, UI and network; these numbers do not establish Studio FPS or multiplayer capacity.
 
-PASS: 14 runtime model definitions / 289 parts; five distinct towers, five enemies, finite dimensions, valid shapes/materials and support assets
+PASS: 17 runtime model definitions / 384 parts; five distinct towers, five enemies, finite dimensions, valid shapes/materials and support assets
 
-Authored 14 models / 289 native geometric parts
-PASS: /workspace/cool-rpg-/Pathforge/dist/Pathforge-Interactive-v3.rbxlx: 1,019,353 bytes, 32 exact scripts; 14 prebuilt models, visible showcase, 4 remotes
+Authored 17 models / 384 native geometric parts
+PASS: /workspace/cool-rpg-/Pathforge/dist/Pathforge-Polish-v4.rbxlx: 1,330,629 bytes, 38 exact scripts; 17 prebuilt models, visible showcase, 4 remotes
 
-PASS: delivered place/prefab pack: 14 models / 289 visible parts, exact sizes/positions, orthonormal transforms, canonical colors, valid pivots, visible edit-mode showcase
+PASS: delivered place/prefab pack: 17 models / 384 visible parts, exact sizes/positions, orthonormal transforms, canonical colors, valid pivots, visible edit-mode showcase
 
 Roblox Studio, live client UI/camera, and live replication were NOT tested.

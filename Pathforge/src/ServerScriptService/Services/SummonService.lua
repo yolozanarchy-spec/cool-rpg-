@@ -19,7 +19,7 @@ function S:update(dt)
   local tx,tz=owner.x,owner.z;if target then tx=target.x;tz=target.z end
   local dx,dz=tx-s.x,tz-s.z;local distance=math.sqrt(dx*dx+dz*dz)
   if target and distance<1.1 then
-   if s.cooldown<=0 then g.combat.enemy(g,target,stats.SummonDamage,owner);s.cooldown=1/stats.SummonAttackSpeed end
+   if s.cooldown<=0 then g.combat.enemy(g,target,stats.SummonDamage,owner);g:effect(s.x,s.z,target.x,target.z,"Summon");s.cooldown=1/stats.SummonAttackSpeed end
   elseif distance>.2 then local step=math.min(distance,stats.SummonSpeed/cell*dt);s.x+=dx/distance*step;s.z+=dz/distance*step end
  end
 end

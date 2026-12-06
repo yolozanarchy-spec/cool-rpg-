@@ -1,7 +1,9 @@
 -- Compact HUD; all actionable controls use selectable Roblox GuiButtons.
 local GuiService=game:GetService("GuiService")
+local Portrait=require(script.Parent.PortraitController)
+local Perks=require(game:GetService("ReplicatedStorage").Shared.MilestoneDefinitions)
 local UI={};UI.__index=UI
-local C={bg=Color3.fromRGB(17,25,30),panel=Color3.fromRGB(26,38,43),line=Color3.fromRGB(65,83,84),text=Color3.fromRGB(235,237,224),muted=Color3.fromRGB(154,174,171),accent=Color3.fromRGB(109,214,177),gold=Color3.fromRGB(235,192,112),danger=Color3.fromRGB(232,130,107)}
+local C={bg=Color3.fromRGB(17,25,30),panel=Color3.fromRGB(26,38,43),line=Color3.fromRGB(131,117,78),text=Color3.fromRGB(235,237,224),muted=Color3.fromRGB(154,174,171),accent=Color3.fromRGB(109,214,177),gold=Color3.fromRGB(235,192,112),danger=Color3.fromRGB(232,130,107)}
 local order={"Brawler","Sniper","Summoner","Banker","Engineer","Wall"}
 local glyph={Brawler="✊",Sniper="⌖",Summoner="✧",Banker="$",Engineer="⚒",Wall="▦"}
 local function corner(o,r) local v=Instance.new("UICorner");v.CornerRadius=UDim.new(0,r or 7);v.Parent=o end
@@ -55,13 +57,34 @@ function UI.new(player,defs,config,cb)
  local mini=frame(gui,"Minimap",UDim2.new(1,-178,0,80),UDim2.fromOffset(166,180),C.bg);self.minimap=mini
  text(mini,"BATTLEFIELD",UDim2.fromOffset(10,5),UDim2.fromOffset(145,17),9,C.muted)
  self.mapDots=Instance.new("Frame");self.mapDots.Position=UDim2.fromOffset(9,29);self.mapDots.Size=UDim2.fromOffset(148,142);self.mapDots.BackgroundColor3=Color3.fromRGB(39,57,49);self.mapDots.BorderSizePixel=0;self.mapDots.ClipsDescendants=true;self.mapDots.Parent=mini
- self.selected=frame(gui,"TowerInspection",UDim2.new(1,-284,0,80),UDim2.fromOffset(272,482));self.selected.Visible=false
+ self.selected=frame(gui,"TowerInspection",UDim2.new(1,-284,0,80),UDim2.fromOffset(272,516));self.selected.Visible=false
  local hotbar=frame(gui,"Hotbar",UDim2.new(.5,-439,1,-100),UDim2.fromOffset(878,88),C.bg);self.bottom=hotbar
  self.purchase={}
  for i,kind in ipairs(order) do
   local d=defs[kind];local color=d and Color3.new(table.unpack(d.Color)):Lerp(C.bg,.64) or Color3.fromRGB(67,79,75)
   self.purchase[kind]=button(hotbar,"",UDim2.fromOffset(8+(i-1)*91,8),UDim2.fromOffset(85,71),function() cb.mode(kind) end,color)
  end
+ self.portraits={}
+ for _,kind in ipairs(order) do if defs[kind] then
+  local b=self.purchase[kind];b.TextYAlignment=Enum.TextYAlignment.Bottom;b.TextSize=10
+  table.insert(self.portraits,Portrait.add(b,kind,UDim2.fromOffset(23,0),UDim2.fromOffset(40,37)))
+ end end
+ local controls=frame(gui,"WaveSettings",UDim2.new(.5,-270,1,-181),UDim2.fromOffset(540,31),C.bg)
+ self.autoButton=button(controls,"AUTO: OFF",UDim2.fromOffset(4,3),UDim2.fromOffset(130,25),function() if self.state then cb.action("autoStart",{active=not self.state.autoStart}) end end)
+ self.speedButton=button(controls,"SPEED: 1×",UDim2.fromOffset(138,3),UDim2.fromOffset(130,25),function() if self.state then cb.action("speed",{value=(self.state.speed or 1)%5+1}) end end)
+ self.qualityButton=button(controls,"ART: HIGH",UDim2.fromOffset(272,3),UDim2.fromOffset(130,25),function()
+  local q=cb.graphics();self.qualityButton.Text="ART: "..string.upper(q);for _,p in ipairs(self.portraits) do p.Visible=q~="Low" end
+ end)
+ self.soundButton=button(controls,"SOUND: ON",UDim2.fromOffset(406,3),UDim2.fromOffset(130,25),function() self.soundButton.Text=cb.sound() and "SOUND: ON" or "SOUND: OFF" end)
+ local choice=frame(gui,"MilestoneChoices",UDim2.new(.5,-330,.5,-180),UDim2.fromOffset(660,360),C.bg);choice.Visible=false;self.choicePanel=choice
+ text(choice,"FORGE A NEW DESTINY",UDim2.fromOffset(24,15),UDim2.fromOffset(612,35),21,C.gold)
+ text(choice,"Choose one upgrade for this individual tower. Raw stat points remain separate.",UDim2.fromOffset(24,55),UDim2.fromOffset(612,40),12,C.muted)
+ self.choiceButtons={}
+ for i=1,3 do self.choiceButtons[i]=button(choice,"",UDim2.fromOffset(18+(i-1)*212,108),UDim2.fromOffset(200,180),function()
+  local t=self.choiceTower;local id=t and t.perkChoices and t.perkChoices[i]
+  if id then cb.action("milestone",{x=t.x,z=t.z,id=id});choice.Visible=false;GuiService.SelectedObject=nil end
+ end,Color3.fromRGB(58,82,63)) end
+ button(choice,"Return to battle",UDim2.fromOffset(215,309),UDim2.fromOffset(230,30),function() choice.Visible=false;GuiService.SelectedObject=nil end)
  self.start=button(hotbar,"START WAVE",UDim2.fromOffset(561,8),UDim2.fromOffset(155,71),function() cb.action("start",{}) end,Color3.fromRGB(43,107,89))
  self.rallyButton=button(hotbar,"RALLY\nF / D-pad Up",UDim2.fromOffset(724,8),UDim2.fromOffset(146,71),function() if cb.rally then cb.rally() end end,Color3.fromRGB(104,83,45))
  self.message=text(gui,"",UDim2.new(.5,-340,1,-140),UDim2.fromOffset(680,27),11,C.text);self.message.TextXAlignment=Enum.TextXAlignment.Center;self.message.BackgroundColor3=C.bg;self.message.BackgroundTransparency=.18;corner(self.message,5)
@@ -122,7 +145,7 @@ function UI:renderSelection(s,selection)
  end
  if not t and not w then self.selected.Visible=false;self.selectedKey=nil;self.minimap.Visible=true;return end
  self.selected.Visible=true;self.minimap.Visible=false
- local key=if t then "T"..t.id..":"..t.x..":"..t.z..":"..tostring(t.rotation or 0)..":"..t.level..":"..t.points..":"..tostring(t.wall)..":"..t.targeting..":"..s.phase else "W"..w.id..":"..s.phase
+ local key=if t then "T"..t.id..":"..t.x..":"..t.z..":"..tostring(t.rotation or 0)..":"..t.level..":"..t.points..":"..tostring(t.wall)..":"..t.targeting..":"..s.phase..":"..table.concat(t.perkChoices or {},",") else "W"..w.id..":"..s.phase
  if self.selectedKey~=key then
   self.selectedKey=key;local restoreFocus=GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(self.selected);clearGui(self.selected)
   local f=self.selected
@@ -135,11 +158,13 @@ function UI:renderSelection(s,selection)
   if t then
    local scroll=Instance.new("ScrollingFrame");scroll.Name="StatUpgrades";scroll.Position=UDim2.fromOffset(10,139);scroll.Size=UDim2.fromOffset(252,205);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=3;scroll.Parent=f
    self.statLabels={};local y=0
+   local chosen={};for _,d in ipairs(Perks) do if t.perks and t.perks[d.id] then table.insert(chosen,d.name) end end
+   if #chosen>0 then text(scroll,"Abilities: "..table.concat(chosen,", "),UDim2.fromOffset(4,0),UDim2.fromOffset(239,42),10,C.gold);y=46 end
    for _,stat in ipairs(self.cb.stats(t.kind)) do
     self.statLabels[stat]=text(scroll,stat,UDim2.fromOffset(4,y),UDim2.fromOffset(205,25),10,C.muted)
-    if t.points>0 and s.phase=="Preparation" then button(scroll,"+",UDim2.fromOffset(217,y),UDim2.fromOffset(26,25),function() self.cb.action("upgrade",{x=t.x,z=t.z,stat=stat}) end,Color3.fromRGB(48,104,84)) end;y+=28
+    if t.points>0 and (s.phase=="Preparation" or s.phase=="Combat") then button(scroll,"+",UDim2.fromOffset(217,y),UDim2.fromOffset(26,25),function() self.cb.action("upgrade",{x=t.x,z=t.z,stat=stat}) end,Color3.fromRGB(48,104,84)) end;y+=28
    end;scroll.CanvasSize=UDim2.fromOffset(0,y)
-   self.targetButton=button(f,"Target: "..t.targeting,UDim2.fromOffset(12,354),UDim2.fromOffset(248,27),function() local modes={"First","Nearest","Strongest"};self.cb.action("target",{x=t.x,z=t.z,mode=modes[(table.find(modes,t.targeting) or 1)%3+1]}) end);enabled(self.targetButton,s.phase=="Preparation")
+   self.targetButton=button(f,"Target: "..t.targeting,UDim2.fromOffset(12,354),UDim2.fromOffset(248,27),function() local modes={"First","Nearest","Strongest"};self.cb.action("target",{x=t.x,z=t.z,mode=modes[(table.find(modes,t.targeting) or 1)%3+1]}) end);enabled(self.targetButton,s.phase=="Preparation" or s.phase=="Combat")
    self.repairButton=button(f,"",UDim2.fromOffset(12,391),UDim2.fromOffset(118,30),function()
     if self.state.phase=="Preparation" then self.cb.action("repair",{x=t.x,z=t.z})
     elseif self.cb.repairHold then self:setRepairing(not self.repairing);self.cb.repairHold(t,self.repairing) end
@@ -151,6 +176,9 @@ function UI:renderSelection(s,selection)
    text(f,"Permanent to normal monsters.\n\nSupports one protected tower with half range.\n\nFree walls restore allowance when removed; paid walls refund normal sell value.",UDim2.fromOffset(14,145),UDim2.fromOffset(244,160),12,C.muted)
    local sell=button(f,w.free and "Remove · restore free wall" or "Sell wall",UDim2.fromOffset(12,340),UDim2.fromOffset(248,34),function() self.cb.action("sell",{x=w.x,z=w.z,wallOnly=true}) end,Color3.fromRGB(108,66,54));enabled(sell,s.phase=="Preparation")
   end
+  if t then
+   self.milestoneButton=button(f,"",UDim2.fromOffset(12,474),UDim2.fromOffset(248,28),function() self:openMilestone(t) end,Color3.fromRGB(114,88,45))
+  end
   if self.gamepad and restoreFocus then GuiService.SelectedObject=self.selected:FindFirstChildWhichIsA("TextButton",true) end
  end
  self.status.Text=t and ("LEVEL "..t.level.." · "..(t.wall and "PROTECTED / HALF RANGE" or "GROUND / VULNERABLE")) or "NORMAL ENEMIES CANNOT DAMAGE THIS WALL"
@@ -158,12 +186,29 @@ function UI:renderSelection(s,selection)
  self.health.Text="Health "..math.ceil(hp).." / "..math.ceil(maxhp);self.hpFill.Size=UDim2.fromScale(math.clamp(hp/maxhp,0,1),1)
  self.xp.Text=t and ("XP "..math.floor(t.xp).." / "..t.nextXP.."   ·   "..t.points.." points") or ((w.free and "FREE WALL" or "PURCHASED WALL").." · "..w.x..", "..w.z)
  self.xpFill.Size=UDim2.fromScale(t and math.clamp(t.xp/t.nextXP,0,1) or 0,1)
+ if t and self.milestoneButton then
+  self.milestoneButton.Text=#(t.perkChoices or {})>0 and "CHOOSE MILESTONE UPGRADE" or ("Next milestone: level "..((math.floor(t.level/(s.milestoneInterval or 10))+1)*(s.milestoneInterval or 10)))
+  enabled(self.milestoneButton,#(t.perkChoices or {})>0)
+ end
  if t then for stat,label in pairs(self.statLabels or {}) do label.Text=stat.."   "..fmt(t.stats[stat] or 0) end;self:setRepairing(self.repairing) end
 end
+function UI:openMilestone(t)
+ self.choiceTower=t;self.choicePanel.Visible=true
+ for i,b in ipairs(self.choiceButtons) do
+  local id=t.perkChoices and t.perkChoices[i];b.Visible=id~=nil
+  for _,d in ipairs(Perks) do if d.id==id then b.Text=d.name.."\n\n"..d.description end end
+ end
+ if self.gamepad then GuiService.SelectedObject=self.choiceButtons[1] end
+end
 function UI:_updateMap(s)
- clearGui(self.mapDots)
+ self.dotPool=self.dotPool or {};local used=0
  local n=self.config.GridSize
- local function dot(x,z,color,size) if type(x)~="number" or type(z)~="number" then return end;local d=Instance.new("Frame");d.Position=UDim2.fromScale((x-.5)/n,(z-.5)/n);d.AnchorPoint=Vector2.new(.5,.5);d.Size=UDim2.fromOffset(size,size);d.BorderSizePixel=0;d.BackgroundColor3=color;d.Parent=self.mapDots end
+ local function dot(x,z,color,size)
+  if type(x)~="number" or type(z)~="number" then return end
+  used+=1;local d=self.dotPool[used]
+  if not d then d=Instance.new("Frame");d.AnchorPoint=Vector2.new(.5,.5);d.BorderSizePixel=0;d.Parent=self.mapDots;self.dotPool[used]=d end
+  d.Visible=true;d.Position=UDim2.fromScale((x-.5)/n,(z-.5)/(n+6));d.Size=UDim2.fromOffset(size,size);d.BackgroundColor3=color
+ end
  for _,w in ipairs(s.walls) do dot(w.x,w.z,C.muted,3) end
  for _,t in ipairs(s.towers) do dot(t.x,t.z,C.gold,4) end
  for _,e in ipairs(s.enemyGroups or s.enemyPositions or s.enemyMarkers or {}) do dot(e.x,e.z,C.danger,4) end
@@ -172,6 +217,8 @@ function UI:_updateMap(s)
  local p=s.player and (s.player.position or s.player.pos)
  if not p then local char=self.player.Character;local root=char and char:FindFirstChild("HumanoidRootPart");if root then p={x=root.Position.X/self.config.CellSize+(n+1)/2,z=root.Position.Z/self.config.CellSize+(n+1)/2} end end
  if p then dot(p.x,p.z,Color3.new(1,1,1),6) end
+ for _,at in pairs(self.config.Stations) do dot(at.x,at.z,C.accent,5) end
+ for i=used+1,#self.dotPool do self.dotPool[i].Visible=false end
 end
 function UI:update(s,selection)
  self.state=s;local p=s.player or s.playerState or {};local now=s.time or 0
@@ -188,9 +235,11 @@ function UI:update(s,selection)
  for i,kind in ipairs(order) do
   local cost=kind=="Wall" and (free>0 and 0 or self.config.WallCost) or self.defs[kind].Cost
   local label=self.gamepad and ("LB · "..i) or tostring(i)
-  self.purchase[kind].Text=glyph[kind].."  "..kind.."\n"..label.."  ·  "..(cost==0 and "FREE" or "$"..cost)
-  self.purchase[kind].TextTransparency=(s.money<cost or s.phase~="Preparation") and .48 or 0;self.purchase[kind].TextColor3=self.mode==kind and C.accent or C.text
+  self.purchase[kind].Text=(kind=="Wall" and glyph[kind].." " or "")..kind.."\n"..label.."  ·  "..(cost==0 and "FREE" or "$"..cost)
+  self.purchase[kind].TextTransparency=(s.money<cost or (s.phase~="Preparation" and not (s.phase=="Combat" and s.buildDuringWaves))) and .48 or 0;self.purchase[kind].TextColor3=self.mode==kind and C.accent or C.text
  end
+ self.autoButton.Text=s.autoStart and (s.autoRemaining and ("NEXT: "..math.ceil(s.autoRemaining).."s") or "AUTO: ON") or "AUTO: OFF"
+ self.speedButton.Text="SPEED: "..(s.speed or 1).."×"
  self.start.Text=s.phase=="Preparation" and ("START WAVE "..math.min(s.wave+1,s.waveCount or 20).."  →") or (s.phase=="Combat" and "WAVE ACTIVE\n"..s.remaining.." remaining" or "MATCH COMPLETE");enabled(self.start,s.phase=="Preparation")
  local upcoming={};for _,g in ipairs(s.upcoming or {}) do table.insert(upcoming,g[2].." "..g[1]) end
  self.phaseHint.Text=(s.locked and "Layout locked after first wave." or "Choose entry, core and one boundary.").."\nNext: "..table.concat(upcoming,", ")
@@ -202,7 +251,7 @@ function UI:update(s,selection)
  self.debugText.Text=string.format("NAVIGATION INSPECTOR\n\nEnemies %d   Towers %d   Summons %d\nShared field rebuilds %d   Last %.2fms\nSimulation step %.2fms\nRoute %s  ·  Peace %.1fs / Combat %.1fs\n\n%s",s.enemyCount,#s.towers,s.summonCount,s.navRebuilds,s.navMS,s.tickMS,s.routeMode,s.peaceTime,s.combatTime,table.concat(d,"\n"))
  self:renderSelection(s,selection);self:_updateMap(s)
  self.over.Visible=s.phase=="Victory" or s.phase=="Defeat"
- if self.over.Visible then self.overTitle.Text=s.phase=="Victory" and "THE BASTION STANDS" or "THE CORE HAS FALLEN";self.overText.Text=(s.message or "").."\n\n"..s.kills.." enemies defeated · "..s.leaks.." reached your core" end
+ if self.over.Visible then self.choicePanel.Visible=false;self.overTitle.Text=s.phase=="Victory" and "THE BASTION STANDS" or "THE CORE HAS FALLEN";self.overText.Text=(s.message or "").."\n\n"..s.kills.." enemies defeated · "..s.leaks.." reached your core" end
 end
 UI.colors=C
 return UI

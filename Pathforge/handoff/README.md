@@ -1,10 +1,12 @@
-# Pathforge AI handoff download
+# Archived Pathforge v3 AI handoff
 
-**[Download the complete handoff ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/raw/refs/heads/pathforge-prototype/Pathforge/handoff/Pathforge-AI-Handoff.zip)** (about 18 MB).
+**[Download the complete handoff ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/handoff/Pathforge-AI-Handoff.zip)** (about 18 MB).
 
 If viewing the ZIP file page on GitHub, click **Download raw file** (the downward arrow) or **View raw** to save it.
 
-The ZIP contains the complete next-AI prompt, the current v3 source project, the compact Studio download, reference images, and a real Studio screenshot checklist. Extract it and start with `00-START-HERE.txt`.
+**This is a preserved v3 snapshot, not the latest v4 update.** See [current project](../README.md) and [current developer handoff](../docs/HANDOFF.md) for the latest source and download.
+
+The ZIP contains the old next-AI prompt, the v3 source project, the compact Studio download, reference images, and a real Studio screenshot checklist. Extract it and start with `00-START-HERE.txt`.
 
 The images are explicitly labeled code-derived renders, a diagram, and a separate concept sheet. Real Studio gameplay screenshots and live integration tests are still unavailable. The example battlefield uses a separate test layout, not a default saved match.
 

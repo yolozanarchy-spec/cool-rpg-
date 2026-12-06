@@ -37,7 +37,7 @@ function M:sync(state)
  local active=all.active
  if active then
   if not self.active or self.active.id~=active.id then
-   self.selectedNode=1;self.c.action("sprint",{active=false});self.c.building:endPlace();self.c.repairHold(nil,false);self.c.ui:toggleRadial(false);GuiService.SelectedObject=nil
+   self.selectedNode=1;self.c.action("sprint",{active=false});self.c.building:endPlace();self.c.repairHold(nil,false);self.c.ui:toggleRadial(false);self.c.ui.choicePanel.Visible=false;GuiService.SelectedObject=nil
    if self.c.camera.mode=="Character" and self.c.camera.controls then self.c.camera.controls:Disable() end
   end
   self.active=active;self.anchorTime=active.serverTime or all.serverTime or state.time or 0;self.anchorClock=os.clock();self.gui.Enabled=true

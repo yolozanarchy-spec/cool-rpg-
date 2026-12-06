@@ -9,7 +9,7 @@ Edit `src/ReplicatedStorage/Shared/Config.lua`, then rebuild the XML place or sy
 - `GridSize=40`, `CellSize=4` produce the 160-stud arena. The initial spawn/core and orange pad locations are currently tuned to 40 cells in GridService/WorldService; update those when changing GridSize. The size is intentionally provisional, not an arbitrary-map editor.
 - `StartMoney`, `BaseHealth`, `WallCost`, `WallHealth`, `MaxWalls`, `MaxTowers`, `MinSeparation`, `SellFraction` and `RepairCostPerHP` govern the build economy and validation.
 - `PeacefulThreshold=.5` is the requested 50% time comparison. `DecisionCooldown=1.5` is seconds between voluntary route choices. Topology changes take effect at the next centered waypoint; complete flow fields are shared and cached.
-- `Tick=.1` is a 10Hz simulation. The server allows at most five catch-up steps and discards excessive lag. `SnapshotInterval=.35` controls HUD snapshots. This is separate from world Part replication.
+- `Tick=.1` is the base real tick. The server allows at most five catch-up ticks and discards excessive lag; GameService subdivides combat time at speeds above 1× so each simulation step stays at most .1 seconds. `SnapshotInterval=.35` controls HUD snapshots. This is separate from world Part replication.
 - `SpawnInterval=.9`, `MaxEnemies=250`, `WaveReward=150`, and wave index rewards control pacing. The canonical wave count is the WaveDefinitions list; the WaveCount default records the intended starting target of 20.
 - `XP.Damage`, `XP.Income` and `XP.Repair` multiply actual contribution XP. Tower thresholds begin at 100 and grow by 25%; tweak this in UpgradeService if needed.
 - `Camera` controls strategy pan speed and zoom limits. ContextActionService bindings for the interactive update are centralized in `InputController.lua`; edit those tables when rebinding and update HUD hints. `Config.Controls` retains legacy defaults and is only effective where a controller explicitly reads it. Mouse wheel and middle-drag behavior live in CameraController.
@@ -35,7 +35,7 @@ Adding a sixth tower is outside the exactly-five starting design. If doing it la
 - CritChance = base + 0.05 × points, capped at 12 points.
 - SummonInterval = max(1, base × (1 − 0.07 × points)).
 
-State is per placed tower: `id`, `owner`, `upgrades`, `level`, `xp`, `nextXP`, `points`, `targeting`, `hp`, `wall`, and `wallID`. Spending a point recomputes that tower only. Health upgrades add the increase in max HP to current HP. A milestone counter tracks each fifth level; attach future abilities to that server-side hook.
+State is per placed tower: `id`, `owner`, `upgrades`, `level`, `xp`, `nextXP`, `points`, `targeting`, `hp`, `wall`, and `wallID`. Spending a point recomputes that tower only. Health upgrades add the increase in max HP to current HP. MilestoneService tracks pending choices independently of raw points using Config.MilestoneInterval (default 10). It applies the 24-entry role-filtered MilestoneDefinitions catalogue, never a client-selected arbitrary modifier.
 
 ## Enemies
 
@@ -55,7 +55,7 @@ The final default wave includes `{"Tank", 1, 6}`. The multiplier scales HP, boun
 
 ## Appearance
 
-`tools/create_models.py` authors the 14 model designs. It generates `assets/models.json` and `Shared/ModelDefinitions.lua`. `ModelFactory.lua` builds those native parts or clones the matching prebuilt ServerStorage templates; `WorldService.lua` places and moves the complete models. The builder also embeds the model library and an edit-mode showcase; the renderer uses the same catalogue. Regenerate the catalogue and place after art changes. `UIController.lua` owns the palette and HUD. `VisualController.lua` produces local route/range lines and a bounded attack-trace pool. Assets are intentionally procedural. Replace visuals here without moving simulation into the visual adapter.
+`tools/create_models.py` authors the 17 native model designs. It generates `assets/models.json` and `Shared/ModelDefinitions.lua`. `ModelFactory.lua` builds those native parts or clones the matching prebuilt ServerStorage templates; `WorldService.lua` places and moves the complete models. The builder also embeds the model library and an edit-mode showcase; the renderer uses the same catalogue. Regenerate the catalogue and place after art changes. `UIController.lua` owns the palette and HUD. `VisualController.lua` produces local route/range lines and a bounded attack-trace pool. Assets are intentionally procedural. Replace visuals here without moving simulation into the visual adapter.
 
 ## Interactive-update configuration
 
@@ -75,3 +75,13 @@ Input bindings are centralized by the client input controller. Use its actual ta
 ### Adding another mini-game later
 
 Add a server registry entry and its validated round/input/reward behavior in `MiniGameService`, a physical station/prompt in the world adapter, a matching entry in Config and the client presentation/input adapter. Reuse the existing session ID, range, time, cooldown, cancel and bounded-reward machinery. Do not accept a client score, reward amount, completion assertion or client-supplied elapsed time. Future attacker activities should reuse that framework with explicit server role/energy rules; full attacker mode is not implemented here.
+
+## Polish-v4 configuration
+
+- `BuildDuringWaves=true` allows placement and upgrades during Combat. Selling and relocation remain preparation-only. Reject enemy overlap/next-waypoint walls and validate all active routes before payment. Changing this flag also changes shared placement prediction and snapshots.
+- `MilestoneInterval=10` selects the level spacing; visual Brawler evolution still uses 5. `MilestoneOfferCount=3` matches the three-card GUI. If increasing the offer count, update that interface too. Edit MilestoneDefinitions and server behavior together; a description alone does not implement an ability. Perks are match-owned per-tower state and are lost when a tower is sold/destroyed or a match resets.
+- `AutoStartDelay=10` is real seconds, only after a manually started first wave. Auto-start and speed reset off/1×. The toolbar sends defender-validated intents.
+- `MaxSpeed=5` bounds simulation speed. The toolbar currently cycles 1–5; changing the bound requires updating that cycle and hint text. Do not scale avatar speed or station clocks with combat speed.
+- Temporary combat buffs, Rally and shields use simulation seconds. Mini-game session/cooldown timing, auto-start and repair-input renewal use `realTime`. Manual repair's rate and price scale with simulation time so its balance against enemy DPS remains consistent.
+- Low/Medium/High quality caps local animated actors at 0/30/70 and effect traces at 18/36/60; Low hides portraits and disables global shadows. The client retains a bounded reusable pool and route dots. These are implementation limits, not performance guarantees on mobile/console.
+- Native model counts exclude procedural environment, wall connections, Brawler evolution and repeated instances. Keep those visual adapters nonblocking; changing apparent silhouettes must not silently change footprint, hitbox, range or navigation.

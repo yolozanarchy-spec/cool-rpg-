@@ -3,7 +3,7 @@ from pathlib import Path
 import json, math
 ROOT=Path(__file__).resolve().parents[1]
 MODELS={}
-STONE=[.27,.32,.35]; DARK=[.10,.15,.19]; STEEL=[.43,.52,.57]; LIGHT=[.68,.76,.75]; GOLD=[.92,.66,.24]
+STONE=[.34,.39,.43]; DARK=[.10,.15,.19]; STEEL=[.47,.56,.60]; LIGHT=[.68,.76,.75]; GOLD=[.92,.66,.24]
 ORANGE=[.92,.43,.19]; BLUE=[.23,.52,.83]; PURPLE=[.56,.31,.81]; MINT=[.15,.65,.50]
 WHITE=[.84,.94,.92]
 class Model:
@@ -52,7 +52,7 @@ for x in (-.28,.28):a.eye(x,3.05,-.66)
 for side in (-1,1):
  a.box('Shoulder',(side*1.02,2.46,0),(.68,.63,.86),STEEL)
  a.box('Forearm',(side*1.26,1.78,-.28),(.63,.73,.69),DARK,r=[0,0,side*12])
- a.box('Armored fist',(side*1.20,1.90,-.76),(.90,.72,.82),ORANGE)
+ a.box('Armored fist',(side*1.20,1.90,-.76),(1.05,.82,.90),ORANGE)
  for k in (-.24,0,.24):a.box('Steel knuckle',(side*1.2+k,2.05,-1.19),(.15,.34,.13),LIGHT)
  a.box('Helmet rivet',(side*.43,3.31,-.60),(.12,.12,.1),LIGHT)
 a.box('Helmet crest',(0,3.52,0),(.36,.20,.70),STEEL)
@@ -167,6 +167,55 @@ a.cyl('Spawn ring',(0,.10,0),(3.70,.20,3.7),DARK)
 a.cyl('Spawn light',(0,.23,0),(3.1,.08,3.1),ORANGE,m='Neon')
 a.cyl('Dark center',(0,.28,0),(2.6,.06,2.6),DARK)
 for x in (-.6,.6):a.box('Entry rune',(x,.33,0),(.14,.08,1.5),ORANGE,m='Neon')
+
+# Version 4 medieval trim: shared footprints, richer silhouettes, no stat changes.
+for name in ('Brawler','Sniper','Summoner','Banker','Engineer'):
+ a=Model.__new__(Model);a.name=name;a.parts=MODELS[name]['parts']
+ for x in (-1.05,0,1.05):a.box('Foundation stone',(x,.52,-1.58),(.80,.25,.14),LIGHT)
+ if name=='Sniper':
+  for x,angle in ((-.62,18),(.62,-18)):a.box('Watchtower canopy',(x,4.24,.1),(1.45,.17,2.60),BLUE,r=[0,0,angle])
+  a.box('Canopy ridge',(0,4.50,.1),(.22,.20,2.70),GOLD)
+ if name=='Brawler':
+  a.box('Chest sigil',(0,1.80,-.81),(.38,.48,.09),GOLD,r=[0,0,45])
+ if name=='Summoner':
+  for x in (-.65,.65):a.box('Rune pennant',(x,1.37,-1.32),(.35,.62,.08),PURPLE)
+ if name=='Engineer':
+  for x in (-.72,.72):a.box('Workshop roof slope',(x,3.04,0),(1.55,.17,2.65),MINT,r=[0,0,-x*18])
+ if name=='Banker':
+  a.box('Treasury crest',(0,2.85,-1.34),(.50,.30,.12),GOLD,r=[0,0,45])
+a=Model.__new__(Model);a.parts=MODELS['SpawnPad']['parts']
+for x in (-1.50,1.50):
+ a.box('Portal arch pillar',(x,2.4,0),(.45,4.2,.65),STONE)
+ a.box('Portal golden cap',(x,4.55,0),(.67,.25,.85),GOLD)
+a.box('Portal lintel',(0,4.8,0),(3.7,.45,.8),STONE)
+a.cyl('Portal glow',(0,2.55,0),(2.65,.12,2.65),[.97,.47,.19],[90,0,0],m='Neon')
+a=Model.__new__(Model);a.parts=MODELS['Core']['parts']
+for i in range(4):
+ t=i*math.pi/2;a.box('Shrine gold cap',(math.cos(t)*1.3,2.39,math.sin(t)*1.3),(.48,.16,.48),GOLD)
+# Replaceable village prefabs, placed on utility deck, never navigation obstructions.
+for kind,color in [('BlacksmithStation',ORANGE),('MiningStation',BLUE),('ChargingStation',MINT)]:
+ a=Model(kind,'Interactive medieval utility building')
+ a.box('Village pad',(0,.18,0),(9,.36,8),STONE)
+ for x in (-3.4,3.4):
+  a.box('Timber post',(x,2.4,.7),(.35,4.4,.35),[.28,.18,.12])
+  a.box('Roof slope',(x*.5,4.6,.3),(3.8,.22,5.6),color,r=[0,0,-x*8])
+ a.box('Roof ridge',(0,5.52,.3),(.35,.24,5.8),GOLD)
+ a.box('Back wall',(0,2,2.3),(6.8,3.7,.45),STONE)
+ a.box('Service counter',(0,1.1,-1.6),(6.0,.40,1.1),[.42,.28,.16])
+ for x in (-2.4,0,2.4):a.box('Stone foundation',(x,.62,-2.5),(2.15,.50,.65),LIGHT)
+ if kind=='BlacksmithStation':
+  a.box('Forge furnace',(-1,1.7,.4),(2.8,2.2,2.2),DARK)
+  a.box('Forge embers',(-1,1.2,-.76),(1.8,.8,.12),ORANGE,m='Neon')
+  a.box('Anvil',(1.8,1.5,-.4),(2.2,.6,.85),STEEL)
+  a.box('Chimney',(-1,4.2,1),(1.2,4.4,1.2),STONE)
+ elif kind=='MiningStation':
+  for i in (-1,0,1):a.ball('Ore deposit',(i*1.8,1.8,-.5),(1.3,1.5,1.3),BLUE,m='Metal')
+  a.box('Pickaxe handle',(2.5,2.4,1),(.16,2.3,.16),[.42,.28,.16],r=[0,0,25])
+  a.box('Pickaxe head',(2.1,3.3,1),(1.3,.2,.3),STEEL,r=[0,0,25])
+ else:
+  a.cyl('Energy altar',(0,1.6,0),(2.5,.4,2.5),DARK)
+  a.gem((0,2.75,0),.70,.9,MINT)
+  for x in (-1.6,1.6):a.box('Channel rune',(x,1.55,-.5),(.22,.70,.12),MINT,m='Neon')
 
 def lua(value):
  if isinstance(value,dict):return '{'+','.join('['+json.dumps(k)+']='+lua(v) for k,v in value.items())+'}'

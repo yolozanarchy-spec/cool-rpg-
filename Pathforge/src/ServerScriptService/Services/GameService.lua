@@ -7,7 +7,7 @@ function Game.new(ownerID,overrides)
  for k,v in pairs(overrides or {}) do self.config[k]=v end
  self.ownerID=ownerID;self.serial=0;self.random=math.random
  self.towerDefs=shared("TowerDefinitions");self.enemyDefs=shared("EnemyDefinitions");self.statDefs=shared("StatDefinitions");self.waves=shared("WaveDefinitions")
- self.upgrade=service("UpgradeService");self.economy=service("EconomyService");self.combat=service("CombatService");self:reset();return self
+ self.milestones=service("MilestoneService");self.upgrade=service("UpgradeService");self.economy=service("EconomyService");self.combat=service("CombatService");self:reset();return self
 end
 function Game:nextID() self.serial+=1;return self.serial end
 function Game:effect(x,z,tx,tz,kind) if #self.effects<100 then table.insert(self.effects,{x=x,z=z,tx=tx,tz=tz,kind=kind}) end end
@@ -16,6 +16,7 @@ function Game:reset()
  self.money=self.config.StartMoney;self.health=self.config.BaseHealth;self.phase="Preparation";self.wave=0;self.locked=false
  self.freeWallsRemaining=self.config.FreeWalls;self.positions={};self.cameraModes={[self.ownerID]="Commander"};self.sprinting={};self.repairHolds={};self.rallyReadyAt=0
  self.buffs=service("BuffService").new(self);self.minigames=service("MiniGameService").new(self)
+ self.realTime=0;self.speed=1;self.autoStart=false;self.autoAt=nil
  self.wallCount=0;self.towerCount=0;self.kills=0;self.leaks=0;self.time=0;self.effects={};self.lastTickMS=0
  self.message="Choose your route. Build your defense. Start when ready."
  self.spatial=service("SpatialService").new();self.building=service("BuildingService").new(self)
@@ -38,7 +39,11 @@ function Game:removePlayer(owner)
  if owner==self.ownerID then self.buffs:clear();self.rallyReadyAt=0 end
 end
 function Game:movementMultiplier(owner) return self.buffs:factor("MovementSpeed",owner) end
-function Game:effectiveStats(t) return self.buffs:apply(t) end
+function Game:effectiveStats(t)
+ local s=self.buffs:apply(t)
+ if s.SummonLimit then s.SummonLimit=math.min(self.config.MaxSummonsPerTower,s.SummonLimit) end
+ return s
+end
 function Game:damageCore(amount)
  local remainder=self.buffs:absorb(amount);self.health=math.max(0,self.health-remainder);return remainder
 end
@@ -61,12 +66,12 @@ function Game:repairHold(owner,p)
  if not t or t.owner~=owner or not self:within(owner,t.x,t.z,self.config.Player.InteractionRange) then return false,"Approach the tower to repair" end
  if t.hp>=t.stats.Health then return false,"Tower is already healthy" end
  if self.money<=0 then return false,"Not enough repair money" end
- self.repairHolds[owner]={towerID=t.id,key=self.grid:key(t.x,t.z),lastAt=self.time};return true
+ self.repairHolds[owner]={towerID=t.id,key=self.grid:key(t.x,t.z),lastAt=self.realTime};return true
 end
 function Game:updateRepairs(dt)
  for owner,hold in pairs(self.repairHolds) do
   local t=self.grid.towers[hold.key]
-  if not t or t.id~=hold.towerID or t.owner~=owner or self.time-hold.lastAt>self.config.ManualRepair.HeartbeatTimeout or not self:within(owner,t.x,t.z,self.config.Player.InteractionRange) or t.hp>=t.stats.Health then self.repairHolds[owner]=nil;continue end
+  if not t or t.id~=hold.towerID or t.owner~=owner or self.realTime-hold.lastAt>self.config.ManualRepair.HeartbeatTimeout or not self:within(owner,t.x,t.z,self.config.Player.InteractionRange) or t.hp>=t.stats.Health then self.repairHolds[owner]=nil;continue end
   local amount=math.min(t.stats.Health-t.hp,self.config.ManualRepair.Rate*dt,self.money/self.config.ManualRepair.CostPerHP)
   if amount<=0 then self.repairHolds[owner]=nil;continue end
   self.money-=amount*self.config.ManualRepair.CostPerHP
@@ -99,12 +104,24 @@ function Game:layout(action,p)
  end
  grid:touch();return true
 end
+function Game:canBuild() return self.phase=="Preparation" or (self.phase=="Combat" and self.config.BuildDuringWaves==true) end
 function Game:action(owner,action,p)
  if owner~=self.ownerID then return false,"Spectator: only the defender can build" end
  if type(action)~="string" or type(p)~="table" then return false,"Invalid request" end
  if action=="restart" then if self.phase~="Victory" and self.phase~="Defeat" then return false,"Finish the match before restarting" end;self:reset();return true end
  if self.phase=="Victory" or self.phase=="Defeat" then return false,"Restart to build again" end
- if action=="camera" then return self:setCameraMode(owner,p.mode)
+ if action=="speed" then
+  if type(p.value)~="number" or p.value~=p.value or p.value%1~=0 or p.value<1 or p.value>self.config.MaxSpeed then return false,"Choose speed 1 to 5" end
+  self.speed=p.value;return true,"Simulation speed updated"
+ elseif action=="autoStart" then
+  if type(p.active)~="boolean" then return false,"Invalid auto-start setting" end
+  self.autoStart=p.active;self.autoAt=nil;return true,"Auto-start updated"
+ elseif action=="milestone" then
+  if not self.grid:available(p.x,p.z) then return false,"Invalid tower" end
+  local t=self.grid.towers[self.grid:key(p.x,p.z)]
+  if not t or t.owner~=owner then return false,"Not your tower" end
+  return self.milestones.choose(self,t,p.id)
+ elseif action=="camera" then return self:setCameraMode(owner,p.mode)
  elseif action=="sprint" then self.sprinting[owner]=p.active==true;return true
  elseif action=="rally" then return self:rally(owner)
  elseif action=="repairHold" then return self:repairHold(owner,p)
@@ -126,35 +143,48 @@ function Game:action(owner,action,p)
  elseif action=="start" then return self.waveService:start()
  elseif action=="spawn" or action=="goal" or action=="boundary" then return self:layout(action,p)
  elseif action=="upgrade" or action=="target" then
-  if self.phase~="Preparation" or not self.grid:available(p.x,p.z) then return false,"Modify towers between waves" end
+  if not self:canBuild() or not self.grid:available(p.x,p.z) then return false,"No active match" end
   local t=self.grid.towers[self.grid:key(p.x,p.z)]
   if not t or t.owner~=owner then return false,"Not your tower" end
   if action=="target" then
    if not table.find({"First","Nearest","Strongest"},p.mode) then return false,"Unknown target mode" end;t.targeting=p.mode;return true
   end
+  if p.stat=="SummonLimit" and self:effectiveStats(t).SummonLimit and self:effectiveStats(t).SummonLimit>=self.config.MaxSummonsPerTower then return false,"Summon limit reached" end
   local ok,msg=self.upgrade.spend(t,p.stat,self.towerDefs,self.statDefs);if ok then self.grid:touch() end;return ok,msg
  end
  return false,"Unknown action"
 end
-function Game:update(dt)
- if type(dt)~="number" or dt~=dt or dt<=0 then return end
- local started=os.clock();self.time+=dt;self.buffs:update();self.minigames:update(dt)
+function Game:simulationStep(dt)
+ self.time+=dt;self.buffs:update()
  if self.phase~="Combat" then
   if self.phase=="Preparation" then self:updateRepairs(dt) end
-  self.lastTickMS=(os.clock()-started)*1000;return
+  return
  end
  self:updateRepairs(dt);self.spatial:rebuild(self.enemies.units)
  self.towers:update(dt);self.summons:update(dt);self.enemies:update(dt)
  if self.health<=0 then self.phase="Defeat";self.message="The core has fallen. Try a new maze." else self.waveService:update(dt) end
  if self.phase~="Combat" then
   self.minigames:cancel(self.ownerID);self.repairHolds={}
-  if self.phase=="Victory" or self.phase=="Defeat" then self:clearMatchEffects() end
+  if self.phase=="Victory" or self.phase=="Defeat" then self:clearMatchEffects();self.autoAt=nil end
+ end
+end
+function Game:update(dt)
+ if type(dt)~="number" or dt~=dt or dt<=0 or dt==math.huge then return end
+ local started=os.clock();self.realTime+=dt;self.minigames:update(dt)
+ if self.phase=="Combat" then
+  local remaining=dt*self.speed
+  while remaining>.000001 and self.phase=="Combat" do local step=math.min(self.config.Tick,remaining);self:simulationStep(step);remaining-=step end
+ else self:simulationStep(dt) end
+ if self.phase=="Preparation" and self.autoStart and self.wave>0 and self.wave<#self.waves then
+  self.autoAt=self.autoAt or self.realTime+self.config.AutoStartDelay
+  if self.realTime>=self.autoAt then self.waveService:start();self.autoAt=nil end
  end
  self.lastTickMS=(os.clock()-started)*1000
 end
 function Game:snapshot()
  local towers={};for _,t in pairs(self.grid.towers) do
-  table.insert(towers,{id=t.id,owner=t.owner,kind=t.kind,x=t.x,z=t.z,hp=t.hp,wall=t.wall,level=t.level,xp=t.xp,nextXP=t.nextXP,points=t.points,stats=self:effectiveStats(t),baseStats=t.stats,incomeEarned=t.incomeEarned or 0,repairDone=t.repairDone or 0,upgrades=t.upgrades,targeting=t.targeting})
+  self.milestones.refresh(t,self.config)
+  table.insert(towers,{perks=t.perks,perkChoices=t.perkChoices,pendingMilestones=t.pendingMilestones,killDamage=t.killDamage or 0,id=t.id,owner=t.owner,kind=t.kind,x=t.x,z=t.z,hp=t.hp,wall=t.wall,level=t.level,xp=t.xp,nextXP=t.nextXP,points=t.points,stats=self:effectiveStats(t),baseStats=t.stats,incomeEarned=t.incomeEarned or 0,repairDone=t.repairDone or 0,upgrades=t.upgrades,targeting=t.targeting})
  end
  local profile=table.clone(self.enemyDefs.Walker);profile.Name="Walker"
  local path,mode,a,b=self.nav:route(self.grid:key(self.grid.spawn.x,self.grid.spawn.z),profile)
@@ -163,8 +193,8 @@ function Game:snapshot()
   if #decisions<12 then table.insert(decisions,{id=e.id,kind=e.kind,mode=e.mode,target=e.targetID,peace=e.peaceTime,combat=e.combatTime}) end
  end
  local mini=self.minigames:snapshot(self.ownerID);local markers={}
- for _,e in pairs(self.enemies.units) do if e.hp>0 then table.insert(markers,{x=e.x,z=e.z,kind=e.kind}) end end
- return {time=self.time,freeWallsRemaining=self.freeWallsRemaining,freeWallsTotal=self.config.FreeWalls,
+ for _,e in pairs(self.enemies.units) do if e.hp>0 then table.insert(markers,{x=e.x,z=e.z,kind=e.kind,nextKey=e.path and e.path[e.index]}) end end
+ return {time=self.time,realTime=self.realTime,speed=self.speed,autoStart=self.autoStart,autoRemaining=self.autoAt and math.max(0,self.autoAt-self.realTime) or nil,buildDuringWaves=self.config.BuildDuringWaves,milestoneInterval=self.config.MilestoneInterval,freeWallsRemaining=self.freeWallsRemaining,freeWallsTotal=self.config.FreeWalls,
  rallyReadyAt=self.rallyReadyAt,rallyCooldown=math.max(0,self.rallyReadyAt-self.time),waveEnemyTotal=#self.waveService.queue,waveTotal=#self.waveService.queue,
  coreShield=self.buffs.core and self.buffs.core.remaining or 0,buffs=self.buffs:snapshot(),minigames=mini,
  player={rallyReadyAt=self.rallyReadyAt,cameraMode=self.cameraModes[self.ownerID],sprinting=self.sprinting[self.ownerID],mini=mini,buffs=self.buffs:snapshot(),position=self.positions[self.ownerID]},enemyMarkers=markers,enemyPositions=markers,enemyGroups=markers,

@@ -51,7 +51,7 @@ Action.OnServerEvent:Connect(function(player,action,payload)
  local now=os.clock();b.tokens=math.min(40,b.tokens+(now-b.time)*25);b.time=now
  if b.tokens<1 then return end;b.tokens-=1
  if type(payload)~="table" or type(action)~="string" or #action>24 then return end
- local p={};for _,name in ipairs({"x","z","toX","toZ","kind","side","stat","mode","rotation","wallOnly","active","sessionID","input"}) do
+ local p={};for _,name in ipairs({"x","z","toX","toZ","kind","side","stat","mode","rotation","wallOnly","active","sessionID","input","value","id"}) do
   local v=payload[name]
   if type(v)=="string" then if #v<=64 then p[name]=v end
   elseif type(v)=="number" then if v==v and math.abs(v)<1e9 then p[name]=v end

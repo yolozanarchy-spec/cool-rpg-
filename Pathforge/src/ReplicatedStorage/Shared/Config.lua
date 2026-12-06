@@ -1,5 +1,6 @@
 -- Central tuning. Distances in studs; cell coordinates are 1-based.
 return {
+ BuildDuringWaves=true, MilestoneInterval=10, MilestoneOfferCount=3, AutoStartDelay=10, MaxSpeed=5,
  GridSize=40, CellSize=4, StartMoney=2000, BaseHealth=100, WallCost=25,
  FreeWalls=25, WallHealth=1000, MaxWalls=80, MaxTowers=30, MinSeparation=12,
  WaveCount=20, PeacefulThreshold=0.5, DecisionCooldown=1.5,

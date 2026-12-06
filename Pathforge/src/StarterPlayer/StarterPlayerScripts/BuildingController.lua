@@ -73,7 +73,7 @@ function B:update(dt)
    local selection={x=t.x,z=t.z};self.pendingRelocation=nil;self:setMode(nil);c.select(selection);break
   end end
  end
- if self:overUI() or c.ui.radialOpen or (c.mini and c.mini.active) then c.visual:placement(nil);return end
+ if self:overUI() or c.ui.radialOpen or c.ui.choicePanel.Visible or (c.mini and c.mini.active) then c.visual:placement(nil);return end
  if self.mode then
   local x,z=c.camera:cell()
   if x then

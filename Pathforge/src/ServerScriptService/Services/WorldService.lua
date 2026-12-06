@@ -1,6 +1,8 @@
 -- Roblox adapter. The simulation never reads Parts as authoritative state.
 local Factory=require(script.Parent.ModelFactory)
 local Physics=game:GetService("PhysicsService")
+local Environment=require(script.Parent.EnvironmentService)
+local WallVisuals=require(script.Parent.Parent.Parent.ReplicatedStorage.Shared.WallVisuals)
 local World={};World.__index=World
 local function part(parent,name,size,position,color)
  local p=Instance.new("Part");p.Name=name;p.Anchored=true;p.CanCollide=false;p.Size=size;p.Position=position;p.Color=color;p.Material=Enum.Material.SmoothPlastic;p.TopSurface=Enum.SurfaceType.Smooth;p.BottomSurface=Enum.SurfaceType.Smooth;p.Parent=parent;return p
@@ -37,15 +39,15 @@ function World.new(g)
  self.root=Instance.new("Folder");self.root.Name="Pathforge";self.root.Parent=workspace
  for _,name in ipairs({"Map","Towers","Walls","Enemies","Summons","Stations"}) do local f=Instance.new("Folder");f.Name=name;f.Parent=self.root;self[name]=f end
  local config=g.config;local size=config.GridSize*config.CellSize
- local floor=part(self.Map,"Battlefield",Vector3.new(size,1,size),Vector3.new(0,-.5,0),Color3.fromRGB(59,72,65));floor.CanCollide=true;floor.CollisionGroup="PFTerrain";floor.Material=Enum.Material.Slate
- local apron=part(self.Map,"UtilityDeck",Vector3.new(size,1,28),Vector3.new(0,-.5,size/2+10),Color3.fromRGB(66,70,68));apron.CanCollide=true;apron.CollisionGroup="PFTerrain"
+ local floor=part(self.Map,"Battlefield",Vector3.new(size,1,size),Vector3.new(0,-.5,0),Color3.fromRGB(94,142,73));floor.CanCollide=true;floor.CollisionGroup="PFTerrain";floor.Material=Enum.Material.Grass
+ local apron=part(self.Map,"UtilityDeck",Vector3.new(size,1,28),Vector3.new(0,-.535,size/2+10),Color3.fromRGB(66,70,68));apron.CanCollide=true;apron.CollisionGroup="PFTerrain"
  for i=0,config.GridSize do
   local offset=-size/2+i*config.CellSize
   local col=if i%5==0 then Color3.fromRGB(105,125,105) else Color3.fromRGB(76,94,81)
-  part(self.Map,"Grid",Vector3.new(.045,.025,size),Vector3.new(offset,.02,0),col)
-  part(self.Map,"Grid",Vector3.new(size,.025,.045),Vector3.new(0,.02,offset),col)
+  local vertical=part(self.Map,"Grid",Vector3.new(.045,.025,size),Vector3.new(offset,.065,0),col);vertical:SetAttribute("ConstructionGrid",true);vertical.Transparency=1
+  local horizontal=part(self.Map,"Grid",Vector3.new(size,.025,.045),Vector3.new(0,.065,offset),col);horizontal:SetAttribute("ConstructionGrid",true);horizontal.Transparency=1
  end
- self.boundary=part(self.Map,"BlockedBoundary",Vector3.new(size,9,4),Vector3.new(0,4.5,-size/2+2),Color3.fromRGB(38,48,48));self.boundary.CanCollide=false;self.boundary.CollisionGroup="PFDecor"
+ self.boundary=part(self.Map,"BlockedBoundary",Vector3.new(size,9,4),Vector3.new(0,4.5,-size/2+2),Color3.fromRGB(38,48,48));self.boundary.CanCollide=false;self.boundary.CollisionGroup="PFDecor";self.boundary.Material=Enum.Material.Slate;self.boundary.Color=Color3.fromRGB(131,147,137)
  self.spawn=Factory.spawn("SpawnPad",self.Map,CFrame.identity);label(self.spawn.PrimaryPart,"ENEMY ENTRY",Color3.fromRGB(255,190,138))
  self.goal=Factory.spawn("Core",self.Map,CFrame.identity);local coreText=label(self.goal.PrimaryPart,"BASTION CORE",Color3.fromRGB(175,255,232));coreText.Parent.StudsOffset=Vector3.new(0,7,0)
  for _,side in ipairs({"North","South","East","West"}) do for _,position in ipairs({10,20,30}) do
@@ -53,20 +55,14 @@ function World.new(g)
   local z=if side=="North" then 1 elseif side=="South" then config.GridSize else position
   local p=part(self.Map,"EntryPad",Vector3.new(3.4,.08,3.4),self:position(x,z,.08),Color3.fromRGB(158,111,77));p.Transparency=.35
  end end
+ self.stationPrompts={}
  for kind,location in pairs(config.Stations or {}) do
-  local at=self:position(location.x,location.z,0);local station=Instance.new("Model");station.Name=kind;station.Parent=self.Stations
-  local base=part(station,"Utility pad",Vector3.new(9,.35,8),at+Vector3.new(0,.17,0),Color3.fromRGB(45,53,57));station.PrimaryPart=base
-  if kind=="Blacksmith" then
-   part(station,"Forge",Vector3.new(4,3,3),at+Vector3.new(0,1.65,0),Color3.fromRGB(94,83,80));local fire=part(station,"Embers",Vector3.new(2,.5,1),at+Vector3.new(0,1.3,-1.6),Color3.fromRGB(238,128,61));fire.Material=Enum.Material.Neon
-   part(station,"Anvil",Vector3.new(4,.65,1.5),at+Vector3.new(0,3.4,0),Color3.fromRGB(130,144,147))
-  elseif kind=="Mining" then
-   for i=-1,1 do local rock=part(station,"Ore",Vector3.new(2.1,2.3,2.1),at+Vector3.new(i*2.3,1.3,0),Color3.fromRGB(93+i*13,138,164));rock.Shape=Enum.PartType.Ball end
-  else
-   local node=part(station,"Charging crystal",Vector3.new(2,3,2),at+Vector3.new(0,2,0),Color3.fromRGB(96,227,194));node.CFrame*=CFrame.Angles(0,math.pi/4,.2);node.Material=Enum.Material.Neon
-  end
-  group(station,"PFDecor");prompt(base,kind,{Station=kind});label(base,kind.."  [E / X]",Color3.fromRGB(220,225,209))
+  local names={Blacksmith="BlacksmithStation",Mining="MiningStation",CoreCharging="ChargingStation"}
+  local station=Factory.spawn(names[kind],self.Stations,CFrame.new(self:position(location.x,location.z,0)))
+  group(station,"PFDecor");local p=prompt(station.PrimaryPart,kind,{Station=kind});p.MaxActivationDistance=config.StationRange
+  self.stationPrompts[kind]={prompt=p,text=label(station.PrimaryPart,kind,Color3.fromRGB(249,220,158))}
  end
- local lighting=game:GetService("Lighting");lighting.ClockTime=14;lighting.Brightness=2;lighting.Ambient=Color3.fromRGB(125,145,155);lighting.OutdoorAmbient=Color3.fromRGB(160,170,170)
+ Environment.build(self)
  return self
 end
 function World:position(x,z,y)
@@ -76,23 +72,37 @@ function World:tower(t)
  local model=Factory.spawn(t.kind,self.Towers,CFrame.new(self:position(t.x,t.z,t.wall and 5 or 0))*CFrame.Angles(0,math.rad(t.rotation+180),0))
  model.Name=t.kind.."_"..t.id;model:SetAttribute("GridX",t.x);model:SetAttribute("GridZ",t.z);model:SetAttribute("TowerID",t.id)
  local color=Color3.new(table.unpack(self.g.towerDefs[t.kind].Color))
+ Factory.evolve(model,t)
  local text=label(model.PrimaryPart,"",color:Lerp(Color3.new(1,1,1),.5))
  group(model,"PFTowers");prompt(model.PrimaryPart,t.kind,{GridX=t.x,GridZ=t.z,TowerID=t.id})
- return {model=model,text=text,mounted=t.wall}
+ return {model=model,text=text,mounted=t.wall,tier=math.min(4,math.floor(t.level/5)),level=t.level,invest=(t.upgrades.Armour or 0)..":"..(t.upgrades.Damage or 0)}
 end
 function World:sync()
  local g=self.g;local seen={}
  self.spawn:PivotTo(CFrame.new(self:position(g.grid.spawn.x,g.grid.spawn.z,0)));self.goal:PivotTo(CFrame.new(self:position(g.grid.goal.x,g.grid.goal.z,0)))
+ for kind,v in pairs(self.stationPrompts) do
+  local remaining=math.max(0,((g.minigames.cooldowns[g.ownerID] or {})[kind] or 0)-(g.realTime or g.time))
+  v.prompt.ActionText=remaining>0 and ("Cooldown "..math.ceil(remaining).."s") or (g.phase=="Combat" and "Play activity" or "During waves")
+  v.text.Text=kind..(remaining>0 and (" · "..math.ceil(remaining).."s") or "  [E / X]")
+ end
  local side=g.grid.boundary;local size=g.grid.n*g.config.CellSize
  self.boundary.Size=if side=="North" or side=="South" then Vector3.new(size,9,4) else Vector3.new(4,9,size)
  self.boundary.Position=if side=="North" then Vector3.new(0,4.5,-size/2+2) elseif side=="South" then Vector3.new(0,4.5,size/2-2) elseif side=="East" then Vector3.new(size/2-2,4.5,0) else Vector3.new(-size/2+2,4.5,0)
+ self.boundaryDecor:PivotTo(CFrame.new(self.boundary.Position.X,0,self.boundary.Position.Z)*CFrame.Angles(0,(side=="East" or side=="West") and math.pi/2 or 0,0))
  for _,w in pairs(g.grid.walls) do
   local key="W"..w.id;seen[key]=true
-  if not self.objects[key] then self.objects[key]={model=Factory.spawn("Wall",self.Walls,CFrame.new(self:position(w.x,w.z,0)))} end
+  local mask=WallVisuals.mask(g.grid,w.x,w.z);local mounted=g.grid.towers[g.grid:key(w.x,w.z)]~=nil
+  local v=self.objects[key]
+  if v and (v.mask~=mask or v.mounted~=mounted) then v.model:Destroy();v=nil end
+  if not v then
+   local model=Factory.wall(self.Walls,mask,mounted);model:PivotTo(CFrame.new(self:position(w.x,w.z,0)));model:SetAttribute("WallShape",WallVisuals.kind(mask));group(model,"PFTowers")
+   self.objects[key]={model=model,mask=mask,mounted=mounted}
+  end
  end
  for _,t in pairs(g.grid.towers) do
   local key="T"..t.id;seen[key]=true;local v=self.objects[key]
-  if v and v.mounted~=t.wall then v.model:Destroy();v=nil end
+  if v and t.level>v.level then g:effect(t.x,t.z,t.x,t.z,"LevelUp");v.level=t.level end
+  if v and (v.mounted~=t.wall or (t.kind=="Brawler" and (v.tier~=math.min(4,math.floor(t.level/5)) or v.invest~=(t.upgrades.Armour or 0)..":"..(t.upgrades.Damage or 0)))) then v.model:Destroy();v=nil end
   if not v then v=self:tower(t);self.objects[key]=v end
   if v.x~=t.x or v.z~=t.z or v.rotation~=t.rotation then
    v.model:PivotTo(CFrame.new(self:position(t.x,t.z,t.wall and 5 or 0))*CFrame.Angles(0,math.rad(t.rotation+180),0));v.x=t.x;v.z=t.z;v.rotation=t.rotation
@@ -110,6 +120,7 @@ function World:sync()
   local dx,dz=e.x-v.lastX,e.z-v.lastZ
   if dx*dx+dz*dz>.00001 then v.angle=math.atan2(-dx,-dz) end
   v.model:PivotTo(CFrame.new(self:position(e.x,e.z,0))*CFrame.Angles(0,v.angle,0));v.lastX=e.x;v.lastZ=e.z
+  v.model:SetAttribute("Attacking",e.targetID~=nil or e.friendID~=nil)
   v.health.Size=UDim2.fromScale(math.clamp(e.hp/e.maxHP,0,1),1)
  end
  for id,s in pairs(g.summons.units) do

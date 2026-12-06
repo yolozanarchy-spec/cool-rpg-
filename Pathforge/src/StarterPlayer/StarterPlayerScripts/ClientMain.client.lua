@@ -5,8 +5,9 @@ local config=require(Shared:WaitForChild("Config"));local defs=require(Shared:Wa
 local Action=Remotes:WaitForChild("Action");local State=Remotes:WaitForChild("State");local Feedback=Remotes:WaitForChild("Feedback");local Effects=Remotes:WaitForChild("Effects")
 local Camera=require(script.Parent:WaitForChild("CameraController"));local UI=require(script.Parent:WaitForChild("UIController"));local Visual=require(script.Parent:WaitForChild("VisualController"));local Building=require(script.Parent:WaitForChild("BuildingController"))
 local Input=require(script.Parent:WaitForChild("InputController"));local Mini=require(script.Parent:WaitForChild("MiniGameController"))
+local Art=require(script.Parent:WaitForChild("ArtController"))
 local c={player=player,config=config,defs=defs,rules=require(Shared:WaitForChild("PlacementRules")),state=nil,revision=0,selection=nil,repairing=nil,repairClock=0,cameraPendingUntil=0}
-c.camera=Camera.new(config,player);c.visual=Visual.new(config)
+c.camera=Camera.new(config,player);c.visual=Visual.new(config);c.art=Art.new()
 c.action=function(action,payload) Action:FireServer(action,payload or {}) end
 c.repairHold=function(tower,on)
  if on and tower then
@@ -33,6 +34,8 @@ c.ui=UI.new(player,defs,config,{
  action=c.action,mode=function(mode) c.building:setMode(mode) end,
  path=function() c.visual.pathOn=not c.visual.pathOn;c.ui.pathButton.Text=c.visual.pathOn and "Route preview: ON" or "Route preview: OFF";if c.state then c.visual:updateState(c.state,c.selection) end end,
  stats=function(kind) local names={};for name in pairs(defs[kind]) do if statDefs[name] then table.insert(names,name) end end;table.sort(names);return names end,
+ graphics=function() local q=c.visual:cycleQuality();c.art.quality=q;return q end,
+ sound=function() return c.visual:toggleSound() end,
  camera=c.toggleCamera,rally=function() c.action("rally",{}) end,relocate=function(t) c.building:relocate(t) end,repairHold=c.repairHold,
 })
 c.building=Building.new(c);c.mini=Mini.new(c);c.input=Input.new(c)
@@ -56,7 +59,7 @@ end)
 State.OnClientEvent:Connect(function(state)
  local reset=c.state and (state.wave<c.state.wave or ((c.state.phase=="Victory" or c.state.phase=="Defeat") and state.phase=="Preparation"))
  c.state=state;c.revision+=1
- if reset then c.select(nil);c.building:setMode(nil);c.ui:toggleRadial(false);c.repairHold(nil,false) end
+ if reset then c.select(nil);c.building:setMode(nil);c.ui:toggleRadial(false);c.ui.choicePanel.Visible=false;c.repairHold(nil,false) end
  local mode=state.player and state.player.cameraMode
  if state.ownerID==player.UserId and mode and mode~=c.camera.mode and os.clock()>c.cameraPendingUntil then c.camera:setMode(mode) end
  c.ui:setCameraMode(c.camera.mode);c.ui:update(state,c.selection);c.visual:updateState(state,c.selection)
@@ -69,9 +72,9 @@ Feedback.OnClientEvent:Connect(function(ok,message)
   if c.repairing then c.repairHold(nil,false) end
  elseif c.mini.active and message and message~="Done" then c.mini.feedback.Text=message end
 end)
-Effects.OnClientEvent:Connect(function(effects) c.visual:effects(effects) end)
+Effects.OnClientEvent:Connect(function(effects) c.visual:effects(effects);c.art:effects(effects) end)
 RunService.RenderStepped:Connect(function(dt)
- local delta=math.min(dt,.1);c.input:update(delta);c.camera:update(delta);c.building:update(delta);c.visual:update(delta);c.mini:update(delta)
+ local delta=math.min(dt,.1);c.input:update(delta);c.camera:update(delta);c.building:update(delta);c.visual:update(delta);c.art:update(delta,c.building.mode~=nil);c.mini:update(delta)
  if c.repairing then
   c.repairClock+=dt
   if c.ui.radialOpen or c.mini.active then c.repairHold(nil,false)

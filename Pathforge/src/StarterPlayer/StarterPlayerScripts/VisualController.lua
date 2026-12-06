@@ -1,4 +1,6 @@
 local V={};V.__index=V
+-- One reused built-in sound and a global throttle keep feedback bounded.
+local cues={Brawler={.75,.08},Sniper={1.65,.10},Summon={1.25,.07},Critical={1.8,.16},Death={.60,.08},Heal={1.2,.06},Repair={1.05,.05},Income={1.9,.05},LevelUp={1.35,.20},StationComplete={1.5,.18},WaveComplete={.9,.20}}
 local function part(parent,name,size,color)
  local p=Instance.new("Part");p.Name=name;p.Size=size;p.Color=color;p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.Material=Enum.Material.Neon;p.CastShadow=false;p.Parent=parent;return p
 end
@@ -10,9 +12,12 @@ function V.new(config)
  local path=Instance.new("Folder");path.Name="ExpectedRoute";path.Parent=folder
  local range=Instance.new("Folder");range.Name="TowerRange";range.Parent=folder
  local preview=Instance.new("Folder");preview.Name="PlacementRadius";preview.Parent=folder
- local self=setmetatable({config=config,folder=folder,path=path,range=range,pathOn=true,pool={}},V)
+ local self=setmetatable({config=config,folder=folder,path=path,range=range,pathOn=true,pool={},quality="High",soundOn=true,activeLimit=60,soundAt=0},V)
  self.previewParts={}
  for _=1,40 do local p=part(preview,"PreviewRadius",Vector3.one,Color3.fromRGB(105,221,179));p.Transparency=1;table.insert(self.previewParts,p) end
+ self.routeDots={}
+ for _=1,16 do local dot=part(folder,"Route mote",Vector3.new(.45,.18,.45),Color3.fromRGB(248,209,117));dot.Transparency=1;table.insert(self.routeDots,dot) end
+ local sound=Instance.new("Sound");sound.Name="FeedbackChime";sound.SoundId="rbxasset://sounds/electronicpingshort.wav";sound.Volume=.20;sound.Parent=game:GetService("SoundService");self.sound=sound
  self.ghost=part(folder,"PlacementPreview",Vector3.new(3.8,.35,3.8),Color3.fromRGB(107,239,180));self.ghost.Transparency=1
  for _=1,60 do local p=part(folder,"AttackTrace",Vector3.one,Color3.fromRGB(255,222,138));p.Transparency=1;table.insert(self.pool,{part=p,life=0}) end
  return self
@@ -35,6 +40,9 @@ function V:placement(x,z,valid,rotation,mounted,radius)
  self.ghost.Transparency=.35;self.ghost.CFrame=CFrame.new(self:pos(x,z,mounted and 5.4 or .35))*CFrame.Angles(0,math.rad(rotation),0)
 end
 function V:updateState(state,selected)
+ self.currentPath=state.path
+  if self.lastPhase=="Combat" and (state.phase=="Preparation" or state.phase=="Victory") then self:effects({{x=state.goal.x,z=state.goal.z,tx=state.goal.x,tz=state.goal.z,kind="WaveComplete"}}) end
+ self.lastPhase=state.phase
  local pathKey=tostring(self.pathOn)..state.routeMode..table.concat(state.path,",")
  if pathKey~=self.pathKey then
   self.pathKey=pathKey;self.path:ClearAllChildren()
@@ -62,11 +70,39 @@ function V:updateState(state,selected)
 end
 function V:effects(effects)
  for _,e in ipairs(effects) do
-  local slot=nil;for _,s in ipairs(self.pool) do if s.life<=0 then slot=s;break end end
+  local slot=nil
+  for i,s in ipairs(self.pool) do if i>self.activeLimit then break end;if s.life<=0 then slot=s;break end end
   if not slot then break end
-  slot.life=e.kind=="Brawler" and .12 or .18;slot.part.Color=if e.kind=="Enemy" then Color3.fromRGB(255,115,95) elseif e.kind=="Engineer" or e.kind=="Repair" or e.kind=="ManualRepair" then Color3.fromRGB(107,238,180) elseif e.kind=="Sniper" then Color3.fromRGB(140,217,255) else Color3.fromRGB(247,226,158)
-  beam(slot.part,self:pos(e.x,e.z,3),self:pos(e.tx,e.tz,2),.15);slot.part.Transparency=0
+  local burst=e.kind=="Death" or e.kind=="LevelUp" or e.kind=="Income" or e.kind=="StationComplete" or e.kind=="Rally" or e.kind=="WaveComplete"
+  slot.total=burst and .45 or .18;slot.life=slot.total;slot.burst=burst;slot.origin=self:pos(e.x,e.z,2)
+  slot.part.Shape=burst and Enum.PartType.Ball or Enum.PartType.Block
+  slot.part.Color=if e.kind=="Enemy" or e.kind=="Death" then Color3.fromRGB(255,142,108) elseif e.kind=="Repair" or e.kind=="Heal" or e.kind=="StationComplete" then Color3.fromRGB(107,238,180) elseif e.kind=="Sniper" or e.kind=="Chain" then Color3.fromRGB(140,217,255) elseif e.kind=="Summon" then Color3.fromRGB(197,158,250) else Color3.fromRGB(247,226,158)
+  if burst then slot.part.Size=Vector3.one;slot.part.Position=slot.origin
+  else beam(slot.part,self:pos(e.x,e.z,3),self:pos(e.tx,e.tz,2),e.kind=="Critical" and .3 or .15) end
+  slot.part.Transparency=.15
+  local cue=cues[e.kind]
+  if self.soundOn and cue and os.clock()>self.soundAt then self.soundAt=os.clock()+.3;self.sound.PlaybackSpeed=cue[1];self.sound.Volume=cue[2];self.sound:Play() end
  end
 end
-function V:update(dt) for _,s in ipairs(self.pool) do if s.life>0 then s.life=math.max(0,s.life-dt);s.part.Transparency=1-s.life/.18 end end end
+function V:cycleQuality()
+ self.quality=self.quality=="High" and "Medium" or self.quality=="Medium" and "Low" or "High"
+ self.activeLimit=self.quality=="Low" and 18 or self.quality=="Medium" and 36 or 60
+ game:GetService("Lighting").GlobalShadows=self.quality~="Low";return self.quality
+end
+function V:toggleSound() self.soundOn=not self.soundOn;return self.soundOn end
+function V:update(dt)
+ for _,s in ipairs(self.pool) do if s.life>0 then
+  s.life=math.max(0,s.life-dt);s.part.Transparency=1-s.life/(s.total or .18)
+  if s.burst then local size=1+(1-s.life/s.total)*2;s.part.Size=Vector3.one*size;s.part.Position=s.origin+Vector3.new(0,(1-s.life/s.total)*1.2,0) end
+ end end
+ local path=self.currentPath or {};local now=os.clock()
+ for i,dot in ipairs(self.routeDots) do
+  if self.pathOn and self.quality~="Low" and #path>1 then
+   local step=(now*2+i*(#path/16))%(#path-1)+1;local at=math.floor(step);local alpha=step-at
+   local a,b=path[at],path[at+1];local n=self.config.GridSize
+   local x1,z1=(a-1)%n+1,math.floor((a-1)/n)+1;local x2,z2=(b-1)%n+1,math.floor((b-1)/n)+1
+   dot.Position=self:pos(x1+(x2-x1)*alpha,z1+(z2-z1)*alpha,.23);dot.Transparency=.15
+  else dot.Transparency=1 end
+ end
+end
 return V

@@ -7,6 +7,7 @@ local defaults={
  CoreCharging={Cooldown=90,Duration=22,Position={x=34,z=44},Rounds=3,PlaybackInterval=.45,ShieldPerRound=5,MaxShield=15,ShieldDuration=30},
 }
 local function validNumber(n) return type(n)=="number" and n==n and math.abs(n)<1e12 end
+function M:clock() return self.g.realTime or self.g.time end
 function M.new(g) return setmetatable({g=g,sessions={},cooldowns={},results={},registry=table.clone(defaults),handlers={}},M) end
 -- Server-only extension hook. New attacker activities reuse session/range/cooldown validation.
 -- Handlers must derive scores from validated inputs; reward() returns an amount, award() applies it.
@@ -29,7 +30,7 @@ function M:randomNode()
  return math.clamp(math.floor(self.g.random()*4)+1,1,4)
 end
 function M:setupRound(s)
- local now=self.g.time;local cfg=s.settings;s.attempted=false;s.outcome=nil
+ local now=self:clock();local cfg=s.settings;s.attempted=false;s.outcome=nil
  if self.handlers[s.kind] then self.handlers[s.kind].start(self,s);return end
  if s.kind=="Blacksmith" then
   s.roundStart=s.startTime+(s.round-1)*cfg.RoundDuration;s.roundEnd=s.roundStart+cfg.RoundDuration
@@ -52,11 +53,11 @@ function M:start(owner,kind,practice)
  if g.phase~="Combat" and not (practicing and g.phase=="Preparation") then return false,"Reward mini-games are available during combat" end
  if not self:inRange(owner,kind) then return false,"Approach the station first" end
  local cds=self.cooldowns[owner] or {};self.cooldowns[owner]=cds
- if (cds[kind] or 0)>g.time then return false,"This station is cooling down" end
+ if (cds[kind] or 0)>self:clock() then return false,"This station is cooling down" end
  local cfg=self:settings(kind)
- local s={id=g:nextID(),kind=kind,owner=owner,role="Defender",startTime=g.time,deadline=g.time+cfg.Duration,
+ local s={id=g:nextID(),kind=kind,owner=owner,role="Defender",startTime=self:clock(),deadline=self:clock()+cfg.Duration,
   settings=cfg,round=1,score=0,lastInput=-math.huge,practice=practicing}
- self.sessions[owner]=s;cds[kind]=g.time+cfg.Cooldown;self.results[owner]=nil;self:setupRound(s)
+ self.sessions[owner]=s;cds[kind]=self:clock()+cfg.Cooldown;self.results[owner]=nil;self:setupRound(s)
  return true,"Mini-game started"
 end
 function M:finish(owner,s,reason)
@@ -73,13 +74,18 @@ function M:finish(owner,s,reason)
  end
  local display=if self.handlers[s.kind] then tostring(reward).." "..(cfg.RewardLabel or "resources") else s.kind=="Blacksmith" and (math.floor(reward*100+.5).."% damage") or s.kind=="Mining" and ("$"..reward) or (reward.." core shield")
  self.results[owner]={kind=s.kind,score=s.score,reward=reward,practice=s.practice,
-  message=(s.practice and "Practice complete — no reward. " or "Station complete: "..display..". ")..(reason or ""),finishedAt=g.time}
+  message=(s.practice and "Practice complete — no reward. " or "Station complete: "..display..". ")..(reason or ""),finishedAt=self:clock()}
+ local at=cfg.Position;if g.effect and at then g:effect(at.x,at.z,at.x,at.z,reward>0 and "StationComplete" or "StationFail") end
  self.sessions[owner]=nil
+end
+function M:waveComplete(owner)
+ local s=self.sessions[owner]
+ if s and self:catchUp(owner,s) then self:finish(owner,s,"Wave cleared: only completed, server-validated progress was rewarded.") end
 end
 function M:cancel(owner,reason)
  local s=self.sessions[owner];if not s then return false,"No active mini-game" end
  self.sessions[owner]=nil
- self.results[owner]={kind=s.kind,score=s.score,reward=0,message=reason or "Mini-game cancelled. No reward.",finishedAt=self.g.time}
+ self.results[owner]={kind=s.kind,score=s.score,reward=0,message=reason or "Mini-game cancelled. No reward.",finishedAt=self:clock()}
  return true,"Mini-game cancelled"
 end
 function M:advance(owner,s)
@@ -91,12 +97,12 @@ function M:catchUp(owner,s)
  local g=self.g
  if not self:inRange(owner,s.kind) then self:cancel(owner,"You left the station. No reward.");return false end
  if g.phase~="Combat" and not (s.practice and g.phase=="Preparation") then self:cancel(owner,"The combat phase ended. No reward.");return false end
- if g.time>=s.deadline then self:cancel(owner,"Time expired. No reward.");return false end
+ if self:clock()>=s.deadline then self:cancel(owner,"Time expired. No reward.");return false end
  if self.handlers[s.kind] then
   local handler=self.handlers[s.kind];if handler.update then handler.update(self,s) end
  elseif s.kind=="Blacksmith" or s.kind=="Mining" then
-  while self.sessions[owner]==s and g.time>=s.roundEnd do self:advance(owner,s) end
- elseif g.time>s.inputDeadline then self:finish(owner,s,"Sequence timed out.") end
+  while self.sessions[owner]==s and self:clock()>=s.roundEnd do self:advance(owner,s) end
+ elseif self:clock()>s.inputDeadline then self:finish(owner,s,"Sequence timed out.") end
  return self.sessions[owner]==s
 end
 function M:input(owner,id,node)
@@ -104,7 +110,7 @@ function M:input(owner,id,node)
  if owner~=self.g.ownerID or not s or not validNumber(id) or s.id~=id then return false,"Invalid or expired mini-game session" end
  if not validNumber(node) or node%1~=0 then return false,"Invalid mini-game input" end
  if not self:catchUp(owner,s) then return false,"Session ended" end
- local now=self.g.time
+ local now=self:clock()
  if now-s.lastInput<.12 then return false,"Inputs are too close together" end
  if self.handlers[s.kind] then s.lastInput=now;return self.handlers[s.kind].input(self,s,node)
  elseif s.kind=="Blacksmith" then
@@ -138,10 +144,10 @@ function M:update(_dt)
 end
 function M:snapshot(owner)
  local g=self.g;local cds={}
- for kind in pairs(self.registry) do cds[kind]=math.max(0,((self.cooldowns[owner] or {})[kind] or 0)-g.time) end
+ for kind in pairs(self.registry) do cds[kind]=math.max(0,((self.cooldowns[owner] or {})[kind] or 0)-self:clock()) end
  local s=self.sessions[owner];local active=nil
  if s then
-  active={kind=s.kind,id=s.id,role=s.role,practice=s.practice,serverTime=g.time,startTime=s.startTime,deadline=s.deadline,
+  active={kind=s.kind,id=s.id,role=s.role,practice=s.practice,serverTime=self:clock(),startTime=s.startTime,deadline=s.deadline,
    step=s.round,round=s.round,score=s.score,rounds=s.settings.Rounds,attempted=s.attempted,outcome=s.outcome,
    roundStart=s.roundStart,roundEnd=s.roundEnd}
   if self.handlers[s.kind] then self.handlers[s.kind].snapshot(self,s,active)
@@ -149,10 +155,10 @@ function M:snapshot(owner)
   elseif s.kind=="Mining" then active.target=s.target;active.targetUntil=s.targetUntil
   else
    active.displayUntil=s.displayUntil;active.playbackInterval=s.settings.PlaybackInterval;active.inputIndex=s.inputIndex;active.inputDeadline=s.inputDeadline
-   if g.time<s.displayUntil then active.sequence=table.clone(s.sequence) end
+   if self:clock()<s.displayUntil then active.sequence=table.clone(s.sequence) end
   end
  end
  local result=self.results[owner]
- return {active=active,cooldowns=cds,lastResult=result and table.clone(result) or nil,serverTime=g.time}
+ return {active=active,cooldowns=cds,lastResult=result and table.clone(result) or nil,serverTime=self:clock()}
 end
 return M

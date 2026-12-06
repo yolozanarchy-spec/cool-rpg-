@@ -25,14 +25,15 @@ function I.new(c)
  bind("Cancel",{Enum.KeyCode.Escape,Enum.KeyCode.ButtonB,Enum.UserInputType.MouseButton2},function(state,input)
   if input.UserInputType==Enum.UserInputType.MouseButton2 and c.camera.mode=="Character" and not c.building.mode and not c.mini.active and not c.ui.radialOpen then return Pass end
   if state==Enum.UserInputState.Begin then
-   if c.mini.active then c.mini:cancel()
+   if c.ui.choicePanel.Visible then c.ui.choicePanel.Visible=false;Gui.SelectedObject=nil
+   elseif c.mini.active then c.mini:cancel()
    elseif c.ui.radialOpen then c.ui:toggleRadial(false)
    else c.building:cancel();c.repairHold(nil,false);Gui.SelectedObject=nil end
   end
   return Sink
  end)
  bind("Place",{Enum.UserInputType.MouseButton1,Enum.KeyCode.ButtonR2},function(state,input)
-  if c.mini.active or c.ui.radialOpen then return input.UserInputType==Enum.UserInputType.MouseButton1 and Pass or Sink end
+  if c.mini.active or c.ui.radialOpen or c.ui.choicePanel.Visible then return input.UserInputType==Enum.UserInputType.MouseButton1 and Pass or Sink end
   if input.UserInputType==Enum.UserInputType.MouseButton1 and c.building:overUI() then return Pass end
   if input.KeyCode==Enum.KeyCode.ButtonR2 and Gui.SelectedObject then return Pass end
   if state==Enum.UserInputState.Begin then c.building:beginPlace() elseif state==Enum.UserInputState.End or state==Enum.UserInputState.Cancel then c.building:endPlace() end
@@ -55,6 +56,7 @@ function I.new(c)
  end)
  bind("Rally",{Enum.KeyCode.F},function(state) if state==Enum.UserInputState.Begin then c.action("rally",{}) end;return Sink end)
  bind("Confirm",{Enum.KeyCode.ButtonA,Enum.KeyCode.ButtonX,Enum.KeyCode.E,Enum.KeyCode.Space},function(state,input)
+  if c.ui.choicePanel.Visible then return Pass end
   if c.ui.radialOpen then if state==Enum.UserInputState.Begin then c.ui:radialConfirm() end;return Sink end
   if c.mini.active then if state==Enum.UserInputState.Begin then c.mini:confirm() end;return Sink end
   return Pass -- A jumps and E/X use standard ProximityPrompts in character mode.
@@ -70,6 +72,7 @@ function I.new(c)
    end;return Sink
   end
   if direction then
+   if c.ui.choicePanel.Visible then return Pass end
    if Gui.SelectedObject then return Pass end
    if state==Enum.UserInputState.Begin and direction==1 then c.action("rally",{});return Sink end
    if state==Enum.UserInputState.Begin and direction==3 and c.camera.mode=="Commander" then c.camera:zoomBy(c.camera.zoom>110 and -55 or 55);return Sink end

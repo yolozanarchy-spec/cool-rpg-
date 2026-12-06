@@ -6,7 +6,7 @@ function T:update(dt)
   local s=g:effectiveStats(t)
   if s.Regen then t.hp=math.min(s.Health,t.hp+s.Regen*dt) end
   if t.kind=="Banker" then
-   local gain=s.Income*dt;g.money+=gain;t.incomeEarned=(t.incomeEarned or 0)+gain;g.upgrade.xp(t,gain*g.config.XP.Income*(1+(s.XPGeneration or 0))*g.buffs:factor("XP",t.id),g.config)
+   local gain=s.Income*dt;t.incomeClock=(t.incomeClock or 0)+dt;if t.incomeClock>=1 then g:effect(t.x,t.z,t.x,t.z,"Income");t.incomeClock=0 end;g.money+=gain;t.incomeEarned=(t.incomeEarned or 0)+gain;g.upgrade.xp(t,gain*g.config.XP.Income*(1+(s.XPGeneration or 0))*g.buffs:factor("XP",t.id),g.config)
   elseif t.kind=="Engineer" then
    local targets={}
    for _,other in pairs(g.grid.towers) do
@@ -19,7 +19,10 @@ function T:update(dt)
     if oldBucket~=math.ceil(o.hp/math.max(1,o.stats.Health/4)) then g.grid:touch() end
     t.repairDone=(t.repairDone or 0)+amount
     g.upgrade.xp(t,amount*g.config.XP.Repair*g.buffs:factor("XP",t.id),g.config)
-    if amount>0 then g:effect(t.x,t.z,o.x,o.z,"Repair") end
+    if amount>0 then
+     g:effect(t.x,t.z,o.x,o.z,"Repair")
+     if g.milestones and g.milestones.has(t,"overclock") then g.buffs:add({id="Overclock"..o.id,source="Engineer",target=o.id,stat="AttackSpeed",magnitude=.15,duration=3}) end
+    end
    end
   elseif t.kind=="Summoner" then
    t.summonClock-=dt;if t.summonClock<=0 then g.summons:spawn(t);t.summonClock=s.SummonInterval end
@@ -34,9 +37,27 @@ function T:update(dt)
     end)
     local target=list[1]
     if target then
-     local damage=s.Damage;if (s.CritChance or 0)>g.random() then damage*=s.CritDamage end
+     local damage=s.Damage;local critical=(s.CritChance or 0)>g.random();if critical then damage*=s.CritDamage end
      g.combat.enemy(g,target,damage,t);t.cooldown=1/s.AttackSpeed
-     g:effect(t.x,t.z,target.x,target.z,t.kind)
+     g:effect(t.x,t.z,target.x,target.z,critical and "Critical" or t.kind)
+     local M=g.milestones;t.shots=(t.shots or 0)+1
+     if M and M.has(t,"volley") and t.shots%4==0 then g.combat.enemy(g,target,damage,t) end
+     if M and M.has(t,"frost") then target.slowUntil=g.time+1.5;target.slowFactor=.6 end
+     if M and M.has(t,"splash") then
+      for _,near in ipairs(g.spatial:query(target.x,target.z,8/cell)) do if near~=target then g.combat.enemy(g,near,damage*.6,t) end end
+     end
+     if M and M.has(t,"chain") then
+      local at=target;local seen={[target.id]=true}
+      for _=1,3 do
+       local nextEnemy=nil;local best=math.huge
+       for _,candidate in ipairs(g.spatial:query(at.x,at.z,12/cell)) do
+        local d=(candidate.x-at.x)^2+(candidate.z-at.z)^2
+        if not seen[candidate.id] and d<best then nextEnemy=candidate;best=d end
+       end
+       if not nextEnemy then break end
+       seen[nextEnemy.id]=true;g.combat.enemy(g,nextEnemy,damage*.4,t);g:effect(at.x,at.z,nextEnemy.x,nextEnemy.z,"Chain");at=nextEnemy
+      end
+     end
      if (s.Knockback or 0)>0 then target.slowUntil=g.time+.6;target.slowFactor=1/(1+s.Knockback*.2) end
      local cleave=s.Cleave or 0;local penetration=s.Penetration or 0
      local dx,dz=target.x-t.x,target.z-t.z;local length=math.sqrt(dx*dx+dz*dz)

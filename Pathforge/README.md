@@ -1,20 +1,20 @@
-# Pathforge — interactive defense update v3
+# Pathforge — visual and gameplay polish v4
 
-Build a maze, command five tower types, then walk the battlefield and support the defense during each wave. This continues the existing Pathforge prototype and retains its native 3D models, grid construction, enemy route decisions, 20 waves and independent tower upgrades.
+Build a maze, command five tower types, and walk the battlefield to support the defense. This update continues the existing Roblox prototype with a brighter medieval battlefield, connecting castle walls, native model improvements, milestone abilities and faster wave controls.
 
 ## Download and open
 
-**[Download the compact Roblox Studio ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/raw/refs/heads/pathforge-prototype/Pathforge/dist/Pathforge-Interactive-v3-Studio.zip)**. This ZIP downloads as a file instead of showing XML in your browser.
+**[Get the Roblox Studio ZIP on GitHub](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/dist/Pathforge-Polish-v4-Studio.zip)** → click **Download raw file** (the downward arrow) or **View raw**. The ZIP contains the game at its root; no code needs to be pasted.
 
 1. Extract the ZIP.
-2. Open **Roblox Studio → File → Open from File** and select **Pathforge-Interactive-v3.rbxlx**.
+2. Open **Roblox Studio → File → Open from File** and select **Pathforge-Polish-v4.rbxlx**.
 3. The place opens with the existing model gallery. Press **Play (F5)**, not Run, to start the playable game and character.
 4. Start with $2,000, 100 core health and a configurable allowance of 25 free wall segments. No wave starts automatically. The initial entry/core/boundary layout is valid.
-5. Walk with standard Roblox controls, or switch to commander mode to plan the maze. Place towers, then use **Start Wave**. During combat, manually repair nearby towers, use Rally or visit the three stations in the utility area.
+5. Walk with standard Roblox controls or switch to commander mode to plan. Place towers, then use **Start Wave**. The toolbar above the hotbar has **Auto**, **Speed 1×–5×**, **Art Low/Medium/High**, and **Sound**. Select a leveled tower to choose milestone abilities. Construction also works during combat.
 
-The [complete source ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/raw/refs/heads/pathforge-prototype/Pathforge/Pathforge-prototype.zip) includes Luau source, Rojo configuration, tests, builders and documentation. Full-project users open `dist/Pathforge-Interactive-v3.rbxlx`. Version-2 place files remain in `dist/` for reference. An exact pre-update backup was preserved as `Pathforge-before-interactive-v3.zip` in the task's shared downloads.
+The [complete source ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/Pathforge-prototype.zip) includes Luau source, Rojo configuration, tests, builders and documentation. Full-project users open `dist/Pathforge-Polish-v4.rbxlx`. Older v2/v3 place files remain in `dist/` for reference. An exact pre-update backup was preserved as `Pathforge-before-polish-v4.zip` in the task's shared downloads.
 
-**Verification boundary:** executable source/geometry tests and build checks run on Linux. Roblox Studio, live character movement, camera collision, real gamepad input, UI viewport tests and live replication are unavailable here and remain **unrun**. See [testing evidence and Studio checklist](docs/TESTING.md) and `docs/validation.txt`; code compilation is not a Studio playtest.
+**Verification boundary:** 38 actual Luau sources compile, 44 named behavior tests pass, and catalogue/place/package checks run on Linux. Roblox Studio, live character movement, camera collision, real gamepad input, UI viewport tests, procedural animations, sound and live replication are unavailable here and remain **unrun**. See [testing evidence and Studio checklist](docs/TESTING.md) and `docs/validation.txt`; code compilation is not a Studio playtest.
 
 ## PC and controller controls
 
@@ -45,17 +45,33 @@ Menus use selectable buttons and Roblox GUI focus for controller navigation. The
 
 Character mode uses the normal Roblox camera and movement. Nearby cursor/reticle placement is distance-limited. Commander mode preserves the avatar's location and the strategy view, disables avatar movement, and permits long-distance planning over the same validated grid. Neither mode changes match progression.
 
-## Changes in this update
+## Visual changes
 
-- A standard playable character, sprinting, safe spawn/respawn handling, collision groups and a second interchangeable camera mode.
-- Context-aware keyboard/gamepad actions, a radial build selector, a normal hotbar and selectable menus.
-- Compact money/core/wave/remaining HUD; tower inspection only when selected; collapsible preparation and debug information; simple minimap and temporary-effect/cooldown information.
-- Nearby structure/station prompts, continuous paid manual repair and Rally: 20% attack speed for 8 seconds in a 20-stud radius, with a 45-second cooldown at the starting settings.
-- A reusable 25-wall allowance: removed free walls restore allowance and never yield gold. Additional segments cost the normal price. The maximum wall count and unsealed-route rule remain.
-- Preparation-only tower relocation that preserves identity, progression, upgrades and current health rather than selling/rebuying the tower.
-- Three server-session mini-games, with scoring, timings, range checks, cancellation, reward limits and match-owned cooldowns. Waves continue during activities.
-- A reusable temporary-effect service, capped source replacement, expiration and core shields. End/restart cleanup is part of the match lifecycle.
-- Additional tower feedback and health/progression information while preserving the existing five tower roles and per-instance stat upgrade system.
+- Bright meadow variation, rocky/tree borders, fortified boundary, glowing entrance, core shrine, utility village and moving route markers. Decoration stays separate from navigation. The full grid appears only while constructing or relocating.
+- Improved silhouettes for all five towers, three actual village buildings and lightweight cosmetic movement, attack, crystal, gear and repair-arm animation. The native catalogue contains **17 reusable templates / 384 visible parts**, before repeated instances and procedural scenery/walls/evolution.
+- Automatically connecting castle wall ends, straights, corners, T-junctions, intersections and mounted platforms. Footprints, immunity and routing rules remain simulation data.
+- Brawler model evolution at levels **5 / 10 / 15 / 20**, plus armor/damage investment details. Other towers retain their base silhouettes for now.
+- Gold/navy fantasy HUD, native 3D tower portraits, radial selector, pooled minimap, wave preview, selectable ability cards, contextual controls and match-result screens. Debug information is hidden by default.
+- Bounded attack, critical, death, heal, repair, income, level-up and wave-clear feedback, with optional built-in audio and adjustable quality. Effects never apply authoritative damage or rewards.
+- Existing character/commander modes, sprint, 25 reusable free walls, relocation, paid manual repair, Rally and three validated mini-games remain.
+
+[Before/after model and battlefield renders](previews/README.md) use actual source geometry with Blender presentation lighting. **They are not Roblox Studio screenshots.**
+
+## Milestone tower upgrades
+
+At levels **10, 20, 30…**, each tower receives up to **three random compatible choices from a catalogue of 24 abilities**. Choose one from its inspection panel. The interval is configurable: the uploaded brief suggested five levels; this version follows your additional suggestion of ten. Brawler's visual evolution still happens every five levels.
+
+Examples include Sniper chain lightning, **+0.1 damage per credited kill**, doubled upgraded range, splash, slow, an extra strike, lifesteal, anti-Tank damage, Banker interest, stronger/more sentinels and Engineer overclocking. Abilities are role-specific: a Banker receives economy/support choices rather than shooting abilities.
+
+The server selects and validates offers, keeps them fixed until chosen, excludes owned abilities and queues choices if several milestones are crossed. Raw stat points stay independent. Kill growth belongs to that tower for this match, survives relocation and resets with the match. Mounted range remains exactly half upgraded ground range. Summons retain the configured hard cap of 12 per tower.
+
+## Building and wave controls
+
+Place towers/walls and spend upgrades during combat. The server rejects construction overlapping living enemies, walls across an enemy's current next waypoint, or walls disconnecting any active enemy or the spawn from the core. Rejection spends no money/free-wall allowance. Selling and relocation remain preparation actions.
+
+**Auto-start is off by default.** The first wave always starts manually. When enabled, later waves begin after a 10-second real-time preparation countdown. Turning it off cancels the countdown; victory/defeat stops it and restarting resets it.
+
+**Speed cycles through 1×, 2×, 3×, 4× and 5×.** Combat speed scales enemy movement, spawning, attacks, summons, income, repair rates and temporary combat-effect clocks together using fixed simulation substeps. Avatar movement, station mini-game timing/cooldowns, repair-input renewal and auto-start countdown stay in real time. Preparation runs at normal speed. Speed is defender-controlled and resets to 1× on restart.
 
 ## Defender stations
 
@@ -67,7 +83,7 @@ Stations sit in a utility area beside the main grid; they are not permanent path
 | Mining | Activate the highlighted node before it expires; wrong/late inputs lose score | Up to $100; 60-second station cooldown |
 | Core Charging | Watch and repeat increasingly long node sequences | Up to 15 temporary core shield HP, expiring after 30 seconds; 90-second station cooldown |
 
-The server creates the session, validates each input and decides the reward. A score, timestamp or completion assertion supplied by a client is not authoritative. Only one station activity may be active at once. Leaving range, cancellation or combat ending can terminate a session without a reward. Cooldowns are match data and do not reset by changing cameras or respawning. Preparation practice can be enabled by a developer setting and pays nothing.
+The server creates the session, validates each input and decides the reward. A score, timestamp or completion assertion supplied by a client is not authoritative. Only one station activity may be active at once. A normal wave clear now settles only already validated partial progress, helping short waves at high speed. Leaving range, cancellation, timeout and defeat still grant nothing. Station timing and cooldowns use real seconds; temporary combat rewards use game seconds. Cooldowns are match data and do not reset by changing cameras or respawning. Preparation practice can be enabled by a developer setting and pays nothing.
 
 ## Preserved strategy mechanics
 
@@ -80,9 +96,9 @@ Navigation compares a peaceful route with a shortest physical corridor through v
 - **Studio integration remains unrun.** Test the complete checklist before publishing or describing the game as production-ready. Controller menu focus, camera/default-control conflicts, avatar networking and physical prompt behavior need actual engine testing.
 - One active defender per server with spectators. Co-op, attacker mini-games/energy/siege, ranked play and persistence are not implemented. The mini-game session service is intended for reuse by future roles, not a completed attacker mode.
 - Temporary effects and mini-game timing are server validated, but this does not make a local reflex/memory activity impossible to automate. No arbitrary client score or reward amount is trusted.
-- Friendly sentinels do not block routes and still use simplified steering. The Knockback stat applies stagger/slow rather than physical displacement; milestone counters exist but milestone abilities remain future work.
-- Native models are static part rigs with simple cosmetic feedback, not fully skeletal animated characters. More parts increase real rendering/replication cost. Synthetic CLI timings exclude those costs.
-- A station session is canceled without reward when its wave ends. Short early waves may finish before an activity can be completed; activity/wave pacing needs playtesting.
+- Friendly sentinels do not block routes and still use simplified steering. The Knockback stat applies stagger/slow rather than physical displacement; milestone abilities use the current 24-entry server catalogue.
+- Native models are anchored part rigs with procedural cosmetic posing, not skeletal animation. Only Brawler has level-based model evolution. Audio currently uses one built-in cue with variations. More parts increase real rendering/replication cost; CLI timings exclude those costs.
+- Station pacing, latency tolerance, complete campaign balance, mobile/touch accessibility and actual low-end performance still need playtesting. Synthetic benchmarks compare 1×/5× over the same 20 game seconds; they do not establish live 5× FPS.
 - Balance, complete campaign play, real-device accessibility and all target viewport sizes are unverified. No persistent base/account progression is included.
 
 ## Development and handoff
@@ -95,4 +111,6 @@ python3 tools/verify.py --luau-bin /path/to/official/luau/tools
 python3 tools/package.py --output-dir /your/download/folder
 ```
 
-The verifier compiles the actual sources, runs original and interactive suites plus geometry checks, measures a synthetic workload and rebuilds/reads the place. It cannot replace Roblox Studio integration checks. See [configuration](docs/CONFIGURATION.md), [testing](docs/TESTING.md), and [developer handoff](docs/HANDOFF.md) before extending the project.
+The verifier compiles actual sources, runs original/interactive/mini-game/polish suites and geometry checks, compares synthetic 1×/5× workloads, and rebuilds/reads the place. It cannot replace Roblox Studio integration checks. See [configuration](docs/CONFIGURATION.md), [testing](docs/TESTING.md), and [developer handoff](docs/HANDOFF.md) before extending the project.
+
+The old `handoff/Pathforge-AI-Handoff.zip` is an archived **v3** snapshot. Use this README and `docs/HANDOFF.md` for v4.

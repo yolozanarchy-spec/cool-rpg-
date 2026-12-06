@@ -2,9 +2,16 @@ local B={}
 function B.new(game) return setmetatable({g=game},{__index=B}) end
 function B:place(owner,kind,x,z,rotation)
  local g=self.g;local grid=g.grid
- if g.phase~="Preparation" then return false,"Build between waves" end
+ if not g:canBuild() then return false,"Building is unavailable" end
  if not grid:available(x,z) or grid:isMarker(x,z) then return false,"Invalid building cell" end
  local k=grid:key(x,z);local wall=grid.walls[k]
+ local starts={}
+ if g.phase=="Combat" then for _,e in pairs(g.enemies.units) do if e.hp>0 then
+  local ex,ez=math.floor(e.x+.5),math.floor(e.z+.5);local current=grid:key(ex,ez)
+  if math.abs(e.x-x)<.75 and math.abs(e.z-z)<.75 then return false,"An enemy occupies this cell" end
+  if kind=="Wall" and e.path and e.path[e.index]==k then return false,"An enemy is entering this cell" end
+  table.insert(starts,current)
+ end end end
  if kind=="Wall" then
   if wall or grid.towers[k] then return false,"Cell occupied" end
   if g.wallCount>=g.config.MaxWalls then return false,"Wall limit reached" end
@@ -12,7 +19,7 @@ function B:place(owner,kind,x,z,rotation)
   if not free and g.money<g.config.WallCost then return false,"Not enough money" end
   local w={id=g:nextID(),owner=owner,x=x,z=z,hp=g.config.WallHealth,maxHP=g.config.WallHealth,rotation=rotation or 0,free=free}
   grid.walls[k]=w
-  if not grid:reachable() then grid.walls[k]=nil;return false,"Keep an open route to the core" end
+  if not grid:reachable(starts) then grid.walls[k]=nil;return false,"Keep the entry and every active enemy connected to the core" end
   if free then g.freeWallsRemaining-=1 else g.money-=g.config.WallCost end;g.wallCount+=1;grid:touch();return true
  end
  local def=g.towerDefs[kind];if not def then return false,"Unknown tower" end
