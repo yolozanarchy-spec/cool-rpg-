@@ -132,7 +132,10 @@ RunService.Heartbeat:Connect(function(dt)
    if sessions:inMatch(player.UserId) then
     local g=sessions.active.game;local pos=position(player,g);g:setPlayerPosition(player.UserId,pos)
     if h then h.WalkSpeed=(b.sprint and 24 or 16)*g:movementMultiplier(player.UserId) end
-    if root and root.Position.Y< -25 and world then placeCharacter(player,world:safeCFrame()) end
+    if root and world then
+     local gx,gz=math.floor(root.Position.X/g.config.CellSize+(g.grid.n+1)/2+.5),math.floor(root.Position.Z/g.config.CellSize+(g.grid.n+1)/2+.5)
+     if root.Position.Y< -25 or (root.Position.Y< 0 and g.grid.terrain[g.grid:key(gx,gz)]=="Water") then placeCharacter(player,world:safeCFrame()) end
+    end
    else
     if h then h.WalkSpeed=b.sprint and 24 or 16 end
     if root then

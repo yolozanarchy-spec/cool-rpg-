@@ -95,7 +95,7 @@ Feedback.OnClientEvent:Connect(function(ok,message)
 end)
 Effects.OnClientEvent:Connect(function(effects) if c.matchRole~="Lobby" then c.visual:effects(effects);c.art:effects(effects) end end)
 RunService.RenderStepped:Connect(function(dt)
- local delta=math.min(dt,.1);c.input:update(delta);c.camera:update(delta);c.building:update(delta);c.visual:update(delta);c.art:update(delta,c.matchRole=="Defender" and c.building.mode~=nil);c.mini:update(delta);c.lobby:update();c.prompts:update()
+ local delta=math.min(dt,.1);c.input:update(delta);c.camera:update(delta);c.building:update(delta);c.visual:update(delta);c.art:update(delta,c.matchRole=="Defender" and (c.state and c.state.buildMode==true));c.mini:update(delta);c.lobby:update();c.prompts:update()
  if c.repairing then
   c.repairClock+=dt
   if c.ui.radialOpen or c.mini.active then c.repairHold(nil,false)

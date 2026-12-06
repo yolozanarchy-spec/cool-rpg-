@@ -1,17 +1,51 @@
-# Pathforge — hub and interface rework v8
+# Pathforge — Build Mode, terrain and expanding portals v9
 
-Build a maze, collect distinct tower units, choose mutations and defend your core. This update separates the lobby into a Battle Portal, Loadout Hall, Mutation Shrine and Recruitment Workshop. The interface uses flat colors, a scrolling inventory, a separate equip popup and a portrait/mutation hotbar. Brawler, Sniper, Engineer and Pyromancer are now character models. The King still deploys an army from your Core. Continuous waves, overlapping Auto Skip, the plaza hub, red/blue siege duel, six slots and eight chosen mutations remain.
+Build a maze, collect distinct tower units, choose mutations and defend your core. This update adds explicit Build Mode, gates/spikes/teleporters/roads, additional enemy portals every five or ten waves, seeded light terrain and a portrait-card hotbar inspired by the supplied reference. The plaza, independent owned units/mutations, King army, continuous waves and Auto Skip remain.
 
-**[Get the Roblox Studio ZIP on GitHub](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/dist/Pathforge-Hub-v8-Studio.zip)** → click **Download raw file ↓** or **View raw**.
+**[Get the Roblox Studio ZIP on GitHub](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/dist/Pathforge-Terrain-v9-Studio.zip)** → click **Download raw file ↓** or **View raw**.
 
 1. Extract the ZIP.
-2. In **Roblox Studio → File → Open from File**, open **Pathforge-Hub-v8.rbxlx**.
+2. In **Roblox Studio → File → Open from File**, open **Pathforge-Terrain-v9.rbxlx**.
 3. Inspect the native model gallery, then press **Play (F5)** to enter the plaza.
-4. Use E / gamepad X near a signed station, or step onto a battle pad. No XML or code needs to be pasted.
+4. Step on green for Solo. Press **B / Build Mode**, place units/supplies, then **Start Run**. Use Q / LB for the build radial; slot 7 opens supplies. No XML or code needs to be pasted.
 
 [Complete source ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/Pathforge-prototype.zip) · [Models/lobby reference renders](previews/README.md) · [Developer handoff](docs/HANDOFF.md)
 
-**Verification:** 56 actual Luau sources compile and 104 named behavior tests pass, including a King-only defense simulation. A separate test executes the actual menu constructors against GUI doubles and checks 420 live button labels in an expanded fixture, separate menus, scroll/filter logic, bounded portraits, equip confirmation, prompts, entry previews and callbacks; its negative control reproduces the original missing-label defect. Catalogue, XML and ZIP checks validate the delivered source/geometry. **Roblox Studio is unavailable here:** real platform interaction, UI/gamepad focus, multiplayer transport and DataStore integration remain unrun. Reference images are labeled Blender renders, not gameplay screenshots. See [testing](docs/TESTING.md) and [executed results](docs/validation.txt).
+**Verification:** 60 actual Luau sources compile and 129 named behavior tests pass, including a King-only defense simulation. A separate test executes the actual menu constructors against GUI doubles and checks 426 live button labels in an expanded fixture, separate menus, scroll/filter logic, bounded portraits, equip confirmation, prompts, entry previews and callbacks; its negative control reproduces the original missing-label defect. Catalogue, XML and ZIP checks validate the delivered source/geometry. **Roblox Studio is unavailable here:** real platform interaction, UI/gamepad focus, multiplayer transport and DataStore integration remain unrun. Reference images are labeled Blender renders, not gameplay screenshots. See [testing](docs/TESTING.md) and [executed results](docs/validation.txt).
+
+## Build Mode and supplies
+
+Matches begin in **Combat Mode** for movement and inspection. Press **B** or the **Build Mode** button before placing towers or supplies. **Q / LB** enters Build Mode and opens the radial; 1–6 selects units, and **7 / the Supplies radial option** opens building supplies. Exit Build Mode to clear the placement tool. The server validates this mode independently of the UI. Building during waves remains available and never pauses combat.
+
+| Supply | Match-gold cost | Behavior / limit |
+|---|---:|---|
+| Wall | 25; first 25 reusable walls free | Blocks both armies; supports a protected half-range tower. 80 walls/gates combined. |
+| Allied Gate | 60 | Royal troops pass; enemies route around. No tower mounting. Maximum 12 gates. |
+| Spikes | 80 | Walkable trap: 10 damage per enemy every 0.8 game seconds, with normal once-only kill rewards. Maximum 12. |
+| Teleporter | 120 per endpoint | Place two to link automatically. Royal troops use the pair as a route shortcut with a 3-game-second cooldown. Maximum eight endpoints. |
+| Road | 15 | Walkable tile: Royal troops move 30% faster on it. Maximum 30. |
+
+Structures cannot overlap terrain, portal/Core sites, another supply or active units. Walls/gates must preserve routes for current enemies, all future portals and allied troops. Teleporters are optional shortcuts; baseline connectivity is still required. Clicking a supply opens its description and removal control; removal requires Build Mode and refunds 70% of paid cost. Wall/tower selling and tower relocation retain their initial-setup restriction and also require Build Mode.
+
+## Expanding enemy portals
+
+Solo adds a random additional interior portal **after every five waves**: warning begins as waves 6, 11 and 16 launch. Before wave one, **Plan → Portal Every 5/10 Waves** selects the cadence. Each new portal has a visible **12-real-second warning**, including at 5× speed. Existing portals stay active, with a maximum of four extra portals.
+
+Potential sites are reserved and validated during map creation, marked with small dormant sockets and shown in Plan. Players cannot build over them or seal their routes. Activated portals share the existing enemy budget in rotation; they do not duplicate the wave. Enemy wave IDs, actual-clear rewards, Auto Skip and final-straggler victory checks remain intact. King troops respond to nearby enemies or the nearest active portal. Siege retains its normal single-entry energy-send rules and does not expand portals.
+
+## Light random terrain
+
+Each lobby-launched match receives a server seed and one layout family:
+
+- **Trees:** three or four small tree/rock groups.
+- **Ruins:** three or four small ruin/rock groups.
+- **River:** one river with two bridge crossings, without additional obstacle groups.
+
+The logical grid is generated before the arena opens. Crystal/portal clearings are protected; obstacle attempts are bounded; every reserved entry must reach the Core. A failed layout falls back to a safe field. Terrain blocks troop routes and construction, while bridge cells stay walkable. Characters that fall into the river return to a valid spot near the Core. Physical river/bridge/avatar behavior still needs live Studio acceptance testing.
+
+## Portrait-card hotbar
+
+The six loadout slots now use larger model cards with hotkeys, role tags, mutation badges/labels, prices and a clear selected state. Match gold sits above the cards. The top HUD has a Core health bar, wave/enemy readout, timer and Start/Send Wave controls. A **Best** level label reflects the highest placed tower for that owned ID during the current match; it grants no levels to newly placed towers and is not permanent progression. Supplies occupy a separate Build Mode tray. No power rarity tiers were introduced from the reference image.
 
 ## The lobby hub
 
@@ -137,7 +171,7 @@ All ten playable towers have original native part models, portraits, authoritati
 
 ## Plain UI and specialist models
 
-The menus use solid charcoal/gray surfaces, white text, a blue selected state and small native text badges. No gradients, ornate frames or image-pack dependencies are used. The combat hotbar shows each tower's actual model portrait, name, short mutation label/badge, placement price and selected state.
+The menus use solid charcoal/gray surfaces, white text, a blue selected state and small native text badges. No gradients, ornate frames or image-pack dependencies are used. The combat hotbar uses the v9 portrait-card layout described above.
 
 Click a tower or tap E / X to open its **right-side inspection panel** for level, mutation, HP, XP, upgrades, repair, sell and relocation. Its close control clears inspection. Sell/relocation retain their initial-setup restrictions. Proximity prompts use a small custom screen-edge hint, not Roblox's default black world popup; prompts are disabled during placement or other modals.
 
@@ -149,7 +183,7 @@ Click a tower or tap E / X to open its **right-side inspection panel** for level
 
 A match starts in preparation with one entry chosen from **four valid candidates**. The HUD identifies the current entry; Plan/minimap show the candidate pool and route. Before wave one, choose a candidate, roll another from the pool or manually select an allowed marked edge entry. Occupied, blocked, disconnected and too-close candidates are excluded.
 
-The entry locks when combat begins and never moves between normal or overlapping waves. Boundary/Core edits recompute valid choices. This adds initial variety while letting players plan their maze; it does not add surprise enemy entrances during combat.
+The original entry locks when combat begins. Boundary/Core edits recompute valid initial choices; the separate expanding-portal system adds warned interior attack directions during solo combat.
 
 ## Preserved defense mechanics and controls
 
@@ -163,8 +197,8 @@ Towers offer up to three compatible choices from 24 milestone abilities at level
 | Camera / commander orbit | Mouse / Z,C | Right stick |
 | Switch camera inside a match | Tab | Y |
 | Sprint | Shift | Hold left-stick press |
-| Build menu | Q | LB |
-| Select six loadout cards / wall | **1–6 / 7** | Radial menu |
+| Toggle Build Mode / build menu | B / Q | LB enters Build Mode and opens radial |
+| Select six loadout cards / wall | **1–6 / 7 supplies** | Radial menu |
 | Place / select | Left click | RT / reticle |
 | Rotate / cancel | R / Escape or right click | RB / B |
 | Nearby station interaction | E | X |
@@ -186,7 +220,7 @@ Cloud saving uses a server-owned DataStore with renewable session leases, 45-sec
 
 ## Development and backups
 
-An exact v7 backup was preserved as `/workspace/shared/Pathforge-before-hub-v8.zip`. Existing v2–v7 places and the archived v3 AI handoff remain available; `Pathforge.rbxlx` follows the current v8 build. The source ZIP includes current scripts, tests, builders, 25 native model templates (579 parts), renders and handoff documentation.
+An exact v8 backup was preserved as `/workspace/shared/Pathforge-before-terrain-v9.zip`. Existing v2–v8 places and the archived v3 AI handoff remain available; `Pathforge.rbxlx` follows the current v9 build. The source ZIP includes current scripts, tests, builders, 25 native model templates (579 parts), renders and handoff documentation. Procedural supplies and terrain add runtime geometry beyond the 25 reusable templates.
 
 ```sh
 python3 -m pip install -r tools/requirements.txt

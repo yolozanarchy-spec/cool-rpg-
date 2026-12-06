@@ -21,7 +21,7 @@ def literal(text):
 sources = {name: (ROOT / 'src/StarterPlayer/StarterPlayerScripts' / (name + '.lua')).read_text()
            for name in ('UIStyle', 'LobbyController', 'UIController', 'MiniGameController', 'PromptController')}
 data = {name: (ROOT / 'src/ReplicatedStorage/Shared' / (name + '.lua')).read_text()
-        for name in ('CollectionDefinitions', 'MutationDefinitions', 'TowerDefinitions', 'MilestoneDefinitions', 'Config', 'RoyalUnitDefinitions', 'TowerGuide', 'InventoryQuery')}
+        for name in ('CollectionDefinitions', 'MutationDefinitions', 'TowerDefinitions', 'MilestoneDefinitions', 'Config', 'RoyalUnitDefinitions', 'TowerGuide', 'InventoryQuery', 'BuildingDefinitions')}
 
 harness = r'''
 local all={};local Methods={};local Object={}
@@ -134,10 +134,15 @@ prompts.PromptShown:Fire(prompt,enum.ProximityPromptInputType.Keyboard);promptUI
 c.building.mode='Slot1';promptUI:update();assert(not promptUI.frame.Visible and not prompts.Enabled)
 c.building.mode=nil;promptUI:update();assert(prompts.Enabled)
 local cards={};for i=1,6 do local kind=profile.units[i].kind;cards[i]={id='u'..i,kind=kind,mutation=i==1 and 'Giant' or '',cost=c.defs[kind].Cost,stats=c.defs[kind]} end
-local state={phase='Preparation',money=2000,health=100,baseHealth=100,wave=0,waveCount=20,remaining=0,towers={},walls={},time=0,player={},freeWallsRemaining=25,loadout=cards,canSendNext=true,autoSkip=false,activeWaves={},completedWaves=0,
+local state={buildMode=false,portalSites={},supplies={},terrain={},portalInterval=5,phase='Preparation',money=2000,health=100,baseHealth=100,wave=0,waveCount=20,remaining=0,towers={},walls={},time=0,player={},freeWallsRemaining=25,loadout=cards,canSendNext=true,autoSkip=false,activeWaves={},completedWaves=0,
  entryChoices={{x=1,z=10},{x=1,z=30},{x=40,z=10},{x=40,z=30}},upcoming={},spawn={x=1,z=20},goal={x=35,z=20},boundary='North',enemyMarkers={},message='',enemyCount=0,summonCount=0,navRebuilds=0,navMS=0,tickMS=0,routeMode='Combat',peaceTime=0,combatTime=0,kills=0,leaks=0,decisions={}}
 c.ui:update(state,nil)
 assert(c.ui.start.Text=='START RUN' and c.ui.start.Active)
+assert(c.ui.bottom.Name=='UnitCards' and #c.ui.purchase.Slot1:GetChildren()>0 and not c.ui.purchase.Wall)
+assert(not c.ui.supplyTray.Visible and c.ui.currency.Text=='$2000')
+c.ui.buildButton.Activated:Fire();assert(actions[#actions].kind=='buildMode' and actions[#actions].payload.active==true)
+state.buildMode=true;c.ui:update(state,nil);assert(c.ui.supplyTray.Visible and c.ui.supplyButtons.Gate and c.ui.supplyButtons.Teleporter)
+c.ui.portalIntervalButton.Activated:Fire();assert(actions[#actions].kind=='portalInterval' and actions[#actions].payload.value==10)
 assert(c.ui.purchase.Slot1.Text:find('Giant',1,true) and c.ui.hotbarBadges[1].Text=='HP')
 c.ui.entryButtons[2].Activated:Fire();assert(actions[#actions].kind=='entryChoice' and actions[#actions].payload.z==30)
 c.ui.randomEntry.Activated:Fire();assert(actions[#actions].payload.random==true)
@@ -159,7 +164,7 @@ local buttons=0
 for _,object in ipairs(all) do if object.ClassName=='TextButton' and not object.destroyed then
  buttons+=1;assert(object.Text~='Button','Default Button label survived menu construction')
 end end
-print('PASS: actual lobby/collection/combat/mini-game constructors and menu states; '..buttons..' live button labels; separate hub menus, scroll/filter/portrait limits, equip confirmation, mutation/crate actions, hotbar badges, custom prompts, side inspection and entry previews')
+print('PASS: actual lobby/collection/combat/mini-game constructors and menu states; '..buttons..' live button labels; hub flows, portrait cards/currency, explicit Build Mode, five supplies, portal interval, mutation actions and custom prompts')
 print('Boundary: GUI test doubles validate properties/actions, not Roblox rendering, layout, controller focus or engine transport.')
 '''
 

@@ -6,6 +6,8 @@ function B.new(context)
  return setmetatable({c=context,mode=nil,rotation=0,drag=false,sent={},timer=0},B)
 end
 function B:setMode(mode)
+ if mode and (not self.c.state or not self.c.state.buildMode) then self.c.ui:notify("Enter Build Mode with B or the Build Mode button first.",false);return end
+ if mode=="Supplies" then self.c.ui.supplyOpen=true;if self.c.camera.gamepad then game:GetService("GuiService").SelectedObject=self.c.ui.supplyButtons.Wall end;return end
  self.mode=mode;self.relocating=nil;self.sent={};self.lastDrag=nil;self.previewKey=nil
  self.c.ui:setMode(mode,self.rotation);if mode then self.c.select(nil) end
 end
@@ -28,6 +30,7 @@ function B:validate(x,z)
  local c=self.c
  if c.matchRole~="Defender" then return false,"Only blue defenders build" end
  if not c.state then return false,"Waiting for server" end
+ if not c.state.buildMode then return false,"Enter Build Mode first" end
  local kind,card=self:card();if not kind then return false,"This loadout slot is empty" end
  local defs=table.clone(c.defs);if card then defs[kind]=card.stats end
  if self.relocating then
@@ -77,6 +80,7 @@ function B:beginPlace() self.drag=true;self.sent={};self.lastDrag=nil;self:click
 function B:endPlace() self.drag=false end
 function B:update(dt)
  local c=self.c;self.timer+=dt
+ if c.state and not c.state.buildMode and self.mode then self:cancel() end
  if c.matchRole~="Defender" or (c.lobby and c.lobby:isModal()) then c.visual:placement(nil);return end
  if self.pendingRelocation and c.state then
   for _,t in ipairs(c.state.towers) do if t.id==self.pendingRelocation.id and t.x==self.pendingRelocation.x and t.z==self.pendingRelocation.z then
@@ -90,7 +94,7 @@ function B:update(dt)
    local key=x..":"..z..":"..self.mode..":"..tostring(c.revision)..":"..c.camera.mode
    if key~=self.previewKey or c.camera.mode=="Character" then self.previewKey=key;self.previewOK,self.previewReason=self:validate(x,z) end
    local mounted=false;if c.state then for _,w in ipairs(c.state.walls) do if w.x==x and w.z==z then mounted=true;break end end end
-   local kind,card=self:card();local stats=self.relocating and self.relocating.stats or (card and card.stats or c.defs[kind])
+   local kind,card=self:card();local supplies=require(game:GetService("ReplicatedStorage").Shared.BuildingDefinitions);local stats=self.relocating and self.relocating.stats or (card and card.stats or c.defs[kind] or supplies.Types[kind])
    local radius=kind~="King" and stats and (stats.Range or 0) or 0;if mounted then radius*=.5 end
    c.visual:placement(x,z,self.previewOK,self.rotation,mounted,radius)
    local cost=self.relocating and "MOVE · FREE" or (self.mode=="Wall" and ((c.state and c.state.freeWallsRemaining or 0)>0 and "FREE WALL" or "$"..c.config.WallCost) or (stats and "$"..stats.Cost or "LAYOUT"))

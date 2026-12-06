@@ -1,5 +1,5 @@
 -- Pure simulation observation for the new capped army. Excludes Roblox rendering/network/UI.
-local Game=require('../src/ServerScriptService/Services/GameService')
+local Game=require('./GameFixture')
 local function scenario(count,speed)
  math.randomseed(7240+count);local g=Game.new(7);g.money=100000
  for i=1,6 do

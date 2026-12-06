@@ -12,9 +12,11 @@ end
 function Game:nextID() self.serial+=1;return self.serial end
 function Game:effect(x,z,tx,tz,kind) if #self.effects<100 then table.insert(self.effects,{x=x,z=z,tx=tx,tz=tz,kind=kind}) end end
 function Game:reset()
- self.entryPreviewVersion=nil;self.entryPreviewChoices=nil
+ self.entryPreviewVersion=nil;self.entryPreviewChoices=nil;self.terrainCells=nil
  self.grid=Grid.new(self.config)
  if self.config.EntryChoice then self.grid.spawn=table.clone(self.config.EntryChoice) end
+ if self.config.GenerateTerrain then service("TerrainService").generate(self.grid,self.config.MapSeed or math.random(1,2147483646),self.config.TerrainLayout) end
+ self.buildModes={[self.ownerID]=false};self.portals=service("PortalService").new(self)
  self.nav=Nav.new(self.grid,self.config)
  self.money=self.config.StartMoney;self.health=self.config.BaseHealth;self.phase="Preparation";self.wave=0;self.locked=false
  self.freeWallsRemaining=self.config.FreeWalls;self.positions={};self.cameraModes={[self.ownerID]="Commander"};self.sprinting={};self.repairHolds={};self.rallyReadyAt=0
@@ -26,7 +28,7 @@ function Game:reset()
  self.spatial=service("SpatialService").new();self.building=service("BuildingService").new(self)
  self.enemies=service("EnemyService").new(self);self.summons=service("SummonService").new(self)
  self.towers=service("TowerService").new(self);self.waveService=service("WaveService").new(self)
- self.statuses=service("StatusService").new(self)
+ self.statuses=service("StatusService").new(self);self.supplies=service("SupplyService").new(self)
 end
 function Game:setPlayerPosition(owner,position)
  if type(position)=="table" and type(position.x)=="number" and type(position.z)=="number" and position.x==position.x and position.z==position.z and math.abs(position.x)<1000 and math.abs(position.z)<1000 then self.positions[owner]={x=position.x,z=position.z} else self.positions[owner]=nil end
@@ -86,10 +88,12 @@ function Game:updateRepairs(dt)
  end
 end
 function Game:clearMatchEffects()
+ self.buildModes[self.ownerID]=false
  self.buffs:clear();self.repairHolds={};self.minigames:cancel(self.ownerID)
 end
 function Game:layout(action,p)
  local grid=self.grid
+ if not self.buildModes[self.ownerID] then return false,"Enter Build Mode first" end
  if self.locked or self.phase~="Preparation" then return false,"Layout locked after wave one starts" end
  if action=="entryChoice" then
   local choices=shared("EntryPool").candidates(grid,self.config.MinSeparation)
@@ -107,10 +111,11 @@ function Game:layout(action,p)
  else
   if not grid:available(p.x,p.z) then return false,"Invalid marker cell" end
   local k=grid:key(p.x,p.z)
-  if grid.walls[k] or grid.towers[k] then return false,"Marker overlaps a structure" end
+  if grid.walls[k] or grid.towers[k] or grid.supplies[k] then return false,"Marker overlaps a structure" end
   if action=="spawn" and not grid:entry(p.x,p.z) then return false,"Choose a marked entry along an open edge" end
   local other=if action=="spawn" then grid.goal else grid.spawn
   if math.abs(other.x-p.x)+math.abs(other.z-p.z)<self.config.MinSeparation then return false,"Spawn and core must be farther apart" end
+  if action=="goal" then for _,site in ipairs(grid.portalSites) do if math.abs(site.x-p.x)+math.abs(site.z-p.z)<self.config.MinSeparation then return false,"Keep the Core away from future portal sites" end end end
   local old=grid[action];grid[action]={x=p.x,z=p.z}
   if not grid:reachable() then grid[action]=old;return false,"No permanent route remains" end
  end
@@ -123,7 +128,13 @@ function Game:action(owner,action,p)
  if type(action)~="string" or type(p)~="table" then return false,"Invalid request" end
  if action=="restart" then if self.phase~="Victory" and self.phase~="Defeat" then return false,"Finish the match before restarting" end;self:reset();return true end
  if self.phase=="Victory" or self.phase=="Defeat" then return false,"Restart to build again" end
- if action=="speed" then
+ if action=="buildMode" then
+  if type(p.active)~="boolean" then return false,"Invalid Build Mode setting" end
+  self.buildModes[owner]=p.active;return true,p.active and "Build Mode enabled" or "Combat Mode enabled"
+ elseif action=="portalInterval" then
+  if self.locked or not table.find({5,10},p.value) then return false,"Choose five or ten waves before starting" end
+  self.portals.interval=p.value;self.portals.nextThreshold=p.value;return true
+ elseif action=="speed" then
   if self.siege then return false,"Siege speed is fixed at 1x for both sides" end
   if type(p.value)~="number" or p.value~=p.value or p.value%1~=0 or p.value<1 or p.value>self.config.MaxSpeed then return false,"Choose speed 1 to 5" end
   self.speed=p.value;return true,"Simulation speed updated"
@@ -154,12 +165,13 @@ function Game:action(owner,action,p)
   if self.cameraModes[owner]=="Character" and not self:within(owner,p.x,p.z,self.config.Player.BuildRange) then return false,"Move closer or use commander mode" end
   local rotation=if type(p.rotation)=="number" and p.rotation==p.rotation and math.abs(p.rotation)<10000 then math.floor(p.rotation/90)*90 else 0
   local kind=p.kind;local unit=nil
-  if kind~="Wall" and self.loadout then
+  if not shared("BuildingDefinitions").Types[kind] and self.loadout then
    if type(p.slot)~="number" or p.slot%1~=0 or p.slot<1 or p.slot>6 then return false,"Choose an equipped loadout slot" end
    unit=self.loadout[p.slot];if not unit or not self.towerDefs[unit.kind] then return false,"That loadout slot is empty" end
    kind=unit.kind
   end
   return self.building:place(owner,kind,p.x,p.z,rotation,unit)
+ elseif action=="removeSupply" then return self.supplies:remove(owner,p.x,p.z)
  elseif action=="sell" then return self.building:sell(owner,p.x,p.z,p.wallOnly==true)
  elseif action=="repair" then return self.building:repair(owner,p.x,p.z)
  elseif action=="start" then if self.siege then return self.siege:start() end;return self.waveService:start()
@@ -183,7 +195,7 @@ function Game:simulationStep(dt)
   return
  end
  self:updateRepairs(dt);self.spatial:rebuild(self.enemies.units)
- self.towers:update(dt);self.statuses:update(dt);self.summons:update(dt);self.enemies:update(dt)
+ self.towers:update(dt);self.statuses:update(dt);self.supplies:update(dt);self.summons:update(dt);self.enemies:update(dt)
  if self.health<=0 then self.phase="Defeat";self.message="The core has fallen. Try a new maze." else self.waveService:update(dt) end
  if self.phase~="Combat" then
   self.minigames:cancel(self.ownerID);self.repairHolds={}
@@ -192,7 +204,7 @@ function Game:simulationStep(dt)
 end
 function Game:update(dt)
  if type(dt)~="number" or dt~=dt or dt<=0 or dt==math.huge then return end
- local started=os.clock();self.realTime+=dt;self.minigames:update(dt)
+ local started=os.clock();self.realTime+=dt;self.minigames:update(dt);self.portals:update()
  if self.siege then self.siege:prepare() end
  if self.phase=="Combat" then
   local remaining=dt*self.speed
@@ -207,6 +219,11 @@ function Game:entryPreview()
  end
  return self.entryPreviewChoices
 end
+function Game:terrainData()
+ if not self.terrainCells then
+  self.terrainCells={};for key,kind in pairs(self.grid.terrain) do table.insert(self.terrainCells,{x=(key-1)%self.grid.n+1,z=math.floor((key-1)/self.grid.n)+1,kind=kind}) end
+ end;return self.terrainCells
+end
 function Game:snapshot()
  local activeWaves,nextWaveIn=self.waveService:snapshot()
  local cards=nil
@@ -220,14 +237,14 @@ function Game:snapshot()
  end
  local profile=table.clone(self.enemyDefs.Walker);profile.Name="Walker"
  local path,mode,a,b=self.nav:route(self.grid:key(self.grid.spawn.x,self.grid.spawn.z),profile)
- local wallList={};for _,w in pairs(self.grid.walls) do table.insert(wallList,{id=w.id,owner=w.owner,x=w.x,z=w.z,hp=w.hp,maxHP=w.maxHP,free=w.free,supportedTowerID=w.supportedTowerID}) end
+ local wallList={};for _,w in pairs(self.grid.walls) do table.insert(wallList,{id=w.id,owner=w.owner,x=w.x,z=w.z,kind=w.kind or "Wall",paidCost=w.paidCost,hp=w.hp,maxHP=w.maxHP,free=w.free,supportedTowerID=w.supportedTowerID}) end
  local decisions={};for _,e in pairs(self.enemies.units) do
   if #decisions<12 then table.insert(decisions,{id=e.id,kind=e.kind,mode=e.mode,target=e.targetID,peace=e.peaceTime,combat=e.combatTime}) end
  end
  local mini=self.minigames:snapshot(self.ownerID);local markers={};local allyMarkers={}
  for _,e in pairs(self.enemies.units) do if e.hp>0 then table.insert(markers,{x=e.x,z=e.z,kind=e.kind,nextKey=e.path and e.path[e.index]}) end end
  for _,ally in pairs(self.summons.units) do if ally.marching and ally.hp>0 then table.insert(allyMarkers,{x=ally.x,z=ally.z,kind=ally.kind,nextKey=ally.nextKey}) end end
- return {entryChoices=self:entryPreview(),loadout=cards,siege=self.siege and self.siege:snapshot(),time=self.time,realTime=self.realTime,speed=self.speed,autoSkip=self.autoSkip,nextWaveIn=nextWaveIn,activeWaves=activeWaves,completedWaves=self.completedWaves,canSendNext=self.waveService:canSendNext(),buildDuringWaves=self.config.BuildDuringWaves,milestoneInterval=self.config.MilestoneInterval,freeWallsRemaining=self.freeWallsRemaining,freeWallsTotal=self.config.FreeWalls,
+ return {buildMode=self.buildModes[self.ownerID],terrain=self:terrainData(),terrainObjects=self.grid.terrainObjects or {},terrainKind=self.grid.terrainKind or "Field",mapSeed=self.grid.seed,portalSites=self.grid.portalSites,portalInterval=self.portals.interval,supplies=self.supplies:snapshot(),entryChoices=self:entryPreview(),loadout=cards,siege=self.siege and self.siege:snapshot(),time=self.time,realTime=self.realTime,speed=self.speed,autoSkip=self.autoSkip,nextWaveIn=nextWaveIn,activeWaves=activeWaves,completedWaves=self.completedWaves,canSendNext=self.waveService:canSendNext(),buildDuringWaves=self.config.BuildDuringWaves,milestoneInterval=self.config.MilestoneInterval,freeWallsRemaining=self.freeWallsRemaining,freeWallsTotal=self.config.FreeWalls,
  rallyReadyAt=self.rallyReadyAt,rallyCooldown=math.max(0,self.rallyReadyAt-self.time),waveEnemyTotal=self.waveService.totalLaunched,waveTotal=self.waveService.totalLaunched,
  allyMarkers=allyMarkers,allyNavBuilds=self.summons.nav.builds,coreShield=self.buffs.core and self.buffs.core.remaining or 0,buffs=self.buffs:snapshot(),minigames=mini,
  player={rallyReadyAt=self.rallyReadyAt,cameraMode=self.cameraModes[self.ownerID],sprinting=self.sprinting[self.ownerID],mini=mini,buffs=self.buffs:snapshot(),position=self.positions[self.ownerID]},enemyMarkers=markers,enemyPositions=markers,enemyGroups=markers,

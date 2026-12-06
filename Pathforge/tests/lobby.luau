@@ -1,7 +1,7 @@
 local Collection=require('../src/ServerScriptService/Services/CollectionService')
 local Lobby=require('../src/ServerScriptService/Services/LobbyService')
 local Repository=require('../src/ServerScriptService/Services/ProfileRepository')
-local Game=require('../src/ServerScriptService/Services/GameService')
+local Game=require('./GameFixture')
 local Mutations=require('../src/ServerScriptService/Services/MutationService')
 local Catalog=require('../src/ReplicatedStorage/Shared/CollectionDefinitions')
 local passed=0

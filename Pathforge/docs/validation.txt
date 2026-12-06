@@ -1,4 +1,4 @@
-PASS: all 56 actual Luau sources compiled.
+PASS: all 60 actual Luau sources compiled.
 
 PASS	Preparation is idle and unauthorized economy requests fail
 PASS	Spawn, core, boundary validation and post-start locking
@@ -120,28 +120,55 @@ PASS	Entry changes are locked after start; overlapping waves never move the sele
 PASS	Solo and siege initial entries are chosen before preparation and remain visible to participants
 RESULT	15	hub, collection management, scroll queries and previewed-entry tests passed
 
-PASS: actual lobby/collection/combat/mini-game constructors and menu states; 420 live button labels; separate hub menus, scroll/filter/portrait limits, equip confirmation, mutation/crate actions, hotbar badges, custom prompts, side inspection and entry previews
+PASS	Every match starts outside Build Mode; owner, boolean and placement authority are enforced
+PASS	Build Mode never pauses combat and can change during continuous waves
+PASS	Gates block enemy routes, admit allies and cannot mount a tower
+PASS	A gate cannot seal the only enemy route, and failed structures spend nothing
+PASS	Spikes apply actual damage with game-time cooldown and once-only kill rewards
+PASS	Spike cooldown is per enemy; allied troop health is unaffected
+PASS	Teleporter endpoints pair independently and never transport enemies
+PASS	Allied shared fields choose teleporter edges; movement jumps and observes cooldown
+PASS	Removing a teleporter unlinks its partner, invalidates routes and refunds only paid cost
+PASS	Roads increase Royal movement without affecting enemy speed
+PASS	Supply limits, collisions, ownership and mode checks precede spending
+PASS	Seeded light maps reproduce exactly and contain only three or four obstacle groups
+PASS	River generation retains two crossings and valid routes from every reserved portal
+PASS	Terrain blocks placement equally in prediction and server with no charge
+PASS	Dormant portal cells and routes cannot be built over or permanently enclosed
+PASS	Core relocation rejects proximity to future portals
+PASS	Portal cadence is five or ten waves, owner-only and locked at wave one
+PASS	Every fifth launched wave schedules another random distinct interior portal
+PASS	Portal warning uses real time at 5x and activation does not add enemies
+PASS	Existing wave budget is split across active portals and retains exact wave IDs
+PASS	Expansion is disabled in siege and has a bounded portal count
+PASS	Reset removes supplies, warnings and Build Mode while reproducing the match seed
+PASS	Real lobby launches seeded terrain and portal expansion with Build Mode initially off
+PASS	Actual enemies traverse river bridges and damage the Core without entering water
+PASS	Prediction and server agree across seeded terrain and mixed construction requests
+RESULT	25	Build Mode, supplies, seeded terrain and portal expansion tests passed
+
+PASS: actual lobby/collection/combat/mini-game constructors and menu states; 426 live button labels; hub flows, portrait cards/currency, explicit Build Mode, five supplies, portal interval, mutation actions and custom prompts
 Boundary: GUI test doubles validate properties/actions, not Roblox rendering, layout, controller focus or engine transport.
 PASS: negative control catches the original missing-label assignment
 
-Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 0.19ms median / 1.61ms p95 / 19.83ms worst per real tick; 0.100s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
-Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 1.10ms median / 5.98ms p95 / 20.49ms worst per real tick; 0.103s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
-Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 0.40ms median / 3.66ms p95 / 25.87ms worst per real tick; 0.192s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
-Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 2.28ms median / 13.20ms p95 / 26.96ms worst per real tick; 0.188s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
-Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 1.00ms median / 6.81ms p95 / 40.37ms worst per real tick; 0.378s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
-Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 5.75ms median / 28.58ms p95 / 43.94ms worst per real tick; 0.378s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 0.21ms median / 2.00ms p95 / 23.81ms worst per real tick; 0.118s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 1.18ms median / 6.99ms p95 / 24.83ms worst per real tick; 0.115s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 0.44ms median / 3.84ms p95 / 32.26ms worst per real tick; 0.218s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 2.42ms median / 16.01ms p95 / 31.61ms worst per real tick; 0.223s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 1.06ms median / 8.29ms p95 / 46.81ms worst per real tick; 0.435s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 6.40ms median / 34.21ms p95 / 51.79ms worst per real tick; 0.447s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
 Measurement boundary: excludes Roblox model motion, character physics, rendering, UI and network; these numbers do not establish Studio FPS or multiplayer capacity.
 
-King simulation only: 1x / 20.0s game time / 50 starting enemies / peak 36 Royal allies; 0.27ms median / 1.64ms p95 / 13.87ms worst per real tick; 6 shared ally fields built
-King simulation only: 5x / 20.0s game time / 50 starting enemies / peak 36 Royal allies; 1.32ms median / 7.48ms p95 / 14.56ms worst per real tick; 6 shared ally fields built
-King simulation only: 1x / 20.0s game time / 100 starting enemies / peak 36 Royal allies; 0.35ms median / 3.30ms p95 / 20.27ms worst per real tick; 7 shared ally fields built
-King simulation only: 5x / 20.0s game time / 100 starting enemies / peak 36 Royal allies; 1.88ms median / 13.60ms p95 / 21.08ms worst per real tick; 7 shared ally fields built
+King simulation only: 1x / 20.0s game time / 50 starting enemies / peak 36 Royal allies; 0.30ms median / 2.82ms p95 / 17.33ms worst per real tick; 6 shared ally fields built
+King simulation only: 5x / 20.0s game time / 50 starting enemies / peak 36 Royal allies; 1.70ms median / 8.95ms p95 / 23.02ms worst per real tick; 6 shared ally fields built
+King simulation only: 1x / 20.0s game time / 100 starting enemies / peak 36 Royal allies; 0.42ms median / 5.08ms p95 / 24.63ms worst per real tick; 7 shared ally fields built
+King simulation only: 5x / 20.0s game time / 100 starting enemies / peak 36 Royal allies; 2.29ms median / 16.04ms p95 / 25.49ms worst per real tick; 7 shared ally fields built
 Boundary: synthetic army timings are not Studio FPS, viewport, replication, physics or save-budget measurements.
 
 PASS: 25 runtime model definitions / 579 parts; ten distinct towers and three Royal troop types, five enemies, finite dimensions, valid shapes/materials and support assets
 
 Authored 25 models / 579 native geometric parts
-PASS: /workspace/cool-rpg-/Pathforge/dist/Pathforge-Hub-v8.rbxlx: 2,012,727 bytes, 56 exact scripts; 25 prebuilt models, visible showcase, 4 remotes
+PASS: /workspace/cool-rpg-/Pathforge/dist/Pathforge-Terrain-v9.rbxlx: 2,040,121 bytes, 60 exact scripts; 25 prebuilt models, visible showcase, 4 remotes
 
 PASS: delivered place/prefab pack: 25 models / 579 visible parts, exact sizes/positions, orthonormal transforms, canonical colors, valid pivots, visible edit-mode showcase
 

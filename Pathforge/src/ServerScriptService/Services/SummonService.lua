@@ -39,9 +39,11 @@ function S:march(s,owner,stats,dt)
   end
   return
  end
- local speed=stats.SummonSpeed*def.Speed/cell
+ local speed=stats.SummonSpeed*def.Speed/cell*g.supplies:speed(s.x,s.z)
  -- Finish a cardinal waypoint before changing route; never cut across wall corners.
  if s.nextKey then
+  local here=g.grid:key(math.floor(s.x+.5),math.floor(s.z+.5))
+  if g.supplies:peer(here)==s.nextKey then if g.supplies:teleport(s,here,s.nextKey) then s.nextKey=nil end;return end
   if not self.nav:walkable(s.nextKey) then s.nextKey=nil
   else local x,z=G.coords(s.nextKey,g.grid.n);if move(s,x,z,speed,dt) then s.nextKey=nil end;return end
  end
@@ -49,9 +51,11 @@ function S:march(s,owner,stats,dt)
  local from=g.grid:key(x,z);local entry=g.grid:key(g.grid.spawn.x,g.grid.spawn.z)
  if math.abs(s.x-x)+math.abs(s.z-z)>.001 then move(s,x,z,speed,dt);return end
  local destination=entry
+ if not target then local distance=math.huge;for _,p in ipairs(g.portals:active()) do local d=(p.x-s.x)^2+(p.z-s.z)^2;if d<distance then distance=d;destination=g.grid:key(p.x,p.z) end end end
  if target then destination=g.grid:key(math.clamp(math.floor(target.x+.5),1,g.grid.n),math.clamp(math.floor(target.z+.5),1,g.grid.n)) end
  if target and from==destination then move(s,target.x,target.z,speed,dt);return end
  s.nextKey=self.nav:nextKey(from,destination) or self.nav:nextKey(from,entry)
+ if s.nextKey and g.supplies:peer(from)==s.nextKey then if g.supplies:teleport(s,from,s.nextKey) then s.nextKey=nil end;return end
  if s.nextKey then local nx,nz=G.coords(s.nextKey,g.grid.n);if move(s,nx,nz,speed,dt) then s.nextKey=nil end end
 end
 function S:update(dt)

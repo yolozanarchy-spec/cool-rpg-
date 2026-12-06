@@ -1,4 +1,4 @@
-local Game=require('../src/ServerScriptService/Services/GameService')
+local Game=require('./GameFixture')
 local M=require('../src/ServerScriptService/Services/MilestoneService')
 local P=require('../src/ReplicatedStorage/Shared/PlacementRules')
 local passed=0

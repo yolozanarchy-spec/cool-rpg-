@@ -45,6 +45,27 @@ function Factory.wall(parent,mask,mounted)
  for x=-1,1,2 do for z=-1,1,2 do piece(model,"Crenellation",Vector3.new(.65,.60,.65),Vector3.new(x*1.45,4.6,z*1.45),trim) end end
  model:SetAttribute("ArtKind","Wall");model.Parent=parent;return model
 end
+function Factory.supply(kind,parent,paired)
+ local model=Instance.new("Model");model.Name=kind
+ local root=piece(model,"Root",Vector3.new(.1,.1,.1),Vector3.zero,Color3.new());root.Transparency=1;model.PrimaryPart=root
+ local metal=Color3.fromRGB(137,153,166);local wood=Color3.fromRGB(121,91,63);local blue=Color3.fromRGB(90,167,219)
+ if kind=="Gate" then
+  for _,x in ipairs({-1.6,1.6}) do piece(model,"Gate pillar",Vector3.new(.5,4.2,.6),Vector3.new(x,2.1,0),metal) end
+  piece(model,"Gate lintel",Vector3.new(3.7,.5,.6),Vector3.new(0,4.3,0),wood)
+  local field=piece(model,"Allied passage",Vector3.new(2.7,3.8,.12),Vector3.new(0,1.9,0),blue);field.Transparency=.75
+ elseif kind=="Spikes" then
+  piece(model,"Trap plate",Vector3.new(3.4,.15,3.4),Vector3.new(0,.08,0),wood)
+  for _,x in ipairs({-1,0,1}) do for _,z in ipairs({-1,0,1}) do local spike=Instance.new("WedgePart");spike.Name="Spike";spike.Size=Vector3.new(.35,.8,.6);spike.CFrame=CFrame.new(x,.5,z);spike.Color=metal;spike.Anchored=true;spike.CanCollide=false;spike.Parent=model end end
+ elseif kind=="Teleporter" then
+  piece(model,"Portal base",Vector3.new(3.6,.22,3.6),Vector3.new(0,.11,0),metal)
+  local p=piece(model,paired and "Linked rune" or "Unpaired rune",Vector3.new(2.8,.08,2.8),Vector3.new(0,.27,0),paired and blue or Color3.fromRGB(106,113,119));p.Material=Enum.Material.Neon
+  for _,x in ipairs({-1.6,1.6}) do piece(model,"Portal edge",Vector3.new(.25,1.1,3.5),Vector3.new(x,.6,0),metal) end
+ elseif kind=="Road" then
+  piece(model,"Road bed",Vector3.new(3.9,.08,3.9),Vector3.new(0,.04,0),Color3.fromRGB(149,142,124))
+  for _,z in ipairs({-.9,0,.9}) do piece(model,"Road stone",Vector3.new(3.5,.05,.70),Vector3.new(0,.10,z),Color3.fromRGB(179,177,163)) end
+ end
+ model.Parent=parent;return model
+end
 function Factory.evolve(model,t)
  if t.kind~="Brawler" then return end
  local tier=math.min(4,math.floor(t.level/5));model:SetAttribute("EvolutionTier",tier)

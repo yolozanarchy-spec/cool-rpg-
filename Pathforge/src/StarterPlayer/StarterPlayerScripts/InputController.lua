@@ -26,12 +26,15 @@ function I.new(c)
    return handler(state,input)
   end,false,3000,table.unpack(inputs))
  end
+ bind("BuildMode",{Enum.KeyCode.B},function(state)
+  if state==Enum.UserInputState.Begin and c.state then c.action("buildMode",{active=not c.state.buildMode}) end;return Sink
+ end)
  bind("Camera",{Enum.KeyCode.Tab,Enum.KeyCode.ButtonY},function(state)
   if state==Enum.UserInputState.Begin then c.toggleCamera() end;return Sink
  end)
  bind("Radial",{Enum.KeyCode.Q,Enum.KeyCode.ButtonL1},function(state)
   if c.mini.active then return Sink end
-  if state==Enum.UserInputState.Begin then c.ui:toggleRadial();c.building:endPlace() end;return Sink
+  if state==Enum.UserInputState.Begin then if not c.state or not c.state.buildMode then c.action("buildMode",{active=true}) end;c.ui:toggleRadial();c.building:endPlace() end;return Sink
  end)
  bind("Cancel",{Enum.KeyCode.Escape,Enum.KeyCode.ButtonB,Enum.UserInputType.MouseButton2},function(state,input)
   if input.UserInputType==Enum.UserInputType.MouseButton2 and c.camera.mode=="Character" and not c.building.mode and not c.mini.active and not c.ui.radialOpen then return Pass end
@@ -89,7 +92,7 @@ function I.new(c)
    if state==Enum.UserInputState.Begin and direction==3 and c.camera.mode=="Commander" then c.camera:zoomBy(c.camera.zoom>110 and -55 or 55);return Sink end
    return Pass
   end
-  if state==Enum.UserInputState.Begin and index then c.building:setMode(index==7 and "Wall" or "Slot"..index) end;return Sink
+  if state==Enum.UserInputState.Begin and index then c.building:setMode(index==7 and "Supplies" or "Slot"..index) end;return Sink
  end)
  bind("CommanderMovement",{Enum.KeyCode.W,Enum.KeyCode.A,Enum.KeyCode.S,Enum.KeyCode.D,Enum.KeyCode.Z,Enum.KeyCode.C,Enum.KeyCode.Thumbstick1,Enum.KeyCode.Thumbstick2},function(state,input)
   if input.KeyCode==Enum.KeyCode.Thumbstick1 then

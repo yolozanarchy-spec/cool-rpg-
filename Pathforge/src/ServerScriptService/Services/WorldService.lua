@@ -40,7 +40,27 @@ function World.new(g)
  self.root=Instance.new("Folder");self.root.Name="Pathforge";self.root.Parent=workspace
  for _,name in ipairs({"Map","Towers","Walls","Enemies","Summons","Stations"}) do local f=Instance.new("Folder");f.Name=name;f.Parent=self.root;self[name]=f end
  local config=g.config;local size=config.GridSize*config.CellSize
- local floor=part(self.Map,"Battlefield",Vector3.new(size,1,size),Vector3.new(0,-.5,0),Color3.fromRGB(94,142,73));floor.CanCollide=true;floor.CollisionGroup="PFTerrain";floor.Material=Enum.Material.Grass
+ local function ground(name,width,cx)
+  local floor=part(self.Map,name,Vector3.new(width,1,size),Vector3.new(cx,-.5,0),Color3.fromRGB(94,142,73));floor.CanCollide=true;floor.CollisionGroup="PFTerrain";floor.Material=Enum.Material.Grass
+ end
+ if g.grid.terrainKind=="River" then
+  local mid=math.floor(config.GridSize/2);local left=(mid-1)*config.CellSize;local right=(config.GridSize-mid-1)*config.CellSize
+  ground("West bank",left,-size/2+left/2);ground("East bank",right,size/2-right/2)
+  local water=part(self.Map,"River",Vector3.new(config.CellSize*2,.3,size),Vector3.new(0,-.75,0),Color3.fromRGB(63,132,174));water.Transparency=.2
+  local bottom=part(self.Map,"River bed",Vector3.new(config.CellSize*2,1,size),Vector3.new(0,-6,0),Color3.fromRGB(77,88,92));bottom.CanCollide=true;bottom.CollisionGroup="PFTerrain"
+  for key,kind in pairs(g.grid.terrain) do if kind=="Bridge" then local x,z=(key-1)%g.grid.n+1,math.floor((key-1)/g.grid.n)+1;local bridge=part(self.Map,"Bridge",Vector3.new(config.CellSize,1,config.CellSize),self:position(x,z,-.5),Color3.fromRGB(143,112,77));bridge.CanCollide=true;bridge.CollisionGroup="PFTerrain";bridge.Material=Enum.Material.WoodPlanks end end
+ else ground("Battlefield",size,0) end
+ for _,o in ipairs(g.grid.terrainObjects or {}) do
+  local at=self:position(o.x+(o.width-1)/2,o.z+(o.width-1)/2,0);local trunk
+  if o.kind=="Tree" then
+   trunk=part(self.Map,"Tree trunk",Vector3.new(1.25,4,1.25),at+Vector3.new(0,2,0),Color3.fromRGB(98,73,51))
+   local leaves=part(self.Map,"Tree crown",Vector3.new(3.8,4,3.8),at+Vector3.new(0,5,0),Color3.fromRGB(55,104,62));leaves.Shape=Enum.PartType.Ball
+  elseif o.kind=="House" then
+   trunk=part(self.Map,"Small ruin",Vector3.new(o.width*config.CellSize-.25,4.8,o.width*config.CellSize-.25),at+Vector3.new(0,2.4,0),Color3.fromRGB(133,126,109))
+   part(self.Map,"Ruin roof",Vector3.new(o.width*config.CellSize, .45,o.width*config.CellSize),at+Vector3.new(0,5,0),Color3.fromRGB(83,93,102))
+  else trunk=part(self.Map,"Rock",Vector3.new(3.7,2.8,3.7),at+Vector3.new(0,1.4,0),Color3.fromRGB(115,125,128));trunk.Shape=Enum.PartType.Ball end
+  trunk.CanCollide=true;trunk.CollisionGroup="PFTerrain"
+ end
  local apron=part(self.Map,"UtilityDeck",Vector3.new(size,1,28),Vector3.new(0,-.535,size/2+10),Color3.fromRGB(66,70,68));apron.CanCollide=true;apron.CollisionGroup="PFTerrain"
  for i=0,config.GridSize do
   local offset=-size/2+i*config.CellSize
@@ -91,13 +111,29 @@ function World:sync()
  self.boundary.Size=if side=="North" or side=="South" then Vector3.new(size,9,4) else Vector3.new(4,9,size)
  self.boundary.Position=if side=="North" then Vector3.new(0,4.5,-size/2+2) elseif side=="South" then Vector3.new(0,4.5,size/2-2) elseif side=="East" then Vector3.new(size/2-2,4.5,0) else Vector3.new(-size/2+2,4.5,0)
  self.boundaryDecor:PivotTo(CFrame.new(self.boundary.Position.X,0,self.boundary.Position.Z)*CFrame.Angles(0,(side=="East" or side=="West") and math.pi/2 or 0,0))
+ for i,site in ipairs(g.grid.portalSites) do
+  local key="P"..i;seen[key]=true;local v=self.objects[key]
+  if v and v.state~=site.state then v.model:Destroy();v=nil end
+  if not v then
+   local model
+   if site.state=="Dormant" then model=Instance.new("Model");local p=part(model,"Dormant portal socket",Vector3.new(2.7,.08,2.7),self:position(site.x,site.z,.05),Color3.fromRGB(105,113,110));model.PrimaryPart=p;model.Parent=self.Map
+   else model=Factory.spawn("SpawnPad",self.Map,CFrame.new(self:position(site.x,site.z,0)),.9) end
+   v={model=model,state=site.state};if site.state=="Warning" then v.text=label(model.PrimaryPart,"",Color3.fromRGB(255,197,118)) end;self.objects[key]=v
+  end
+  if v.text then v.text.Text="PORTAL OPENS IN "..math.ceil(math.max(0,site.opensAt-g.realTime)).."s" end
+ end
+ for _,supply in pairs(g.grid.supplies) do
+  local key="U"..supply.id;seen[key]=true;local v=self.objects[key]
+  if v and v.peer~=supply.peer then v.model:Destroy();v=nil end
+  if not v then local model=Factory.supply(supply.kind,self.Walls,supply.peer~=nil);model:PivotTo(CFrame.new(self:position(supply.x,supply.z,0))*CFrame.Angles(0,math.rad(supply.rotation),0));group(model,"PFTowers");self.objects[key]={model=model,peer=supply.peer} end
+ end
  for _,w in pairs(g.grid.walls) do
   local key="W"..w.id;seen[key]=true
   local mask=WallVisuals.mask(g.grid,w.x,w.z);local mounted=g.grid.towers[g.grid:key(w.x,w.z)]~=nil
   local v=self.objects[key]
   if v and (v.mask~=mask or v.mounted~=mounted) then v.model:Destroy();v=nil end
   if not v then
-   local model=Factory.wall(self.Walls,mask,mounted);model:PivotTo(CFrame.new(self:position(w.x,w.z,0)));model:SetAttribute("WallShape",WallVisuals.kind(mask));group(model,"PFTowers")
+   local model=w.kind=="Gate" and Factory.supply("Gate",self.Walls,false) or Factory.wall(self.Walls,mask,mounted);model:PivotTo(CFrame.new(self:position(w.x,w.z,0))*CFrame.Angles(0,math.rad(w.kind=="Gate" and (w.rotation or 0) or 0),0));model:SetAttribute("WallShape",WallVisuals.kind(mask));group(model,"PFTowers")
    self.objects[key]={model=model,mask=mask,mounted=mounted}
   end
  end
@@ -143,7 +179,9 @@ function World:sync()
  for key,v in pairs(self.objects) do if not seen[key] then v.model:Destroy();self.objects[key]=nil end end
 end
 function World:safeCFrame()
- local g=self.g;local mid=math.floor(g.grid.n/2)
+ local g=self.g
+ for _,offset in ipairs({{-2,2},{2,2},{-2,-2},{2,-2}}) do local x,z=g.grid.goal.x+offset[1],g.grid.goal.z+offset[2];if g.grid:available(x,z) and not g.grid:isMarker(x,z) and not g.grid.walls[g.grid:key(x,z)] and not g.grid.towers[g.grid:key(x,z)] then return CFrame.new(self:position(x,z,5)) end end
+local mid=math.floor(g.grid.n/2)
  for radius=0,g.grid.n do for dx=-radius,radius do
   local x,z=mid+dx,g.grid.n-3-radius
   if g.grid:available(x,z) and not g.grid:isMarker(x,z) and not g.grid.walls[g.grid:key(x,z)] and not g.grid.towers[g.grid:key(x,z)] then return CFrame.new(self:position(x,z,5)) end

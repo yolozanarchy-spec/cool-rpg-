@@ -1,6 +1,6 @@
 -- Synthetic simulation-only workload. No Roblox renderer, character physics, UI or replication.
 -- Each scenario uses a fresh match, 30 mixed towers and high-HP enemies to retain load.
-local Game=require('../src/ServerScriptService/Services/GameService')
+local Game=require('./GameFixture')
 local kinds={'Brawler','Sniper','Summoner','Banker','Engineer'}
 local function scenario(enemyCount,speed)
  local steps=200/speed

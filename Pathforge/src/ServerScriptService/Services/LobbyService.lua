@@ -9,7 +9,7 @@ function L:busy(owner) return self:inMatch(owner) or member(self.room,owner) end
 function L:create(defender,attacker,settings)
  if self.active then return false,"The battlefield is already in use" end
  self.serial+=1
- local overrides={Loadout=self.collections:freezeLoadout(defender)}
+ local overrides={Loadout=self.collections:freezeLoadout(defender),GenerateTerrain=true,PortalExpansion=true,MapSeed=self.random(1,2147483646)}
  if attacker then overrides.StartMoney=settings.budget=="Generous" and 3000 or 2000 end
  local Pool=require(if script then script.Parent.Parent.Parent.ReplicatedStorage.Shared.EntryPool else "../../ReplicatedStorage/Shared/EntryPool")
  local Grid=require(if script then script.Parent.GridService else "./GridService")

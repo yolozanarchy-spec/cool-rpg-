@@ -3,8 +3,8 @@ local E={};E.__index=E
 function E.new(g) return setmetatable({g=g,units={}},E) end
 function E:spawn(kind,multiplier,waveID)
  local g=self.g;local d=g.enemyDefs[kind];local id=g:nextID();local profile=table.clone(d);profile.Name=kind
- local hp=d.Health*(multiplier or 1)
- self.units[id]={id=id,kind=kind,waveID=waveID,x=g.grid.spawn.x,z=g.grid.spawn.z,hp=hp,maxHP=hp,profile=profile,reward=d.Reward*(multiplier or 1),
+ local hp=d.Health*(multiplier or 1);local entry=g.portals and g.portals:nextSpawn() or g.grid.spawn
+ self.units[id]={id=id,kind=kind,waveID=waveID,spawnX=entry.x,spawnZ=entry.z,x=entry.x,z=entry.z,hp=hp,maxHP=hp,profile=profile,reward=d.Reward*(multiplier or 1),
  cooldown=0,path=nil,index=2,decision=0,navVersion=-1,mode="Combat",boss=(multiplier or 1)>1,stuck=0}
 end
 function E:count() local n=0;for _,e in pairs(self.units) do if e.hp>0 then n+=1 end end;return n end

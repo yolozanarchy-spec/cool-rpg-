@@ -1,4 +1,4 @@
-local Game=require('../src/ServerScriptService/Services/GameService')
+local Game=require('./GameFixture')
 local Rules=require('../src/ReplicatedStorage/Shared/PlacementRules')
 local passed=0
 local function test(name,fn) local ok,e=pcall(fn);if not ok then error('FAIL '..name..': '..tostring(e),0) end;passed+=1;print('PASS',name) end

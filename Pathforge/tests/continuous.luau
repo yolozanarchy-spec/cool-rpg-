@@ -1,4 +1,4 @@
-local Game=require('../src/ServerScriptService/Services/GameService')
+local Game=require('./GameFixture')
 local Collection=require('../src/ServerScriptService/Services/CollectionService')
 local Lobby=require('../src/ServerScriptService/Services/LobbyService')
 local Siege=require('../src/ServerScriptService/Services/SiegeService')
