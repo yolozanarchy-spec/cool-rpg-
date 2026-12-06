@@ -78,11 +78,11 @@ Add a server registry entry and its validated round/input/reward behavior in `Mi
 
 ## Polish-v4 configuration
 
-- `BuildDuringWaves=true` allows placement and upgrades during Combat. Selling and relocation remain preparation-only. Reject enemy overlap/next-waypoint walls and validate all active routes before payment. Changing this flag also changes shared placement prediction and snapshots.
+- `BuildDuringWaves=true` allows placement and upgrades during Combat. Selling and relocation are initial-setup-only; later solo waves never return to preparation. Reject enemy overlap/next-waypoint walls and validate all active routes before payment. Changing this flag also changes shared placement prediction and snapshots.
 - `MilestoneInterval=10` selects the level spacing; visual Brawler evolution still uses 5. `MilestoneOfferCount=3` matches the three-card GUI. If increasing the offer count, update that interface too. Edit MilestoneDefinitions and server behavior together; a description alone does not implement an ability. Perks are match-owned per-tower state and are lost when a tower is sold/destroyed or a match resets.
-- `AutoStartDelay=10` is real seconds, only after a manually started first wave. Auto-start and speed reset off/1×. The toolbar sends defender-validated intents.
+- `AutoSkipDelay=3` is simulation seconds after a wave finishes spawning. Auto Skip overlaps surviving enemies; ordinary progression is continuous even when it is off. Auto Skip and speed reset off/1×. The toolbar sends defender-validated intents.
 - `MaxSpeed=5` bounds simulation speed. The toolbar currently cycles 1–5; changing the bound requires updating that cycle and hint text. Do not scale avatar speed or station clocks with combat speed.
-- Temporary combat buffs, Rally and shields use simulation seconds. Mini-game session/cooldown timing, auto-start and repair-input renewal use `realTime`. Manual repair's rate and price scale with simulation time so its balance against enemy DPS remains consistent.
+- Temporary combat buffs, Rally and shields use simulation seconds. Mini-game session/cooldown timing, lobby countdowns and repair-input renewal use `realTime`. Manual repair's rate and price scale with simulation time so its balance against enemy DPS remains consistent.
 - Low/Medium/High quality caps local animated actors at 0/30/70 and effect traces at 18/36/60; Low hides portraits and disables global shadows. The client retains a bounded reusable pool and route dots. These are implementation limits, not performance guarantees on mobile/console.
 - Native model counts exclude procedural environment, wall connections, Brawler evolution and repeated instances. Keep those visual adapters nonblocking; changing apparent silhouettes must not silently change footprint, hitbox, range or navigation.
 
@@ -99,3 +99,11 @@ Add a server registry entry and its validated round/input/reward behavior in `Mi
 - All live collection edits and match loadouts are server owned. Inventory edits are blocked while queued/playing, snapshots expose only the requesting player's collection, and client unit IDs/slots are resolved against owned frozen data. Do not add a client score, cost, reward, mutation factor or ownership assertion.
 
 Six card slots use keys 1-6; wall is key 7. Update the seven-item radial and gamepad focus alongside any future control changes. Workshop portraits paginate twelve at once. Keep all essential controls selectable, and run the Studio controller checklist after changing layout.
+
+## Continuous-wave v6 contracts
+
+- Preparation exists only before the first solo start. Later clears immediately send the next wave in Combat; selling/relocation are consequently initial-setup actions. Combat building, raw upgrades and held repairs remain available.
+- `AutoSkipDelay=3` is game time. At 5x its delay is .6 real seconds. Toggle `autoSkip` with a boolean; the old autoStart command is intentionally unsupported. Initial wave one still needs a manual start. Siege rejects Auto Skip.
+- WaveService.records owns per-wave total/pending/cleared state, and enemies carry waveID. Changing spawning/removal must preserve that association. Do not reward by latest g.wave or declare victory while older survivors remain. Live/pending counts, enemy-cap backpressure, per-wave rewards and final cleanup must stay consistent.
+- Intermediate clears preserve friendly units and mini-game sessions. Final solo victory settles validated partial station progress once. No cancellation/defeat payout was added.
+- `tests/check_ui_labels.py` runs actual menu source with GUI doubles; its default TextButton.Text starts as Button to catch the reported bug. Keep the negative control and distinguish this from live Studio rendering/focus tests.

@@ -121,7 +121,7 @@ test('Both teams must ready; only their immutable agreed settings and defender l
  assert(not l:ready(3));assert(l:ready(1));assert(not l.active);assert(l:ready(2));assert(l.active and not l.room)
  local g=l.active.game;assert(g.ownerID==1 and g.siege.attacker==2 and g.money==3000 and g.siege.duration==180 and #g.loadout==6)
  assert(l:snapshot(1).role=='Defender' and l:snapshot(2).role=='Attacker' and l:snapshot(3).screen=='Lobby')
- assert(not g:action(2,'place',{slot=1,kind='Brawler',x=8,z=8}));assert(not g:action(1,'speed',{value=5}));assert(not g:action(1,'autoStart',{active=true}))
+ assert(not g:action(2,'place',{slot=1,kind='Brawler',x=8,z=8}));assert(not g:action(1,'speed',{value=5}));assert(not g:action(1,'autoSkip',{active=true}))
 end)
 test('Queue host departure transfers setup authority, clears readiness and prevents an unconfirmed join',function()
  local l=Lobby.new(collection());l:queue(1,'Attacker');l:configure(1,{budget='Standard',buildTime=30,duration=120});l:queue(2,'Defender');l:ready(2)

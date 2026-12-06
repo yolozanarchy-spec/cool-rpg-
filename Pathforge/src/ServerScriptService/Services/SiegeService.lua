@@ -7,7 +7,7 @@ function S.new(g,attacker,settings)
 end
 function S:start()
  local g=self.g;if g.phase~="Preparation" then return false,"Siege already active" end
- g.phase="Combat";g.locked=true;g.wave=1;g.autoStart=false;g.autoAt=nil;g.speed=1;self.combatStarted=g.time
+ g.phase="Combat";g.locked=true;g.wave=1;g.autoSkip=false;g.speed=1;self.combatStarted=g.time
  g.message="Siege active: red sends enemies; blue protects the core.";return true
 end
 function S:send(owner,kind)

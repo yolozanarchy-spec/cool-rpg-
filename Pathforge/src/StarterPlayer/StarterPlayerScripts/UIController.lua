@@ -68,7 +68,7 @@ function UI.new(player,defs,config,cb)
  self.portraitKinds={};self.slotPortraits={}
  for _,key in ipairs(order) do local b=self.purchase[key];b.TextYAlignment=Enum.TextYAlignment.Bottom;b.TextSize=9 end
  local controls=frame(gui,"WaveSettings",UDim2.new(.5,-270,1,-181),UDim2.fromOffset(540,31),C.bg)
- self.autoButton=button(controls,"AUTO: OFF",UDim2.fromOffset(4,3),UDim2.fromOffset(130,25),function() if self.state then cb.action("autoStart",{active=not self.state.autoStart}) end end)
+ self.autoSkipButton=button(controls,"AUTO SKIP: OFF",UDim2.fromOffset(4,3),UDim2.fromOffset(130,25),function() if self.state then cb.action("autoSkip",{active=not self.state.autoSkip}) end end)
  self.speedButton=button(controls,"SPEED: 1×",UDim2.fromOffset(138,3),UDim2.fromOffset(130,25),function() if self.state then cb.action("speed",{value=(self.state.speed or 1)%5+1}) end end)
  self.qualityButton=button(controls,"ART: HIGH",UDim2.fromOffset(272,3),UDim2.fromOffset(130,25),function()
   local q=cb.graphics();self.qualityButton.Text="ART: "..string.upper(q);for _,p in ipairs(self.portraits) do p.Visible=q~="Low" end
@@ -235,7 +235,7 @@ function UI:update(s,selection)
  if s.phase=="Combat" and self.progressWave~=s.wave then self.progressWave=s.wave;self.waveStartCount=s.remaining end
  self.hud.Text=string.format("$ %d     CORE %d/%d     WAVE %d/%d     ENEMIES %d",s.money,s.health,s.baseHealth or 100,s.wave,s.waveCount or 20,s.remaining)
  if s.siege then self.hud.Text=string.format("$ %d     CORE %d/%d     SIEGE %ds     ENEMIES %d",s.money,s.health,s.baseHealth or 100,math.ceil(s.siege.remaining),s.remaining) end
- self.phase.Text=string.upper(s.phase).."  ·  "..#s.towers.." TOWERS  /  "..#s.walls.." WALLS"
+ self.phase.Text=not s.siege and s.phase=="Combat" and ("WAVE "..s.wave.." / "..(s.waveCount or 20).." · "..#(s.activeWaves or {}).." ACTIVE WAVES") or (string.upper(s.phase).." · "..#s.towers.." TOWERS / "..#s.walls.." WALLS")
  local total=s.waveEnemyTotal or s.waveTotal or self.waveStartCount or s.remaining;local progress=total>0 and 1-s.remaining/total or (s.phase=="Preparation" and 1 or 0);self.progress.Size=UDim2.fromScale(math.clamp(progress,0,1),1)
  local buffs={};for _,b in pairs(p.buffs or s.buffs or {}) do if type(b)=="table" then local left=math.max(0,(b.expiresAt or b.expires or b.endsAt or now)-now);if left>0 then table.insert(buffs,(b.source or b.id or b.kind or "Buff").." "..math.ceil(left).."s") end end end
  local shield=type(s.coreShield)=="table" and (s.coreShield.amount or s.coreShield.strength or 0) or (s.coreShield or 0)
@@ -253,10 +253,19 @@ function UI:update(s,selection)
   enabled(self.purchase[kind],cost~=math.huge);enabled(self.radialButtons[i],cost~=math.huge)
   self.purchase[kind].TextTransparency=(s.money<cost or (s.phase~="Preparation" and not (s.phase=="Combat" and s.buildDuringWaves))) and .48 or 0;self.purchase[kind].TextColor3=self.mode==kind and C.accent or C.text
  end
- self.autoButton.Text=s.autoStart and (s.autoRemaining and ("NEXT: "..math.ceil(s.autoRemaining).."s") or "AUTO: ON") or "AUTO: OFF"
+ self.autoSkipButton.Text=s.autoSkip and (s.nextWaveIn and ("AUTO SKIP: "..math.ceil(s.nextWaveIn).."s") or "AUTO SKIP: ON") or "AUTO SKIP: OFF"
  self.speedButton.Text="SPEED: "..(s.speed or 1).."×"
- self.start.Text=s.siege and (s.phase=="Preparation" and ("START SIEGE EARLY\n"..math.ceil(s.siege.buildRemaining).."s prep left") or ("HOLD THE CORE\n"..math.ceil(s.siege.remaining).."s left")) or (s.phase=="Preparation" and ("START WAVE "..math.min(s.wave+1,s.waveCount or 20).."  →") or (s.phase=="Combat" and "WAVE ACTIVE\n"..s.remaining.." remaining" or "MATCH COMPLETE"));enabled(self.start,s.phase=="Preparation")
- enabled(self.autoButton,not s.siege);enabled(self.speedButton,not s.siege)
+ if s.siege then
+  self.start.Text=s.phase=="Preparation" and ("START SIEGE EARLY\n"..math.ceil(s.siege.buildRemaining).."s prep left") or ("HOLD THE CORE\n"..math.ceil(s.siege.remaining).."s left")
+  enabled(self.start,s.phase=="Preparation")
+ else
+  if s.phase=="Preparation" then self.start.Text="START RUN"
+  elseif s.phase=="Combat" then
+   self.start.Text=s.canSendNext and ("SEND WAVE "..(s.wave+1).."\n"..s.remaining.." enemies remain") or ((s.wave>=(s.waveCount or 20) and "FINAL WAVE" or "WAVE SPAWNING").."\n"..s.remaining.." remaining")
+  else self.start.Text="MATCH COMPLETE" end
+  enabled(self.start,s.canSendNext==true)
+ end
+ self.autoSkipButton.Visible=not s.siege;enabled(self.autoSkipButton,not s.siege);enabled(self.speedButton,not s.siege)
  local upcoming={};for _,g in ipairs(s.upcoming or {}) do table.insert(upcoming,g[2].." "..g[1]) end
  self.phaseHint.Text=(s.locked and "Layout locked after first wave." or "Choose entry, core and one boundary.").."\nNext: "..table.concat(upcoming,", ")
  if s.siege then self.phaseHint.Text="RED chooses enemy sends. BLUE holds the core.\nSiege speed is fixed at 1x for both players." end

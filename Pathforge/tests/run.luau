@@ -73,18 +73,15 @@ test('Victory, defeat, wave rewards, queued spawns and clean restart',function()
  g.health=1;g.waves={{{'Tank',1}}};g.grid.goal={x=2,z=20};g:action(7,'start',{})
  for _=1,50 do g:update(.1) end;assert(g.phase=='Defeat')
 end)
-test('All 20 configured waves complete under deterministic test defense',function()
- local g=fresh();assert(#g.waves==20)
- for wave=1,20 do
-  assert(g:action(7,'start',{}))
-  for _=1,2000 do
-   g:update(.1)
-   for _,e in pairs(g.enemies.units) do g.combat.enemy(g,e,e.hp) end
-   if g.phase~='Combat' then break end
-  end
-  assert(g.wave==wave and g.health==100 and g.phase~='Combat')
+test('All 20 configured waves continue after one start with no intervening preparation',function()
+ local g=fresh();assert(#g.waves==20);assert(g:action(7,'start',{}))
+ for _=1,40000 do
+  g:update(.1)
+  for _,e in pairs(g.enemies.units) do g.combat.enemy(g,e,e.hp) end
+  if g.phase=='Victory' then break end
+  assert(g.phase=='Combat' and g.health==100)
  end
- assert(g.phase=='Victory')
+ assert(g.phase=='Victory' and g.wave==20 and g.completedWaves==20)
 end)
 test('Client prediction agrees with authoritative placement on sealing, mounts, and budgets',function()
  local Rules=require('../src/ReplicatedStorage/Shared/PlacementRules')

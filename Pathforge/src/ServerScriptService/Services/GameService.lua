@@ -16,7 +16,7 @@ function Game:reset()
  self.money=self.config.StartMoney;self.health=self.config.BaseHealth;self.phase="Preparation";self.wave=0;self.locked=false
  self.freeWallsRemaining=self.config.FreeWalls;self.positions={};self.cameraModes={[self.ownerID]="Commander"};self.sprinting={};self.repairHolds={};self.rallyReadyAt=0
  self.buffs=service("BuffService").new(self);self.minigames=service("MiniGameService").new(self)
- self.realTime=0;self.speed=1;self.autoStart=false;self.autoAt=nil
+ self.realTime=0;self.speed=1;self.autoSkip=false
  self.loadout=self.config.Loadout;self.completedWaves=0
  self.wallCount=0;self.towerCount=0;self.kills=0;self.leaks=0;self.time=0;self.effects={};self.lastTickMS=0
  self.message="Choose your route. Build your defense. Start when ready."
@@ -117,10 +117,11 @@ function Game:action(owner,action,p)
   if self.siege then return false,"Siege speed is fixed at 1x for both sides" end
   if type(p.value)~="number" or p.value~=p.value or p.value%1~=0 or p.value<1 or p.value>self.config.MaxSpeed then return false,"Choose speed 1 to 5" end
   self.speed=p.value;return true,"Simulation speed updated"
- elseif action=="autoStart" then
-  if self.siege then return false,"Sieges use the agreed timer instead of automatic waves" end
-  if type(p.active)~="boolean" then return false,"Invalid auto-start setting" end
-  self.autoStart=p.active;self.autoAt=nil;return true,"Auto-start updated"
+ elseif action=="autoSkip" then
+  if self.siege then return false,"Auto Skip is available in solo runs" end
+  if type(p.active)~="boolean" then return false,"Invalid Auto Skip setting" end
+  self.autoSkip=p.active;self.waveService.nextWaveAt=nil
+  return true,p.active and "Auto Skip on: later waves overlap surviving enemies" or "Auto Skip off: waves continue as they clear"
  elseif action=="milestone" then
   if not self.grid:available(p.x,p.z) then return false,"Invalid tower" end
   local t=self.grid.towers[self.grid:key(p.x,p.z)]
@@ -176,7 +177,7 @@ function Game:simulationStep(dt)
  if self.health<=0 then self.phase="Defeat";self.message="The core has fallen. Try a new maze." else self.waveService:update(dt) end
  if self.phase~="Combat" then
   self.minigames:cancel(self.ownerID);self.repairHolds={}
-  if self.phase=="Victory" or self.phase=="Defeat" then self:clearMatchEffects();self.autoAt=nil end
+  if self.phase=="Victory" or self.phase=="Defeat" then self:clearMatchEffects();self.autoSkip=false;self.waveService.nextWaveAt=nil end
  end
 end
 function Game:update(dt)
@@ -187,13 +188,10 @@ function Game:update(dt)
   local remaining=dt*self.speed
   while remaining>.000001 and self.phase=="Combat" do local step=math.min(self.config.Tick,remaining);self:simulationStep(step);remaining-=step end
  else self:simulationStep(dt) end
- if self.phase=="Preparation" and self.autoStart and self.wave>0 and self.wave<#self.waves then
-  self.autoAt=self.autoAt or self.realTime+self.config.AutoStartDelay
-  if self.realTime>=self.autoAt then self.waveService:start();self.autoAt=nil end
- end
  self.lastTickMS=(os.clock()-started)*1000
 end
 function Game:snapshot()
+ local activeWaves,nextWaveIn=self.waveService:snapshot()
  local cards=nil
  if self.loadout then cards={};for i=1,6 do local u=self.loadout[i]
   if u and self.towerDefs[u.kind] then local stats=self.upgrade.stats({kind=u.kind,mutation=u.mutation,upgrades={}},self.towerDefs,self.statDefs);cards[i]={id=u.id,kind=u.kind,mutation=u.mutation,cost=stats.Cost,stats=stats}
@@ -211,8 +209,8 @@ function Game:snapshot()
  end
  local mini=self.minigames:snapshot(self.ownerID);local markers={}
  for _,e in pairs(self.enemies.units) do if e.hp>0 then table.insert(markers,{x=e.x,z=e.z,kind=e.kind,nextKey=e.path and e.path[e.index]}) end end
- return {loadout=cards,siege=self.siege and self.siege:snapshot(),time=self.time,realTime=self.realTime,speed=self.speed,autoStart=self.autoStart,autoRemaining=self.autoAt and math.max(0,self.autoAt-self.realTime) or nil,buildDuringWaves=self.config.BuildDuringWaves,milestoneInterval=self.config.MilestoneInterval,freeWallsRemaining=self.freeWallsRemaining,freeWallsTotal=self.config.FreeWalls,
- rallyReadyAt=self.rallyReadyAt,rallyCooldown=math.max(0,self.rallyReadyAt-self.time),waveEnemyTotal=#self.waveService.queue,waveTotal=#self.waveService.queue,
+ return {loadout=cards,siege=self.siege and self.siege:snapshot(),time=self.time,realTime=self.realTime,speed=self.speed,autoSkip=self.autoSkip,nextWaveIn=nextWaveIn,activeWaves=activeWaves,completedWaves=self.completedWaves,canSendNext=self.waveService:canSendNext(),buildDuringWaves=self.config.BuildDuringWaves,milestoneInterval=self.config.MilestoneInterval,freeWallsRemaining=self.freeWallsRemaining,freeWallsTotal=self.config.FreeWalls,
+ rallyReadyAt=self.rallyReadyAt,rallyCooldown=math.max(0,self.rallyReadyAt-self.time),waveEnemyTotal=self.waveService.totalLaunched,waveTotal=self.waveService.totalLaunched,
  coreShield=self.buffs.core and self.buffs.core.remaining or 0,buffs=self.buffs:snapshot(),minigames=mini,
  player={rallyReadyAt=self.rallyReadyAt,cameraMode=self.cameraModes[self.ownerID],sprinting=self.sprinting[self.ownerID],mini=mini,buffs=self.buffs:snapshot(),position=self.positions[self.ownerID]},enemyMarkers=markers,enemyPositions=markers,enemyGroups=markers,
  ownerID=self.ownerID,money=math.floor(self.money),health=self.health,phase=self.phase,wave=self.wave,

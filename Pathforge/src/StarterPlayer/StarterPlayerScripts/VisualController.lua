@@ -41,7 +41,7 @@ function V:placement(x,z,valid,rotation,mounted,radius)
 end
 function V:updateState(state,selected)
  self.currentPath=state.path
-  if self.lastPhase=="Combat" and (state.phase=="Preparation" or state.phase=="Victory") then self:effects({{x=state.goal.x,z=state.goal.z,tx=state.goal.x,tz=state.goal.z,kind="WaveComplete"}}) end
+ if self.lastPhase=="Combat" and state.phase=="Victory" and state.siege then self:effects({{x=state.goal.x,z=state.goal.z,tx=state.goal.x,tz=state.goal.z,kind="WaveComplete"}}) end
  self.lastPhase=state.phase
  local pathKey=tostring(self.pathOn)..state.routeMode..table.concat(state.path,",")
  if pathKey~=self.pathKey then

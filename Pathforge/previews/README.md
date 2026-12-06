@@ -1,4 +1,4 @@
-# Pathforge model and lobby references — v5
+# Pathforge model and lobby references — v6 (v5 geometry retained)
 
 ![New collection towers, source-derived render](collection-v5-towers.png)
 
@@ -8,7 +8,7 @@ The new tower image renders the same native geometry embedded in the game. The l
 
 The current native catalogue contains **21 reusable models / 494 visible parts**: nine playable towers, five enemies, a sentinel, wall, portal, core and three station buildings. Procedural lobby/environment, connecting wall combinations, Brawler evolution and repeated instances are additional geometry. All use native Parts/WedgeParts, with no external MeshIds, paid assets or textures. Six later tower designs are catalogue plans, not implemented models.
 
-Open the [current Studio ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/dist/Pathforge-Lobby-v5-Studio.zip), extract, then File → Open from File → Pathforge-Lobby-v5.rbxlx. The edit gallery displays the nine tower models. Press Play to enter the lobby. The insertable Pathforge-3D-Models.rbxmx pack has models only, not gameplay scripts.
+Open the [current Studio ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/dist/Pathforge-Continuous-v6-Studio.zip), extract, then File → Open from File → Pathforge-Continuous-v6.rbxlx. The edit gallery displays the nine tower models. Press Play to enter the lobby. The insertable Pathforge-3D-Models.rbxmx pack has models only, not gameplay scripts.
 
 Editable presentation scenes are collection-v5-towers.blend and lobby-v5-platforms.blend. Regenerate source geometry before rendering:
 

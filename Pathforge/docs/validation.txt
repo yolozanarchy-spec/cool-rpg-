@@ -11,7 +11,7 @@ PASS	Ground tower obstruction is attacked and destroyed
 PASS	Wall avoidance, healing, friendly retaliation and mounted immunity
 PASS	Sell clears summon data and manual repair charges correctly
 PASS	Victory, defeat, wave rewards, queued spawns and clean restart
-PASS	All 20 configured waves complete under deterministic test defense
+PASS	All 20 configured waves continue after one start with no intervening preparation
 PASS	Client prediction agrees with authoritative placement on sealing, mounts, and budgets
 PASS	No peaceful route still permits fighting through ground towers
 PASS	Summon retaliation and immunity of wall tower to a nearby berserker
@@ -46,10 +46,10 @@ PASS	Every role-specific stat perk is functional and contribution XP stays indep
 PASS	Credited kills apply actual-damage lifesteal, bounties and summon-owner healing only once
 PASS	Banker interest and dividends pay once on wave clear using authoritative money
 PASS	Active construction preserves routes for every enemy, rejects overlap and spends nothing on rejection
-PASS	Auto-start is opt-in, preserves first-wave preparation, has real-time delay and ends at victory
+PASS	Auto Skip preserves first-wave preparation, overlaps survivors and resets on restart
 PASS	1x to 5x speed scales defense simulation while station timing and hold heartbeat remain real-time
 PASS	All 16 wall masks classify and adjacency responds to removal
-PASS	Normal wave clear pays only validated partial station progress, even at 5x
+PASS	Intermediate clears preserve station progress; final victory settles validated partial progress at 5x
 RESULT	12	polish and milestone tests passed
 
 PASS	Three independent Snipers can occupy three of six slots with different chosen mutations
@@ -74,18 +74,34 @@ PASS	Expired lease takeover rejects stale saves instead of overwriting the newer
 PASS	Cloud loading failure creates explicit session-only state and never writes fallback starters over saved data
 RESULT	20	lobby, collection, mutation, batch-1 combat and persistence tests passed
 
-Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 0.23ms median / 1.88ms p95 / 20.48ms worst per real tick; 0.115s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
-Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 1.10ms median / 5.83ms p95 / 24.11ms worst per real tick; 0.104s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
-Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 0.41ms median / 3.76ms p95 / 25.80ms worst per real tick; 0.195s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
-Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 2.28ms median / 13.40ms p95 / 27.61ms worst per real tick; 0.187s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
-Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 1.03ms median / 7.04ms p95 / 39.73ms worst per real tick; 0.391s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
-Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 5.71ms median / 28.95ms p95 / 43.89ms worst per real tick; 0.376s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
+PASS	One manual start continues directly into later waves without a preparation phase
+PASS	Auto Skip waits for spawning plus three game seconds, keeps survivors and awards nothing for sending
+PASS	Manual send overlaps enemies but cannot discard pending spawns or exceed the final wave
+PASS	Out-of-order clears pay the original wave once; final victory waits for all older survivors
+PASS	Disabling Auto Skip cancels its countdown without deleting enemies or stopping normal continuation
+PASS	Enemy limits backpressure pending waves; no queued enemies are dropped or rewarded early
+PASS	Wave clears preserve sentinels, temporary buffs and active real-time mini-game sessions
+PASS	Auto Skip uses simulation time at 1x and 5x while station clocks remain real-time
+PASS	Auto Skip is owner-validated and boolean-only, unavailable in siege, and old Auto Play intents are rejected
+PASS	Collection rewards count actual overlapped clears once rather than the latest wave sent
+RESULT	10	continuous-wave and Auto Skip tests passed
+
+PASS: actual lobby/collection/combat/mini-game constructors and menu states; 87 live button labels; crate/mutation/Auto Skip callbacks
+Boundary: GUI test doubles validate properties/actions, not Roblox rendering, layout, controller focus or engine transport.
+PASS: negative control catches the original missing-label assignment
+
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 0.20ms median / 1.70ms p95 / 19.96ms worst per real tick; 0.105s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 1.23ms median / 6.10ms p95 / 20.83ms worst per real tick; 0.106s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 0.45ms median / 4.01ms p95 / 27.93ms worst per real tick; 0.212s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 2.62ms median / 15.83ms p95 / 30.39ms worst per real tick; 0.206s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 1.03ms median / 7.71ms p95 / 41.27ms worst per real tick; 0.398s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 5.84ms median / 30.56ms p95 / 46.46ms worst per real tick; 0.390s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
 Measurement boundary: excludes Roblox model motion, character physics, rendering, UI and network; these numbers do not establish Studio FPS or multiplayer capacity.
 
 PASS: 21 runtime model definitions / 494 parts; nine distinct towers, five enemies, finite dimensions, valid shapes/materials and support assets
 
 Authored 21 models / 494 native geometric parts
-PASS: /workspace/cool-rpg-/Pathforge/dist/Pathforge-Lobby-v5.rbxlx: 1,725,193 bytes, 48 exact scripts; 21 prebuilt models, visible showcase, 4 remotes
+PASS: /workspace/cool-rpg-/Pathforge/dist/Pathforge-Continuous-v6.rbxlx: 1,727,598 bytes, 48 exact scripts; 21 prebuilt models, visible showcase, 4 remotes
 
 PASS: delivered place/prefab pack: 21 models / 494 visible parts, exact sizes/positions, orthonormal transforms, canonical colors, valid pivots, visible edit-mode showcase
 

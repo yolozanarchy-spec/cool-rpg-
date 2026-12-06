@@ -14,7 +14,7 @@ local function label(parent,value,pos,size,font,color)
  local t=Instance.new("TextLabel");t.BackgroundTransparency=1;t.Position=pos;t.Size=size;t.Text=value;t.TextWrapped=true;t.Font=Enum.Font.GothamMedium;t.TextSize=font or 13;t.TextColor3=color or ink;t.TextXAlignment=Enum.TextXAlignment.Left;t.Parent=parent;return t
 end
 local function button(parent,value,pos,size,fn,color)
- local b=Instance.new("TextButton");b.Position=pos;b.Size=size;b.BackgroundColor3=color or Color3.fromRGB(47,70,72);b.TextColor3=ink;b.TextWrapped=true;b.Font=Enum.Font.GothamBold;b.TextSize=12;b.BorderSizePixel=0;b.Selectable=true;b.Parent=parent
+ local b=Instance.new("TextButton");b.Position=pos;b.Size=size;b.Text=value;b.BackgroundColor3=color or Color3.fromRGB(47,70,72);b.TextColor3=ink;b.TextWrapped=true;b.Font=Enum.Font.GothamBold;b.TextSize=12;b.BorderSizePixel=0;b.Selectable=true;b.Parent=parent
  local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,6);c.Parent=b;b.Activated:Connect(fn);return b
 end
 local function enabled(b,on) b.Active=on;b.Selectable=on;b.AutoButtonColor=on;b.TextTransparency=on and 0 or .5 end
@@ -53,9 +53,9 @@ function L.new(c)
  for i=1,6 do self.slots[i]=button(self.inventory,"",UDim2.fromOffset(18+(i-1)*150,59),UDim2.fromOffset(144,65),function() self.slot=i;self:refreshCollection(true) end) end
  label(self.inventory,"Select an owned unit; equip it into the highlighted slot. Duplicate kinds use separate unit IDs.",UDim2.fromOffset(20,131),UDim2.fromOffset(890,29),11,gold)
  local scroll=Instance.new("ScrollingFrame");scroll.Name="OwnedUnits";scroll.Position=UDim2.fromOffset(18,171);scroll.Size=UDim2.fromOffset(365,350);scroll.BackgroundTransparency=1;scroll.BorderSizePixel=0;scroll.ScrollBarThickness=5;scroll.Parent=self.inventory;self.unitList=scroll
- button(self.inventory,"←",UDim2.fromOffset(18,533),UDim2.fromOffset(65,34),function() self.page=math.max(1,self.page-1);self:refreshCollection(true) end)
+ button(self.inventory,"PREV",UDim2.fromOffset(18,533),UDim2.fromOffset(65,34),function() self.page=math.max(1,self.page-1);self:refreshCollection(true) end)
  self.pageText=label(self.inventory,"",UDim2.fromOffset(94,533),UDim2.fromOffset(210,34),12,gold)
- button(self.inventory,"→",UDim2.fromOffset(314,533),UDim2.fromOffset(65,34),function() local p=self.app and self.app.collection;if p then self.page=math.min(math.ceil(#p.units/12),self.page+1);self:refreshCollection(true) end end)
+ button(self.inventory,"NEXT",UDim2.fromOffset(314,533),UDim2.fromOffset(65,34),function() local p=self.app and self.app.collection;if p then self.page=math.min(math.ceil(#p.units/12),self.page+1);self:refreshCollection(true) end end)
  self.unitTitle=label(self.inventory,"Select a unit",UDim2.fromOffset(402,170),UDim2.fromOffset(504,38),20,gold)
  self.unitInfo=label(self.inventory,"",UDim2.fromOffset(402,212),UDim2.fromOffset(504,47),12)
  self.mutationButtons={};local keys={};for id in pairs(Mutations) do table.insert(keys,id) end;table.sort(keys)
@@ -107,7 +107,7 @@ function L:refreshCollection(force)
  for id,b in pairs(self.mutationButtons) do local d=Mutations[id];enabled(b,u~=nil and p.charts>0 and u.mutation~=id and not locked and (not d.combatOnly or (base and (base.Damage or base.SummonDamage))~=nil)) end
  self.equipButton.Text="EQUIP SELECTED UNIT TO SLOT "..self.slot;enabled(self.equipButton,u~=nil and not locked)
  enabled(self.buyRecruit,not locked and p.coins>=Catalog.RecruitCost and #p.units<Catalog.InventoryLimit);enabled(self.buyCrate,not locked and p.coins>=Catalog.CrateCost and #p.units<Catalog.InventoryLimit);enabled(self.buyChart,not locked and p.coins>=Catalog.ChartCost)
- self.recruitButton.Text="Recruit: "..Catalog.Active[self.recruit].."  ↻"
+ self.recruitButton.Text="Tower: "..Catalog.Active[self.recruit].." (change)"
 end
 function L:sync(app,state)
  self.app=app;local playing=app.screen=="Match";local attacking=playing and app.role=="Attacker"
