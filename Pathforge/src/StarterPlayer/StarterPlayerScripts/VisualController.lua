@@ -73,10 +73,10 @@ function V:effects(effects)
   local slot=nil
   for i,s in ipairs(self.pool) do if i>self.activeLimit then break end;if s.life<=0 then slot=s;break end end
   if not slot then break end
-  local burst=e.kind=="AllyDeath" or e.kind=="Death" or e.kind=="LevelUp" or e.kind=="Income" or e.kind=="StationComplete" or e.kind=="Rally" or e.kind=="WaveComplete"
+  local burst=e.kind=="Teleport" or e.kind=="PortalWarning" or e.kind=="Spikes" or e.kind=="AllyDeath" or e.kind=="Death" or e.kind=="LevelUp" or e.kind=="Income" or e.kind=="StationComplete" or e.kind=="Rally" or e.kind=="WaveComplete"
   slot.total=burst and .45 or .18;slot.life=slot.total;slot.burst=burst;slot.origin=self:pos(e.x,e.z,2)
   slot.part.Shape=burst and Enum.PartType.Ball or Enum.PartType.Block
-  slot.part.Color=if e.kind=="Enemy" or e.kind=="Death" then Color3.fromRGB(255,142,108) elseif e.kind=="Repair" or e.kind=="Heal" or e.kind=="StationComplete" then Color3.fromRGB(107,238,180) elseif e.kind=="Sniper" or e.kind=="Chain" or e.kind=="RoyalShot" or e.kind=="AllyDeath" then Color3.fromRGB(140,217,255) elseif e.kind=="Summon" or e.kind=="Tesla" then Color3.fromRGB(197,158,250) elseif e.kind=="Pyromancer" or e.kind=="Artillery" then Color3.fromRGB(255,156,77) elseif e.kind=="Cryomancer" then Color3.fromRGB(155,235,255) else Color3.fromRGB(247,226,158)
+  slot.part.Color=if e.kind=="Enemy" or e.kind=="Death" then Color3.fromRGB(255,142,108) elseif e.kind=="Repair" or e.kind=="Heal" or e.kind=="StationComplete" then Color3.fromRGB(107,238,180) elseif e.kind=="Sniper" or e.kind=="Chain" or e.kind=="RoyalShot" or e.kind=="AllyDeath" or e.kind=="Teleport" then Color3.fromRGB(140,217,255) elseif e.kind=="Summon" or e.kind=="Tesla" then Color3.fromRGB(197,158,250) elseif e.kind=="Pyromancer" or e.kind=="Artillery" or e.kind=="PortalWarning" or e.kind=="Spikes" then Color3.fromRGB(255,156,77) elseif e.kind=="Cryomancer" then Color3.fromRGB(155,235,255) else Color3.fromRGB(247,226,158)
   if burst then slot.part.Size=Vector3.one;slot.part.Position=slot.origin
   else beam(slot.part,self:pos(e.x,e.z,3),self:pos(e.tx,e.tz,2),e.kind=="Critical" and .3 or .15) end
   slot.part.Transparency=.15

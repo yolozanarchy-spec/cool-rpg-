@@ -151,24 +151,24 @@ PASS: actual lobby/collection/combat/mini-game constructors and menu states; 426
 Boundary: GUI test doubles validate properties/actions, not Roblox rendering, layout, controller focus or engine transport.
 PASS: negative control catches the original missing-label assignment
 
-Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 0.21ms median / 2.00ms p95 / 23.81ms worst per real tick; 0.118s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
-Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 1.18ms median / 6.99ms p95 / 24.83ms worst per real tick; 0.115s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
-Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 0.44ms median / 3.84ms p95 / 32.26ms worst per real tick; 0.218s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
-Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 2.42ms median / 16.01ms p95 / 31.61ms worst per real tick; 0.223s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
-Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 1.06ms median / 8.29ms p95 / 46.81ms worst per real tick; 0.435s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
-Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 6.40ms median / 34.21ms p95 / 51.79ms worst per real tick; 0.447s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 0.20ms median / 1.92ms p95 / 22.51ms worst per real tick; 0.112s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 1.08ms median / 6.73ms p95 / 22.97ms worst per real tick; 0.110s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 0.42ms median / 3.90ms p95 / 29.49ms worst per real tick; 0.210s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 2.29ms median / 15.84ms p95 / 31.69ms worst per real tick; 0.210s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 1.05ms median / 8.59ms p95 / 45.64ms worst per real tick; 0.439s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 5.81ms median / 33.47ms p95 / 49.83ms worst per real tick; 0.418s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
 Measurement boundary: excludes Roblox model motion, character physics, rendering, UI and network; these numbers do not establish Studio FPS or multiplayer capacity.
 
-King simulation only: 1x / 20.0s game time / 50 starting enemies / peak 36 Royal allies; 0.30ms median / 2.82ms p95 / 17.33ms worst per real tick; 6 shared ally fields built
-King simulation only: 5x / 20.0s game time / 50 starting enemies / peak 36 Royal allies; 1.70ms median / 8.95ms p95 / 23.02ms worst per real tick; 6 shared ally fields built
-King simulation only: 1x / 20.0s game time / 100 starting enemies / peak 36 Royal allies; 0.42ms median / 5.08ms p95 / 24.63ms worst per real tick; 7 shared ally fields built
-King simulation only: 5x / 20.0s game time / 100 starting enemies / peak 36 Royal allies; 2.29ms median / 16.04ms p95 / 25.49ms worst per real tick; 7 shared ally fields built
+King simulation only: 1x / 20.0s game time / 50 starting enemies / peak 36 Royal allies; 0.28ms median / 2.09ms p95 / 16.30ms worst per real tick; 6 shared ally fields built
+King simulation only: 5x / 20.0s game time / 50 starting enemies / peak 36 Royal allies; 1.50ms median / 9.19ms p95 / 36.88ms worst per real tick; 6 shared ally fields built
+King simulation only: 1x / 20.0s game time / 100 starting enemies / peak 36 Royal allies; 0.39ms median / 3.39ms p95 / 23.67ms worst per real tick; 7 shared ally fields built
+King simulation only: 5x / 20.0s game time / 100 starting enemies / peak 36 Royal allies; 2.06ms median / 15.46ms p95 / 25.97ms worst per real tick; 7 shared ally fields built
 Boundary: synthetic army timings are not Studio FPS, viewport, replication, physics or save-budget measurements.
 
 PASS: 25 runtime model definitions / 579 parts; ten distinct towers and three Royal troop types, five enemies, finite dimensions, valid shapes/materials and support assets
 
 Authored 25 models / 579 native geometric parts
-PASS: /workspace/cool-rpg-/Pathforge/dist/Pathforge-Terrain-v9.rbxlx: 2,040,121 bytes, 60 exact scripts; 25 prebuilt models, visible showcase, 4 remotes
+PASS: /workspace/cool-rpg-/Pathforge/dist/Pathforge-Terrain-v9.rbxlx: 2,040,259 bytes, 60 exact scripts; 25 prebuilt models, visible showcase, 4 remotes
 
 PASS: delivered place/prefab pack: 25 models / 579 visible parts, exact sizes/positions, orthonormal transforms, canonical colors, valid pivots, visible edit-mode showcase
 
