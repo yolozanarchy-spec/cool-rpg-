@@ -1,4 +1,4 @@
-PASS: all 38 actual Luau sources compiled.
+PASS: all 48 actual Luau sources compiled.
 
 PASS	Preparation is idle and unauthorized economy requests fail
 PASS	Spawn, core, boundary validation and post-start locking
@@ -52,19 +52,41 @@ PASS	All 16 wall masks classify and adjacency responds to removal
 PASS	Normal wave clear pays only validated partial station progress, even at 5x
 RESULT	12	polish and milestone tests passed
 
-Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 0.19ms median / 1.65ms p95 / 19.36ms worst per real tick; 0.101s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
-Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 1.01ms median / 6.22ms p95 / 20.36ms worst per real tick; 0.100s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
-Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 0.39ms median / 3.36ms p95 / 26.07ms worst per real tick; 0.189s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
-Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 2.21ms median / 13.77ms p95 / 29.07ms worst per real tick; 0.190s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
-Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 0.99ms median / 6.89ms p95 / 40.25ms worst per real tick; 0.376s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
-Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 5.73ms median / 28.85ms p95 / 43.70ms worst per real tick; 0.389s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
+PASS	Three independent Snipers can occupy three of six slots with different chosen mutations
+PASS	Inventory swaps slots without cloning ownership; invalid or busy actions never spend resources
+PASS	All nine active towers are equal-weight crate outcomes; planned towers cannot be sold as drops
+PASS	Crates, direct recruitment and charts cannot overspend or exceed inventory limits
+PASS	Stored profiles are sanitized and snapshots cannot mutate owned unit state
+PASS	Eight mutations have exact tradeoffs, separate XP and four Gambler milestone offers
+PASS	Frozen match loadouts resolve server-side; mutation costs, health, refunds and mounted range agree
+PASS	Pyromancer splash burns refresh per source and stop after expiry without duplicate kill rewards
+PASS	Cryomancer freezes after three hits, stops movement/attacks and has freeze immunity
+PASS	Tesla damages distinct chain targets once; Artillery respects its dead zone and area damage
+PASS	First arrival on either PvP side owns settings and joining stays locked until confirmation
+PASS	Both teams must ready; only their immutable agreed settings and defender loadout enter the match
+PASS	Queue host departure transfers setup authority, clears readiness and prevents an unconfirmed join
+PASS	Solo starts alone; active battlefield and reserved siege seats cannot be overwritten
+PASS	Siege preparation auto-starts, only red spends bounded energy and there are no automatic PvE sends
+PASS	PvP timer awards blue victory, core destruction awards red, forfeit pays no completion reward
+PASS	Normal solo wave rewards are issued once and abandoned early runs cannot claim victory currency
+PASS	Repository leases block concurrent sessions and save the sanitized collection on release
+PASS	Expired lease takeover rejects stale saves instead of overwriting the newer account
+PASS	Cloud loading failure creates explicit session-only state and never writes fallback starters over saved data
+RESULT	20	lobby, collection, mutation, batch-1 combat and persistence tests passed
+
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 0.23ms median / 1.88ms p95 / 20.48ms worst per real tick; 0.115s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 1.10ms median / 5.83ms p95 / 24.11ms worst per real tick; 0.104s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 0.41ms median / 3.76ms p95 / 25.80ms worst per real tick; 0.195s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 2.28ms median / 13.40ms p95 / 27.61ms worst per real tick; 0.187s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 1.03ms median / 7.04ms p95 / 39.73ms worst per real tick; 0.391s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 5.71ms median / 28.95ms p95 / 43.89ms worst per real tick; 0.376s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
 Measurement boundary: excludes Roblox model motion, character physics, rendering, UI and network; these numbers do not establish Studio FPS or multiplayer capacity.
 
-PASS: 17 runtime model definitions / 384 parts; five distinct towers, five enemies, finite dimensions, valid shapes/materials and support assets
+PASS: 21 runtime model definitions / 494 parts; nine distinct towers, five enemies, finite dimensions, valid shapes/materials and support assets
 
-Authored 17 models / 384 native geometric parts
-PASS: /workspace/cool-rpg-/Pathforge/dist/Pathforge-Polish-v4.rbxlx: 1,330,629 bytes, 38 exact scripts; 17 prebuilt models, visible showcase, 4 remotes
+Authored 21 models / 494 native geometric parts
+PASS: /workspace/cool-rpg-/Pathforge/dist/Pathforge-Lobby-v5.rbxlx: 1,725,193 bytes, 48 exact scripts; 21 prebuilt models, visible showcase, 4 remotes
 
-PASS: delivered place/prefab pack: 17 models / 384 visible parts, exact sizes/positions, orthonormal transforms, canonical colors, valid pivots, visible edit-mode showcase
+PASS: delivered place/prefab pack: 21 models / 494 visible parts, exact sizes/positions, orthonormal transforms, canonical colors, valid pivots, visible edit-mode showcase
 
-Roblox Studio, live client UI/camera, and live replication were NOT tested.
+Roblox Studio, physical lobby pads, live UI/camera/controller/multiplayer, and actual DataStore operations were NOT tested.

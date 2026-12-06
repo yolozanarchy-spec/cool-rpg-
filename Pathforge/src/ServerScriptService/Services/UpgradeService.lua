@@ -1,4 +1,5 @@
 local M=require(if script then script.Parent.MilestoneService else "./MilestoneService")
+local Mutations=require(if script then script.Parent.MutationService else "./MutationService")
 local U={}
 function U.stats(t,defs,statDefs)
  local out=table.clone(defs[t.kind])
@@ -6,12 +7,13 @@ function U.stats(t,defs,statDefs)
   local d=statDefs[name];local base=out[name] or 0
   out[name]=math.max(d.Min or 0,base*(1+(d.Step or 0)*count)+(d.Add or 0)*count)
  end
- M.apply(t,out)
+ Mutations.apply(t,out);M.apply(t,out)
  if t.wall then out.Range*=.5 end
  return out
 end
 function U.xp(t,amount,config)
  if amount<=0 then return end
+ amount*=Mutations.xp(t.mutation)
  if M.has(t,"mentor") then amount*=1.5 end
  t.xp+=amount
  while t.xp>=t.nextXP do t.xp-=t.nextXP;t.level+=1;t.points+=1;t.nextXP=math.floor(t.nextXP*1.25+.5) end

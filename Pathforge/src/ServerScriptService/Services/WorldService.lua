@@ -71,6 +71,7 @@ end
 function World:tower(t)
  local model=Factory.spawn(t.kind,self.Towers,CFrame.new(self:position(t.x,t.z,t.wall and 5 or 0))*CFrame.Angles(0,math.rad(t.rotation+180),0))
  model.Name=t.kind.."_"..t.id;model:SetAttribute("GridX",t.x);model:SetAttribute("GridZ",t.z);model:SetAttribute("TowerID",t.id)
+ model:SetAttribute("Mutation",t.mutation or "");model:SetAttribute("CollectionUnitID",t.unitID or "")
  local color=Color3.new(table.unpack(self.g.towerDefs[t.kind].Color))
  Factory.evolve(model,t)
  local text=label(model.PrimaryPart,"",color:Lerp(Color3.new(1,1,1),.5))

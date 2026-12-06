@@ -13,6 +13,7 @@ function E:update(dt)
  for id,e in pairs(self.units) do
   if e.hp<=0 then self.units[id]=nil;continue end
   local p=e.profile;e.cooldown=math.max(0,e.cooldown-dt);e.decision-=dt
+  if (e.frozenUntil or 0)>g.time then continue end
   if p.Healing then for _,other in ipairs(g.spatial:query(e.x,e.z,p.HealRange/cell)) do if other~=e then local old=other.hp;other.hp=math.min(other.maxHP,other.hp+p.Healing*dt)
    if other.hp>old and g.time>=(e.healFxAt or 0) then g:effect(e.x,e.z,other.x,other.z,"Heal");e.healFxAt=g.time+1 end end end end
   -- Keep obstruction/summon targets until they die or leave engagement range.

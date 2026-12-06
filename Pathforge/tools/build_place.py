@@ -3,7 +3,7 @@ from pathlib import Path
 from lxml import etree
 import argparse, math, json, subprocess, sys
 ROOT=Path(__file__).resolve().parents[1]
-parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,default=ROOT/'dist'/'Pathforge-Polish-v4.rbxlx');args=parser.parse_args()
+parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,default=ROOT/'dist'/'Pathforge-Lobby-v5.rbxlx');args=parser.parse_args()
 subprocess.run([sys.executable,str(ROOT/'tools/create_models.py')],check=True)
 models=json.loads((ROOT/'assets/models.json').read_text())['models']
 root=etree.Element('roblox',version='4')
@@ -78,23 +78,25 @@ def directory(parent,path):
    item(parent,cls,name,f.read_text())
 workspace,wp=item(root,'Workspace','Workspace');camera,cp=item(workspace,'Camera','Camera');val(wp,'Ref','CurrentCamera',camera.get('referent'))
 # Fixed editor camera facing the display. Runtime uses its strategy CameraController.
-pos=(0,39,46);target=(0,1,0)
+pos=(0,56,62);target=(0,1,-10)
 def norm(a):l=math.sqrt(sum(v*v for v in a));return [v/l for v in a]
 def cross(a,b):return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 back=norm([pos[i]-target[i] for i in range(3)]);right=norm(cross([0,1,0],back));up=cross(back,right)
 cf(cp,'CFrame',pos,[[right[i],up[i],back[i]] for i in range(3)]);cf(cp,'Focus',target,matrix((0,0,0)));val(cp,'float','FieldOfView',52)
 gallery,_=item(workspace,'Folder','ModelShowcase')
-floor,fp=block(gallery,'Display platform',(0,-.35,0),(44,.7,44),(.11,.17,.19));fp.find('bool[@name="CanCollide"]').text='true'
-for x in range(-20,21,4):block(gallery,'Grid line',(x,.015,0),(.035,.025,42),(.20,.30,.31))
-for z in range(-20,21,4):block(gallery,'Grid line',(0,.015,z),(42,.025,.035),(.20,.30,.31))
+floor,fp=block(gallery,'Display platform',(0,-.35,0),(64,.7,76),(.11,.17,.19));fp.find('bool[@name="CanCollide"]').text='true'
+for x in range(-32,33,4):block(gallery,'Grid line',(x,.015,0),(.035,.025,74),(.20,.30,.31))
+for z in range(-32,33,4):block(gallery,'Grid line',(0,.015,z),(62,.025,.035),(.20,.30,.31))
 for i,name in enumerate(('Brawler','Sniper','Summoner','Banker','Engineer')):
  m,anchor=model(gallery,name,((i-2)*7,0,-6),face_camera=True);label(anchor,name.upper())
 for i,name in enumerate(('Walker','Runner','Tank','Berserker','Healer')):
  m,anchor=model(gallery,name,((i-2)*7,0,7),face_camera=True);label(anchor,name.upper(),3.8)
-model(gallery,'Wall',(18,0,-3),face_camera=True);m,anchor=model(gallery,'Sniper',(18,5,-3),prefix='WallMountedSniper',face_camera=True);label(anchor,'PROTECTED SNIPER',5.7)
-m,anchor=model(gallery,'Core',(18,0,8),face_camera=True);label(anchor,'BASTION CORE',6)
+model(gallery,'Wall',(25,0,-3),face_camera=True);m,anchor=model(gallery,'Sniper',(25,5,-3),prefix='WallMountedSniper',face_camera=True);label(anchor,'PROTECTED SNIPER',5.7)
+m,anchor=model(gallery,'Core',(25,0,8),face_camera=True);label(anchor,'BASTION CORE',6)
+for i,name in enumerate(('Pyromancer','Cryomancer','Tesla','Artillery')):
+ m,anchor=model(gallery,name,((i-1.5)*10,0,-18),face_camera=True);label(anchor,name.upper(),5.5)
 for x,name,title in [(-14,'BlacksmithStation','BLACKSMITH'),(0,'MiningStation','MINING GUILD'),(14,'ChargingStation','CORE CHARGING')]:
- m,anchor=model(gallery,name,(x,0,-17),face_camera=True);label(anchor,title,6)
+ m,anchor=model(gallery,name,(x,0,-31),face_camera=True);label(anchor,title,6)
 # Prebuilt reusable Parts in ServerStorage: visible in Explorer and cloned at runtime.
 ss,sp=item(root,'ServerStorage','ServerStorage');library,_=item(ss,'Folder','PathforgeModels')
 for name in models:model(library,name)
@@ -108,7 +110,7 @@ players,pp=item(root,'Players','Players');val(pp,'bool','CharacterAutoLoads',Tru
 args.output.parent.mkdir(parents=True,exist_ok=True);xml=etree.tostring(root,xml_declaration=True,encoding='utf-8',pretty_print=True);args.output.write_bytes(xml)
 # The generic alias follows the latest build; version-2 artifacts remain untouched.
 (ROOT/'dist/Pathforge.rbxlx').write_bytes(xml)
-(ROOT/'dist/Pathforge-Polish-v4.rbxlx').write_bytes(xml)
+(ROOT/'dist/Pathforge-Lobby-v5.rbxlx').write_bytes(xml)
 # A separate insertable asset pack (not the playable place).
 pack=etree.Element('roblox',version='4')
 folder,_=item(pack,'Folder','PathforgeModels')
@@ -119,6 +121,6 @@ assert sorted(actual)==sorted(expected)
 assert len(parsed.findall('.//Item[@class="Script"]'))==1 and len(parsed.findall('.//Item[@class="LocalScript"]'))==1
 assert len(parsed.findall('.//Item[@class="RemoteEvent"]'))==4
 assert parsed.find('.//Item[@class="Players"]/Properties/bool[@name="CharacterAutoLoads"]').text=='true'
-lib=parsed.find('.//Item[@class="ServerStorage"]/Item[@class="Folder"]');assert len(lib.findall('Item[@class="Model"]'))==17
+lib=parsed.find('.//Item[@class="ServerStorage"]/Item[@class="Folder"]');assert len(lib.findall('Item[@class="Model"]'))==21
 assert parsed.find('.//Item[@class="Workspace"]/Item[@class="Folder"]/Item[@class="Model"]') is not None
-print(f'PASS: {args.output}: {len(xml):,} bytes, {len(actual)} exact scripts; 17 prebuilt models, visible showcase, 4 remotes')
+print(f'PASS: {args.output}: {len(xml):,} bytes, {len(actual)} exact scripts; 21 prebuilt models, visible showcase, 4 remotes')

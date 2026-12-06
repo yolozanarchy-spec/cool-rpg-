@@ -1,10 +1,10 @@
-# Testing and acceptance evidence — polish v4
+# Testing and acceptance evidence — lobby/collection v5
 
-The Linux build environment cannot run Roblox Studio. **Studio loading, normal avatar movement, engine camera collision, ProximityPrompt input, controller navigation, UI layout and live RemoteEvent transport remain unrun integration tests.** Compilation and simulation checks below do not establish those behaviors.
+The Linux build environment cannot run Roblox Studio. **Studio loading, physical lobby platforms, avatar movement, camera collision, prompts, controller/UI navigation, multiplayer remotes, live DataStore loading/leases/saves and shutdown handling remain unrun integration tests.** Compilation and simulation checks below do not establish those behaviors.
 
 ## Reproducible automated checks
 
-Run `python3 tools/verify.py --luau-bin /path/to/official/luau/tools`. The script compiles every actual source, runs the original simulation tests, the mandatory interactive, mini-game and polish suites, the synthetic benchmark and model catalogue checks, then rebuilds and reads the delivered XML place. It stops at a failing command and preserves its exit code. `docs/validation.txt` records the current successful command output and counts; use that file rather than an earlier prototype's test count.
+Run `python3 tools/verify.py --luau-bin /path/to/official/luau/tools`. The script compiles every actual source, runs the original simulation tests, the mandatory interactive, mini-game, polish and lobby/collection suites, the synthetic benchmark and model catalogue checks, then rebuilds and reads the delivered XML place. It stops at a failing command and preserves its exit code. `docs/validation.txt` records the current successful command output and counts; use that file rather than an earlier prototype's test count.
 
 - Original simulation assertions cover authority, invalid inputs, spawn/core/boundary locking, overlap and budget validation, unsealed wall connectivity, exact mounted range, protected mounts, wall collapse, the configurable 50% routing decision, navigation caching, all five tower roles, independent progression, damage/healing, repairs, selling, wave queues and victory/defeat/restart.
 - `tests/update.luau` covers the new deterministic server gameplay rules. Read its named assertions and the current log for the exact executed cases; a UI existing is not counted as a passing test.
@@ -17,7 +17,7 @@ Do not interpret unexecuted Studio checks as passed or skipped. No test runner s
 
 ## Studio acceptance checklist — unrun here
 
-Use a fresh local test place and record both server and client **View → Output**. Open the v4 place with **File → Open from File**, then use **Play (F5)**, not Run, for the normal client. Keep the pre-update backup available.
+Use a fresh local test place and record both server and client **View → Output**. Open the v5 place with **File → Open from File**, then use **Play (F5)**, not Run, for the normal client. Keep the pre-update backup available.
 
 ### Character and cameras
 
@@ -52,8 +52,8 @@ Use a fresh local test place and record both server and client **View → Output
 ### Regression, lifecycle and performance
 
 19. Test wave spawning/mixed types, intelligent detours/fighting corridors, healing, summons, Banker income during combat only and Engineer repairs. Play/tune all 20 waves and the last siege Tank. Automated queue completion is not balance testing.
-20. Force defeat, restart and repeat after victory. Check old enemies/summons, effects, selected panels, avatar placement, mini-game sessions, buffs, shields and match-specific cooldowns all reset appropriately. Respawning alone must not reset match data.
-21. Use **Test → Server & Clients** with a defender and spectator. Try unauthorized purchases, foreign tower actions, forged player positions, fake reward/score/damage fields, malformed numbers/tables, replayed sessions and request bursts. Code-level rejection tests do not replace this live transport test.
+20. Force defeat, return to the lobby, start a fresh run and repeat after victory. Check old enemies/summons, effects, selected panels, avatar placement, mini-game sessions, buffs, shields and match-specific cooldowns all reset appropriately. Respawning alone must not reset match data.
+21. Use **Test → Server & Clients** with red, blue and an extra lobby player. Confirm only participants receive battlefield state and each player receives only their own collection. Try unauthorized purchases, foreign tower actions, forged player positions, fake reward/score/damage fields, malformed numbers/tables, replayed sessions and request bursts. Code-level rejection tests do not replace this live transport test.
 22. Profile 50, 100 and 200 simultaneous enemies with real models and UI using MicroProfiler. Record server/client frame time, script time, memory and replication bandwidth. Watch navigation rebuild counts, object cleanup and network traffic rather than inferring performance from a synthetic CLI test.
 
 ## Additional v4 acceptance checks — unrun in Studio
@@ -62,13 +62,29 @@ Use a fresh local test place and record both server and client **View → Output
 24. Reach levels 10/20/30 on each tower in a temporary Studio test fixture. Confirm three compatible fixed offers, exactly one choice per milestone, no duplicated owned ability, independent raw points and no spectator authority. Verify chain hits, +0.1 kill growth, doubled upgraded range with exact wall penalty, repairs/overclock, Banker payments and current/new sentinel benefits in engine.
 25. Use Auto before wave one: it must wait for a manual start. Clear a wave, confirm a real 10-second countdown, turn Auto off/on and start manually during the countdown. Verify no double wave starts and no auto-start after victory/defeat. Restart resets Auto off and speed 1×.
 26. Compare 1×–5× combat: movement/spawning/attacks/summons/income/repair/buffs accelerate together, but avatar controls and mini-game timing remain usable in real time. Check actual hold repair at 5× with repeated renewal. Clear a wave midway through a scored mini-game: pay only validated partial progress once; cancellation, range loss and defeat pay nothing.
-27. Join from edit gallery and from Rojo with no prebuilt library. Verify all 17 native prefabs, original footprints/mount heights, village prompts/cooldowns, boundary, portal/core and no decoration blocking movement/navigation. Grid is visible only when constructing/relocating.
+27. Join from edit gallery and from Rojo with no prebuilt library. Verify all 21 native prefabs, original footprints/mount heights, village prompts/cooldowns, boundary, portal/core and no decoration blocking movement/navigation. Grid is visible only when constructing/relocating.
 28. Build all 16 wall neighbor masks, mount a tower, remove adjacent walls and remove its support. Appearance updates without changing routing/immunity or losing tower progression. Inspect Brawler at levels 5/10/15/20 and after armor/damage investment. Other towers keep their base designs.
 29. Inspect enemy walk/attack/death, tower recoil/crystal/gear/arm movement, critical/heal/repair/income/level/wave feedback, and station completion. Toggle all art qualities and sound during a busy wave; animation/effect counts stay bounded, clean up, and never move authoritative roots or apply damage. Verify late-streamed models and destroyed/remade towers.
 30. Navigate the new milestone modal, speed/auto/quality/sound controls and portraits using a controller. Mouse/RT must not place through a modal. Recheck small/narrow viewports and scrollable stat lists; live layout and touch remain unverified.
 31. Profile 1× and 5× at 50/100/200 enemies in Studio, including models, animation, pooled UI, replication and shadows. The CLI benchmark excludes these costs. Capture real screenshots only after these engine checks run; current reference PNGs are explicitly labeled renders.
 
 The automated polish suite has 12 named tests covering these server-side invariants, including all 24 catalogue IDs/role compatibility, stable offer selection, once-only kill growth, mounted range, actual attack modifiers, role stats/current summon health, bounty/lifesteal, interest, active construction, real clocks, auto lifecycle, all wall masks and partial station settlement. These assertions do not validate the visual/input engine adapters.
+
+## Lobby/collection v5 acceptance — unrun in Roblox Studio
+
+32. Open the new place, inspect all nine tower designs in the edit gallery, then Play. Confirm every joining/respawning avatar arrives in the separate lobby, can walk to each platform and is not teleported into an unrelated active match. Test pad activation with actual server-observed positions, jumping and stepping off/on.
+33. Green starts a solo run using exactly the selected six-slot loadout. New/lobby players cannot buy towers on its battlefield. The first wave remains manual; solo Auto, 1x-5x speed, stations and combat building still work. Return clears old HUD/selection/effects/camera state and pays only actual cleared-wave meta rewards.
+34. Test first-host authority from BOTH red and blue. A second client must be rejected before host confirmation. Invalid presets/foreign host actions cannot change settings. After confirmation the other side joins; a filled side rejects extras. Both Ready are required. Loadout edits are blocked while queued and during a match.
+35. Cancel/disconnect the host before/after confirmation. With another queued player, that player becomes host, readiness clears and joining is locked until reconfirmed. Without one, the room clears. Check setup/open timeouts and that an active battlefield/reserved siege room cannot be overwritten by another launch.
+36. In a live siege, verify agreed gold/preparation/duration, red energy/sends/cooldown/cap, absence of automatic normal-wave spawns, fixed 1x, blue building/mini-games and red's inability to mutate towers. Core destruction gives red victory, timeout blue victory, and leaving forfeits without completion payout. Results/cleanup return everyone to the lobby once.
+37. On platform three, equip three distinct Sniper IDs into three slots and choose three different compatible mutations using charts. The same ID swaps rather than duplicates slots. Check replacement consumes one chart, identical reapplication/invalid roles cost nothing, missing charts/currency are rejected, and inventory portrait pagination/focus works with a gamepad.
+38. Open crates and recruit specific units. Only the nine implemented towers may appear. Displayed costs and equal 1/9 crate odds must match authority; the six planned towers remain visibly unavailable. Try forged unit IDs, slots, mutation names, coin amounts, rewards, NaN, tables, request bursts and inventory-cap purchases. None may create arbitrary items/resources.
+39. Place mutated units: verify actual gold cost/HP/range/output, paid-cost refunds, raw upgrade math, exact mounted range, Prodigy XP, Gambler's FOUR accessible choice cards and independent per-instance progression. Relocation/support collapse preserve metadata. Changing a lobby profile must never alter a running copied loadout.
+40. Verify Pyromancer splash/refreshing burn, Cryomancer freeze/immunity, Tesla distinct-target chaining and Artillery dead zone/area damage with real visuals/health bars. Check new native models and portraits in both ground/mounted positions. Profile status work with 50/100/200 enemies, including source caps/cleanup.
+41. In a separate published test experience, verify cloud load/save/rejoin, owned IDs/loadout/mutations/currency, 45-second refresh, departure/shutdown saves and concurrent-account locking. Simulate unavailable APIs and failed writes: the UI must state session-only/pending, never overwrite old cloud data with starters, and stale lease owners must fail to save. Run appropriate Studio API-access settings only for that test experience. Fake-backend tests are not live DataStore evidence.
+42. Recheck all lobby/settings/inventory/attack/defense screens at supported viewport sizes, keyboard/mouse and controller. Ensure no world placement through collection/perk panels and no lobby input captured by combat bindings. Capture genuine gameplay screenshots only after these engine checks run; the included PNGs are labeled renders.
+
+`tests/lobby.luau` adds 20 named headless tests for inventory/slot independence, costs/ownership/compatibility/caps, all eight mutation tradeoffs, server-frozen loadouts, batch-one combat, first-host locking/readiness/transfer, solo reservation, siege energy/win/forfeit/reward lifecycle, and fake-backend profile leases/failure handling. Together with the inherited 44 behavior cases this is 64, plus source compilation and geometry/build checks. No visual/input test is inferred from those assertions.
 
 ## Reporting a failure
 

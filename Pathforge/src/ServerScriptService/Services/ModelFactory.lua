@@ -16,14 +16,14 @@ function Factory.create(kind,parent)
   else if d.shape~="Wedge" then p.Shape=d.shape=="Ball" and Enum.PartType.Ball or Enum.PartType.Block end;p.Size=size end
   p.CFrame=cf;p.Parent=model
  end
- model:SetAttribute("ModelVersion",4);model:SetAttribute("Role",data.role);model.Parent=parent
+ model:SetAttribute("ModelVersion",5);model:SetAttribute("Role",data.role);model.Parent=parent
  return model
 end
 function Factory.spawn(kind,parent,cf,scale)
  local library=game:GetService("ServerStorage"):FindFirstChild("PathforgeModels")
  local prefab=library and library:FindFirstChild(kind)
  local model=if prefab then prefab:Clone() else Factory.create(kind,nil)
- model:SetAttribute("ModelVersion",4);model:SetAttribute("ArtKind",kind);model:SetAttribute("Role",Definitions[kind].role);model.Parent=parent
+ model:SetAttribute("ModelVersion",5);model:SetAttribute("ArtKind",kind);model:SetAttribute("Role",Definitions[kind].role);model.Parent=parent
  if scale and scale~=1 then model:ScaleTo(scale) end
  model:PivotTo(cf);return model
 end

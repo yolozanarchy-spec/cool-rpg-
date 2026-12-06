@@ -1,6 +1,6 @@
 local V={};V.__index=V
 -- One reused built-in sound and a global throttle keep feedback bounded.
-local cues={Brawler={.75,.08},Sniper={1.65,.10},Summon={1.25,.07},Critical={1.8,.16},Death={.60,.08},Heal={1.2,.06},Repair={1.05,.05},Income={1.9,.05},LevelUp={1.35,.20},StationComplete={1.5,.18},WaveComplete={.9,.20}}
+local cues={Pyromancer={.7,.08},Cryomancer={1.5,.06},Tesla={1.8,.08},Artillery={.55,.11},Brawler={.75,.08},Sniper={1.65,.10},Summon={1.25,.07},Critical={1.8,.16},Death={.60,.08},Heal={1.2,.06},Repair={1.05,.05},Income={1.9,.05},LevelUp={1.35,.20},StationComplete={1.5,.18},WaveComplete={.9,.20}}
 local function part(parent,name,size,color)
  local p=Instance.new("Part");p.Name=name;p.Size=size;p.Color=color;p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.Material=Enum.Material.Neon;p.CastShadow=false;p.Parent=parent;return p
 end
@@ -76,7 +76,7 @@ function V:effects(effects)
   local burst=e.kind=="Death" or e.kind=="LevelUp" or e.kind=="Income" or e.kind=="StationComplete" or e.kind=="Rally" or e.kind=="WaveComplete"
   slot.total=burst and .45 or .18;slot.life=slot.total;slot.burst=burst;slot.origin=self:pos(e.x,e.z,2)
   slot.part.Shape=burst and Enum.PartType.Ball or Enum.PartType.Block
-  slot.part.Color=if e.kind=="Enemy" or e.kind=="Death" then Color3.fromRGB(255,142,108) elseif e.kind=="Repair" or e.kind=="Heal" or e.kind=="StationComplete" then Color3.fromRGB(107,238,180) elseif e.kind=="Sniper" or e.kind=="Chain" then Color3.fromRGB(140,217,255) elseif e.kind=="Summon" then Color3.fromRGB(197,158,250) else Color3.fromRGB(247,226,158)
+  slot.part.Color=if e.kind=="Enemy" or e.kind=="Death" then Color3.fromRGB(255,142,108) elseif e.kind=="Repair" or e.kind=="Heal" or e.kind=="StationComplete" then Color3.fromRGB(107,238,180) elseif e.kind=="Sniper" or e.kind=="Chain" then Color3.fromRGB(140,217,255) elseif e.kind=="Summon" or e.kind=="Tesla" then Color3.fromRGB(197,158,250) elseif e.kind=="Pyromancer" or e.kind=="Artillery" then Color3.fromRGB(255,156,77) elseif e.kind=="Cryomancer" then Color3.fromRGB(155,235,255) else Color3.fromRGB(247,226,158)
   if burst then slot.part.Size=Vector3.one;slot.part.Position=slot.origin
   else beam(slot.part,self:pos(e.x,e.z,3),self:pos(e.tx,e.tz,2),e.kind=="Critical" and .3 or .15) end
   slot.part.Transparency=.15
@@ -90,6 +90,13 @@ function V:cycleQuality()
  game:GetService("Lighting").GlobalShadows=self.quality~="Low";return self.quality
 end
 function V:toggleSound() self.soundOn=not self.soundOn;return self.soundOn end
+function V:clear()
+ self.currentPath=nil;self.pathKey=nil;self.rangeKey=nil;self.previewKey=nil;self.lastPhase=nil
+ self.path:ClearAllChildren();self.range:ClearAllChildren();self:placement(nil)
+ for _,s in ipairs(self.pool) do s.life=0;s.part.Transparency=1 end
+ for _,dot in ipairs(self.routeDots) do dot.Transparency=1 end
+ self.sound:Stop()
+end
 function V:update(dt)
  for _,s in ipairs(self.pool) do if s.life>0 then
   s.life=math.max(0,s.life-dt);s.part.Transparency=1-s.life/(s.total or .18)

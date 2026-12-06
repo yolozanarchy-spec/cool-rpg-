@@ -1,42 +1,24 @@
-# Pathforge native art — polish v4
+# Pathforge model and lobby references — v5
 
-## Models implemented in the downloadable game
+![New collection towers, source-derived render](collection-v5-towers.png)
 
-![Implemented model set, polish v4](polished-v4-models.png)
+![Three-platform lobby illustration, not a Studio screenshot](lobby-v5-platforms.png)
 
-These are actual modeled shapes used by the game. The image is a Blender render of the same part definitions embedded in the place, with presentation lighting and captions. It is **not a Roblox Studio screenshot**. The native art is intentionally simpler than the earlier generated concept sheet.
+The new tower image renders the same native geometry embedded in the game. The lobby illustration reproduces the platform/island/beacon/chest arrangement in LobbyWorld, with presentation labels and lighting. **Neither image is a Roblox Studio gameplay screenshot, and neither pictures the runtime UI.** Inspect them as visual references, not proof of live engine behavior.
 
-- Brawler: orange armored robot bastion, plated fists, knuckles, visor and shoulder armor.
-- Sniper: braced blue watchtower, scoped barrel, muzzle, guard rails and banner.
-- Summoner: purple runic platform, floating faceted crystal, pillars and orbiting shards.
-- Banker: gold vault facade, round lock, side gear and coin stacks.
-- Engineer: teal workshop, illuminated repair cross, tool rack and articulated wrench.
-- Five enemies: mossy Walker, slim helmeted Runner, armored Tank, horned axe Berserker and hooded Healer with staff.
-- Supporting assets: small Sentinel, crenellated stone wall, faceted teal bastion core and entry rune.
+The current native catalogue contains **21 reusable models / 494 visible parts**: nine playable towers, five enemies, a sentinel, wall, portal, core and three station buildings. Procedural lobby/environment, connecting wall combinations, Brawler evolution and repeated instances are additional geometry. All use native Parts/WedgeParts, with no external MeshIds, paid assets or textures. Six later tower designs are catalogue plans, not implemented models.
 
-There are **17 reusable templates containing 384 visible geometric parts** in total (before repeated instances). All use native Roblox Parts/WedgeParts and built-in materials. No MeshIds, external texture dependencies, asset permissions, plugins or purchases are required. The client adds bounded cosmetic posing for selected parts; these are not skeletal animations. Counts exclude procedural environment, connecting walls, Brawler evolution and repeated instances.
+Open the [current Studio ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/dist/Pathforge-Lobby-v5-Studio.zip), extract, then File → Open from File → Pathforge-Lobby-v5.rbxlx. The edit gallery displays the nine tower models. Press Play to enter the lobby. The insertable Pathforge-3D-Models.rbxmx pack has models only, not gameplay scripts.
 
-## Open and inspect
-
-Extract [the current Studio ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/dist/Pathforge-Polish-v4-Studio.zip) and open `Pathforge-Polish-v4.rbxlx` and use **Roblox Studio → File → Open from File**. A model gallery is already present in `Workspace → ModelShowcase` before pressing Play. The reusable templates are under `ServerStorage → PathforgeModels`.
-
-Press **Play** to enter the actual defense game. The server removes the preview gallery and creates the battlefield; all towers, enemies and support models use the upgraded art. Placement, protected mounts, individual upgrades and combat use the existing authoritative simulation.
-
-To use only the art in a different place, right-click a destination in Studio Explorer and use **Insert from File** with `dist/Pathforge-3D-Models.rbxmx`. This pack has models only, no gameplay scripts. It is not the playable place.
-
-## Editing and rendering
-
-`tools/create_models.py` is the authoring source. It writes `assets/models.json` and `Shared/ModelDefinitions.lua`. The place builder and runtime ModelFactory use this catalogue. The Blender preview script uses its identical dimensions, positions, colors and rotations. Edit the authoring source and rebuild; don't edit the generated Lua table alone.
+Editable presentation scenes are collection-v5-towers.blend and lobby-v5-platforms.blend. Regenerate source geometry before rendering:
 
 ```sh
 python3 tools/create_models.py
-python3 tools/build_place.py
-blender -b --python tools/render_polished_models.py
-/path/to/luau tools/export_polish_reference.luau > assets/polish_example_layout.json
-blender -b --python tools/render_polished_field.py
+blender -b --python tools/render_collection_v5.py
+blender -b --python tools/render_lobby_v5.py
 ```
 
-`polished-v4-models.blend` and `polished-v4-battlefield.blend` are editable Blender presentation scenes. Its light/material appearance approximates Roblox and is not an engine appearance test. `current-3d-models.*` records the old version-1 placeholders for comparison. `proposed-3d-art-direction.png` is the earlier generated concept and remains a future style reference, not an exact depiction of the included models.
+## Archived visual comparisons
 
 ## Before and after
 
@@ -50,3 +32,5 @@ blender -b --python tools/render_polished_field.py
 The field render uses actual native dimensions and a real server-validated illustrative maze from `assets/polish_example_layout.json`. That fixture has a separate $10,000 budget and 59 walls, not the default starting save. Lighting, framing, trees and wall presentation are approximations of the source adapters. Runtime HUD, animation, mini-game windows and particles are not pictured. Neither the before nor after field image is a gameplay screenshot.
 
 Version 4 adds pitched tower roofs, brighter shared stone/metal trim, larger Brawler fists/sigil and three village buildings. Runtime connecting walls use `ModelFactory.wall`; level 5/10/15/20 Brawler pieces use `ModelFactory.evolve`, so those combinations are additional to the reusable catalogue. The legacy renders/Blender files remain for comparison, not as depictions of the current download.
+
+The v4 model/battlefield renders remain accurate references for that previous version. The four batch-one towers and three-platform lobby are shown separately above. The older AI concept image is a future style reference, not implemented geometry. Native rigs use procedural cosmetic posing rather than skeletal animation; actual animation/UI/controller behavior is still unrun in Studio.

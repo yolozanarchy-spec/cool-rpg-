@@ -16,7 +16,7 @@ for name,model in pairs(models) do
 end
 for name in pairs(towers) do assert(models[name] and #models[name].parts>=20) end
 for name in pairs(enemies) do assert(models[name] and #models[name].parts>=10) end
-assert(count==17 and models.Wall and models.Sentinel and models.Core and models.SpawnPad)
+assert(count==21 and models.Wall and models.Sentinel and models.Core and models.SpawnPad)
 local distinct={}
 for name in pairs(enemies) do local signature='';for _,p in ipairs(models[name].parts) do signature..=p.n..p.s[1]..p.p[2] end;assert(not distinct[signature]);distinct[signature]=name end
-print('PASS: '..count..' runtime model definitions / '..parts..' parts; five distinct towers, five enemies, finite dimensions, valid shapes/materials and support assets')
+print('PASS: '..count..' runtime model definitions / '..parts..' parts; nine distinct towers, five enemies, finite dimensions, valid shapes/materials and support assets')

@@ -17,5 +17,5 @@ return {
  Rally={Bonus=.20,Duration=8,Radius=20,Cooldown=45},
  BuffCaps={Damage=.5,AttackSpeed=.5,Range=.5,Repair=.5,MovementSpeed=.5,Income=1,XP=1},
  Camera={Speed=65, MinZoom=45, MaxZoom=220, DefaultZoom=145},
- Controls={Forward="W",Back="S",Left="A",Right="D",Rotate="R",Cancel="Escape",TowerKeys={"One","Two","Three","Four","Five"},Wall="Six"},
+ Controls={Forward="W",Back="S",Left="A",Right="D",Rotate="R",Cancel="Escape",TowerKeys={"One","Two","Three","Four","Five","Six"},Wall="Seven"},
 }

@@ -17,7 +17,7 @@ function A:capture(model)
  if not root or not kind then return end
  local parts={}
  for _,p in ipairs(model:GetDescendants()) do
-  if p:IsA("BasePart") and (p.Name=="Leg" or p.Name=="Arm" or p.Name=="Crystal facet" or p.Name=="Orbiting shard" or p.Name:find("hydraulic") or p.Name:find("Wrench") or p.Name:find("gear") or p.Name=="Armored fist" or p.Name=="Long rifle barrel" or p.Name=="Muzzle ring" or p.Name=="Forge embers" or p.Name=="Ore deposit" or p.Name=="Portal glow") then
+  if p:IsA("BasePart") and (p.Name=="Leg" or p.Name=="Arm" or p.Name=="Crystal facet" or p.Name=="Orbiting shard" or p.Name=="Voltage orb" or p.Name:find("hydraulic") or p.Name:find("Wrench") or p.Name:find("gear") or p.Name=="Armored fist" or p.Name=="Long rifle barrel" or p.Name=="Muzzle ring" or p.Name=="Forge embers" or p.Name=="Ore deposit" or p.Name=="Portal glow") then
    table.insert(parts,{part=p,base=root.CFrame:ToObjectSpace(p.CFrame),name=p.Name})
   end
  end
@@ -25,7 +25,8 @@ function A:capture(model)
  self.models[model]={root=root,kind=kind,parts=parts,lastPosition=root.Position,movingUntil=0}
 end
 function A:effects(effects)
- for _,e in ipairs(effects) do if e.kind~="Income" and e.kind~="Death" then self.hits[e.x..":"..e.z]=os.clock() end end
+ local towerCues={Brawler=true,Sniper=true,Critical=true,Pyromancer=true,Cryomancer=true,Tesla=true,Artillery=true,Repair=true,LevelUp=true}
+ for _,e in ipairs(effects) do if towerCues[e.kind] then self.hits[e.x..":"..e.z]=os.clock() end end
 end
 function A:construction(on)
  if on==self.gridOn then return end;self.gridOn=on
@@ -34,6 +35,7 @@ function A:construction(on)
 end
 function A:update(dt,building)
  local now=os.clock()
+ for key,at in pairs(self.hits) do if now-at>1 then self.hits[key]=nil end end
  for model,ready in pairs(self.pending) do if now>=ready then self.pending[model]=nil;if model.Parent then self:capture(model) end end end
  -- New replicated map parts can arrive after the first HUD update.
  if now>=self.nextScan then self.gridOn=nil;self.nextScan=now+1 end
@@ -54,7 +56,7 @@ function A:update(dt,building)
     local swing=(now<v.movingUntil and math.sin(now*7+v.root.Position.X) or 0)*.28*side*(p.name=="Arm" and -1 or 1)
     if p.name=="Arm" and model:GetAttribute("Attacking") then swing=-.55+.35*math.sin(now*9+side) end
     cf*=CFrame.Angles(swing,0,0)
-   elseif v.kind=="Summoner" or v.kind=="Core" or v.kind=="ChargingStation" then
+   elseif v.kind=="Summoner" or v.kind=="Core" or v.kind=="ChargingStation" or v.kind=="Pyromancer" or v.kind=="Cryomancer" or v.kind=="Tesla" then
     local center=v.kind=="Core" and 3.3 or v.kind=="ChargingStation" and 2.75 or 3.1
     cf=CFrame.new(0,center,0)*CFrame.Angles(0,now*.6,0)*CFrame.new(0,math.sin(now*2)*.10,0)*CFrame.new(0,-center,0)*cf
    elseif v.kind=="Engineer" then cf=CFrame.new(.7,3.1,.4)*CFrame.Angles(0,math.sin(now*1.6)*.20,0)*CFrame.new(-.7,-3.1,-.4)*cf

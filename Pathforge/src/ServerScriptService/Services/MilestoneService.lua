@@ -1,4 +1,5 @@
 local Definitions=require(if script then script.Parent.Parent.Parent.ReplicatedStorage.Shared.MilestoneDefinitions else "../../ReplicatedStorage/Shared/MilestoneDefinitions")
+local Mutations=require(if script then script.Parent.MutationService else "./MutationService")
 local M={};M.definitions=Definitions
 function M.has(t,id) return t.perks and t.perks[id]==true end
 function M.refresh(t,config)
@@ -10,7 +11,7 @@ function M.refresh(t,config)
  for _,d in ipairs(Definitions) do
   if not t.perks[d.id] and (not d.kinds or table.find(d.kinds,t.kind)) and (not d.exclude or not table.find(d.exclude,t.kind)) then table.insert(bag,d.id) end
  end
- for _=1,math.min(config.MilestoneOfferCount or 3,#bag) do table.insert(t.perkChoices,table.remove(bag,math.random(#bag))) end
+ for _=1,math.min((config.MilestoneOfferCount or 3)+Mutations.offers(t.mutation),#bag) do table.insert(t.perkChoices,table.remove(bag,math.random(#bag))) end
 end
 function M.apply(t,s)
  local function mul(field,n) if s[field] then s[field]*=n end end

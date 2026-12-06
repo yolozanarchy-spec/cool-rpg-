@@ -1,103 +1,163 @@
--- One authoritative defender and spectators; avatars do not affect navigation occupancy.
+-- Lobby/session adapter. One active battlefield, one solo defender or a red/blue duel.
 local Players=game:GetService("Players");local RunService=game:GetService("RunService");local RS=game:GetService("ReplicatedStorage")
+local Config=require(RS:WaitForChild("Shared"):WaitForChild("Config"))
+local DataStore=nil
+pcall(function() DataStore=game:GetService("DataStoreService"):GetDataStore("PathforgeCollection_v1") end)
 Players.CharacterAutoLoads=true
 local remotes=RS:FindFirstChild("Remotes") or Instance.new("Folder");remotes.Name="Remotes";remotes.Parent=RS
 local function remote(name) local r=remotes:FindFirstChild(name) or Instance.new("RemoteEvent");r.Name=name;r.Parent=remotes;return r end
 local Action=remote("Action");local State=remote("State");local Feedback=remote("Feedback");local Effects=remote("Effects")
-local Game=require(script.Parent.Services.GameService);local World=require(script.Parent.Services.WorldService)
-local match=nil;local world=nil;local buckets={};local accumulator=0;local snapshotClock=0
-local function characterSetup(player,character)
- local humanoid=character:WaitForChild("Humanoid",10);local root=character:WaitForChild("HumanoidRootPart",10)
- if not humanoid or not root or not match or not world then return end
- local function configure(p) if p:IsA("BasePart") then p.CollisionGroup="PFAvatar" end end
- for _,p in ipairs(character:GetDescendants()) do configure(p) end
- character.DescendantAdded:Connect(configure)
- local force=Instance.new("ForceField");force.Name="PrototypeInvulnerability";force.Visible=false;force.Parent=character
- humanoid.MaxHealth=1000000;humanoid.Health=humanoid.MaxHealth;humanoid.WalkSpeed=match.config.Player.WalkSpeed
- local b=buckets[player];if b then b.mode="Character";b.sprint=false end
- match:setCameraMode(player.UserId,"Character")
- character:PivotTo(world:safeCFrame());root.Anchored=false
- -- Death/respawn is independent of the running match; Roblox auto-respawns as usual.
+local Services=script.Parent.Services
+local Collection=require(Services.CollectionService);local Repository=require(Services.ProfileRepository)
+local Lobby=require(Services.LobbyService);local LobbyWorld=require(Services.LobbyWorld);local World=require(Services.WorldService)
+local collections=Collection.new();local sessions=Lobby.new(collections);local lobbyWorld=LobbyWorld.new()
+local job=game.JobId~="" and game.JobId or game:GetService("HttpService"):GenerateGUID(false)
+local repository=Repository.new({update=function(key,transform)
+ if not DataStore then error("Cloud collection store unavailable") end
+ return DataStore:UpdateAsync(key,transform)
+end},job,os.time)
+local world=nil;local buckets={};local accumulator=0;local snapshotClock=0;local saveClock=0
+local function saveProfile(owner,profile,release)
+ if release then
+  local deadline=os.clock()+10
+  while repository.sessions[owner] and repository.sessions[owner].saving and os.clock()<deadline do task.wait(.1) end
+ end
+ return repository:save(owner,profile,release)
+end
+local function rootOf(player) local char=player.Character;return char and char:FindFirstChild("HumanoidRootPart") end
+local function position(player,g)
+ local root=rootOf(player);local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+ if not root or not h or h.Health<=0 then return nil,root end
+ local c=g.config;return {x=root.Position.X/c.CellSize+(c.GridSize+1)/2,z=root.Position.Z/c.CellSize+(c.GridSize+1)/2},root
+end
+local function feedback(player,ok,message) if player.Parent then Feedback:FireClient(player,ok,message or "Done") end end
+local function placeCharacter(player,destination)
+ local b=buckets[player];local char=player.Character;local root=rootOf(player)
+ if not b or not char or not root then return end
+ b.mode="Character";b.sprint=false;root.Anchored=false;root.AssemblyLinearVelocity=Vector3.zero;char:PivotTo(destination)
+ local h=char:FindFirstChildOfClass("Humanoid");if h then h.AutoRotate=true;h.WalkSpeed=16 end
+ if sessions:inMatch(player.UserId) then sessions.active.game:setCameraMode(player.UserId,"Character") end
+end
+local function syncWorld()
+ local m=sessions.active
+ if m and (not world or world.g~=m.game) then if world then world.root:Destroy() end;world=World.new(m.game);world:sync() end
+ if not m and world then world.root:Destroy();world=nil end
+ for player,b in pairs(buckets) do
+  local id=sessions:inMatch(player.UserId) and m.id or 0
+  if b.matchID~=id then b.matchID=id;b.inventory=false;b.pad=nil;placeCharacter(player,id~=0 and world:safeCFrame() or lobbyWorld:spawn());snapshotClock=Config.SnapshotInterval end
+ end
+end
+local function characterSetup(player,char)
+ local h=char:WaitForChild("Humanoid",10);local root=char:WaitForChild("HumanoidRootPart",10)
+ if not h or not root or not buckets[player] then return end
+ local function group(p) if p:IsA("BasePart") then p.CollisionGroup="PFAvatar" end end
+ for _,p in ipairs(char:GetDescendants()) do group(p) end;char.DescendantAdded:Connect(group)
+ local force=Instance.new("ForceField");force.Name="PrototypeInvulnerability";force.Visible=false;force.Parent=char
+ h.MaxHealth=1000000;h.Health=h.MaxHealth
+ placeCharacter(player,sessions:inMatch(player.UserId) and world and world:safeCFrame() or lobbyWorld:spawn())
+end
+local function load(player)
+ local b=buckets[player];if not b or b.loading then return end;b.loading=true
+ local profile,status=repository:load(player.UserId);b.loading=false
+ if buckets[player]~=b then if profile then saveProfile(player.UserId,profile,true) end;return end
+ if profile then collections.profiles[player.UserId]=profile;b.saveMessage=nil;b.pad=nil
+ else b.saveMessage="Inventory is active in another server. Waiting for its save lock…";task.delay(10,function() if buckets[player]==b then load(player) end end) end
+ snapshotClock=Config.SnapshotInterval
 end
 local function join(player)
- if not match then match=Game.new(player.UserId);world=World.new(match);world:sync() end
- buckets[player]={tokens=40,time=os.clock(),mode="Character",sprint=false}
- match:setCameraMode(player.UserId,"Character")
- player.CharacterAdded:Connect(function(character) characterSetup(player,character) end)
+ buckets[player]={tokens=40,time=os.clock(),mode="Character",sprint=false,matchID=0,inventory=false}
+ player.CharacterAdded:Connect(function(char) characterSetup(player,char) end)
  if player.Character then task.spawn(characterSetup,player,player.Character) end
+ task.spawn(load,player)
 end
 Players.PlayerAdded:Connect(join);for _,p in ipairs(Players:GetPlayers()) do join(p) end
 Players.PlayerRemoving:Connect(function(player)
- buckets[player]=nil
- if match then match:removePlayer(player.UserId) end
- if match and match.ownerID==player.UserId then
-  local successor=nil;for _,p in ipairs(Players:GetPlayers()) do if p~=player then successor=p;break end end
-  if successor then
-   match.ownerID=successor.UserId
-   for _,objects in ipairs({match.grid.towers,match.grid.walls}) do for _,obj in pairs(objects) do obj.owner=successor.UserId end end
-  else match=nil;if world then world.root:Destroy();world=nil end;accumulator=0 end
- end
+ local b=buckets[player];buckets[player]=nil;sessions:remove(player.UserId);syncWorld()
+ local profile=collections.profiles[player.UserId]
+ if profile then saveProfile(player.UserId,profile,true);if collections.profiles[player.UserId]==profile then collections.profiles[player.UserId]=nil end end
+ if b then b.removed=true end
 end)
-local function position(player)
- local character=player.Character;local root=character and character:FindFirstChild("HumanoidRootPart")
- local humanoid=character and character:FindFirstChildOfClass("Humanoid")
- if not root or not humanoid or humanoid.Health<=0 or not match then return nil end
- local cell=match.config.CellSize;local middle=(match.config.GridSize+1)/2
- return {x=root.Position.X/cell+middle,z=root.Position.Z/cell+middle},root
-end
+local collectionActions={equip=true,mutate=true,crate=true,recruit=true,chart=true}
 Action.OnServerEvent:Connect(function(player,action,payload)
- if not match then return end
  local b=buckets[player];if not b then return end
  local now=os.clock();b.tokens=math.min(40,b.tokens+(now-b.time)*25);b.time=now
  if b.tokens<1 then return end;b.tokens-=1
- if type(payload)~="table" or type(action)~="string" or #action>24 then return end
- local p={};for _,name in ipairs({"x","z","toX","toZ","kind","side","stat","mode","rotation","wallOnly","active","sessionID","input","value","id"}) do
+ if type(action)~="string" or #action>24 or type(payload)~="table" then return end
+ local p={};for _,name in ipairs({"x","z","toX","toZ","kind","side","stat","mode","rotation","wallOnly","active","sessionID","input","value","id","slot","unitID","mutation","budget","buildTime","duration"}) do
   local v=payload[name]
-  if type(v)=="string" then if #v<=64 then p[name]=v end
-  elseif type(v)=="number" then if v==v and math.abs(v)<1e9 then p[name]=v end
-  elseif type(v)=="boolean" then p[name]=v end
+  if type(v)=="string" and #v<=64 then p[name]=v elseif type(v)=="number" and v==v and math.abs(v)<1e9 then p[name]=v elseif type(v)=="boolean" then p[name]=v end
  end
- local pos,root=position(player);match:setPlayerPosition(player.UserId,pos)
- local ok,message=false,nil
- if action=="camera" then
-  if p.mode=="Character" or p.mode=="Commander" then
-   b.mode=p.mode;b.sprint=false;match.sprinting[player.UserId]=false;match:setCameraMode(player.UserId,p.mode)
-   if root then root.Anchored=p.mode=="Commander";local h=player.Character:FindFirstChildOfClass("Humanoid");if h then h:Move(Vector3.zero);h.AutoRotate=p.mode=="Character" end end
-   ok=true
-  else message="Unknown camera mode" end
- elseif action=="sprint" then b.sprint=p.active==true;match.sprinting[player.UserId]=b.sprint;ok=true
- else
-  -- Client mode claims do not bypass character construction range. Use server-owned mode.
-  if b.mode=="Character" and (action=="place" or action=="relocate" or action=="spawn" or action=="goal") then
-   local x,z=p.x,p.z;if action=="relocate" then x,z=p.toX,p.toZ end
-   if not pos or type(x)~="number" or type(z)~="number" or ((x-pos.x)^2+(z-pos.z)^2)*match.config.CellSize^2>match.config.Player.BuildRange^2 then message="Move closer, or switch to Commander mode" end
-  end
-  if not message then ok,message=match:action(player.UserId,action,p) end
-  if ok and action=="restart" then
-   for _,other in ipairs(Players:GetPlayers()) do
-    local state=buckets[other];if state then match:setCameraMode(other.UserId,state.mode) end
-    local char=other.Character;if char and world then char:PivotTo(world:safeCFrame()) end
-   end
-  end
- end
- Feedback:FireClient(player,ok,message or "Done");snapshotClock=match.config.SnapshotInterval
+ local ok,message=false,nil;local owner=player.UserId
+ if action=="requestState" then snapshotClock=Config.SnapshotInterval;return
+ elseif action=="lobbyReturn" or action=="restart" then ok,message=sessions:returnToLobby(owner)
+ elseif action=="queue" then local root=rootOf(player);if root and lobbyWorld:padAt(root.Position)==p.side and not sessions:inMatch(owner) then ok,message=sessions:queue(owner,p.side) else message="Step onto the matching lobby platform" end
+ elseif action=="settings" then ok,message=sessions:configure(owner,p)
+ elseif action=="ready" then ok,message=sessions:ready(owner)
+ elseif action=="leaveQueue" then ok,message=sessions:leaveQueue(owner)
+ elseif action=="inventoryOpen" then
+  local root=rootOf(player)
+  if not sessions:inMatch(owner) and root and lobbyWorld:padAt(root.Position)=="Inventory" then b.inventory=true;ok=true else message="Visit platform 3 in the lobby" end
+ elseif action=="inventoryClose" then b.inventory=false;ok=true
+ elseif collectionActions[action] then ok,message=collections:action(owner,action,p,sessions:busy(owner))
+ elseif action=="sprint" then b.sprint=p.active==true;if sessions:inMatch(owner) then sessions.active.game.sprinting[owner]=b.sprint end;ok=true
+ elseif action=="camera" then
+  if p.mode=="Character" or (p.mode=="Commander" and sessions:inMatch(owner)) then
+   b.mode=p.mode;b.sprint=false;local root=rootOf(player);local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+   if root then root.Anchored=p.mode=="Commander" end
+   if h then h:Move(Vector3.zero);h.AutoRotate=p.mode=="Character" end
+   if sessions:inMatch(owner) then sessions.active.game:setCameraMode(owner,p.mode) end;ok=true
+  else message="Commander view is available inside a match" end
+ elseif sessions:inMatch(owner) then
+  local g=sessions.active.game;local pos=position(player,g);g:setPlayerPosition(owner,pos)
+  ok,message=g:action(owner,action,p)
+ else message="Choose a lobby platform to begin" end
+ syncWorld();feedback(player,ok,message);snapshotClock=Config.SnapshotInterval
 end)
 RunService.Heartbeat:Connect(function(dt)
- if not match then return end
  accumulator=math.min(accumulator+dt,.5);local steps=0
- while accumulator>=match.config.Tick and steps<5 do
+ while accumulator>=Config.Tick and steps<5 do
   for player,b in pairs(buckets) do
-   local pos,root=position(player)
-   match:setPlayerPosition(player.UserId,pos)
-   if pos then
-    local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-    if h then h.WalkSpeed=(b.sprint and match.config.Player.SprintSpeed or match.config.Player.WalkSpeed)*match:movementMultiplier(player.UserId) end
-    if root.Position.Y< -25 and world then root.AssemblyLinearVelocity=Vector3.zero;player.Character:PivotTo(world:safeCFrame()) end
+   local root=rootOf(player);local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+   if sessions:inMatch(player.UserId) then
+    local g=sessions.active.game;local pos=position(player,g);g:setPlayerPosition(player.UserId,pos)
+    if h then h.WalkSpeed=(b.sprint and 24 or 16)*g:movementMultiplier(player.UserId) end
+    if root and root.Position.Y< -25 and world then placeCharacter(player,world:safeCFrame()) end
+   else
+    if h then h.WalkSpeed=b.sprint and 24 or 16 end
+    if root then
+     if root.Position.Y< -25 or math.abs(root.Position.X)>58 or root.Position.Z<220 or root.Position.Z>301 then placeCharacter(player,lobbyWorld:spawn()) end
+     local pad=lobbyWorld:padAt(root.Position)
+     if pad~=b.pad then
+      b.pad=pad
+      if pad=="Inventory" then b.inventory=true;snapshotClock=Config.SnapshotInterval
+      elseif pad then local ok,message=sessions:queue(player.UserId,pad);feedback(player,ok,message);snapshotClock=Config.SnapshotInterval end
+     end
+    end
    end
   end
-  match:update(match.config.Tick);accumulator-=match.config.Tick;steps+=1
+  sessions:update(Config.Tick);syncWorld();accumulator-=Config.Tick;steps+=1
  end
- if steps>0 or snapshotClock>=match.config.SnapshotInterval then world:sync() end;snapshotClock+=dt
- if snapshotClock>=match.config.SnapshotInterval then State:FireAllClients(match:snapshot());snapshotClock=0 end
- if #match.effects>0 then Effects:FireAllClients(match.effects);match.effects={} end
+ if world and steps>0 then world:sync() end
+ snapshotClock+=dt;saveClock+=dt
+ if snapshotClock>=Config.SnapshotInterval then
+  for player,b in pairs(buckets) do
+   local app=sessions:snapshot(player.UserId);app.inventoryOpen=b.inventory;app.saveStatus=b.saveMessage or repository:status(player.UserId)
+   local state=sessions:inMatch(player.UserId) and sessions.active.game:snapshot() or {}
+   state.session=app;if state.player then state.player.cameraMode=b.mode end
+   State:FireClient(player,state)
+  end;snapshotClock=0
+ end
+ if sessions.active and #sessions.active.game.effects>0 then
+  local g=sessions.active.game
+  for player in pairs(buckets) do if sessions:inMatch(player.UserId) then Effects:FireClient(player,g.effects) end end;g.effects={}
+ end
+ if saveClock>=45 then
+  saveClock=0
+  for owner,profile in pairs(collections.profiles) do task.spawn(function() saveProfile(owner,profile,false);snapshotClock=Config.SnapshotInterval end) end
+ end
+end)
+game:BindToClose(function()
+ local pending=0
+ for owner,profile in pairs(collections.profiles) do pending+=1;task.spawn(function() saveProfile(owner,profile,true);pending-=1 end) end
+ local deadline=os.clock()+25;while pending>0 and os.clock()<deadline do task.wait(.1) end
 end)

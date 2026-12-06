@@ -12,6 +12,11 @@ function I.new(c)
  local function bind(name,inputs,handler)
   CAS:BindActionAtPriority("Pathforge_"..name,function(_,state,input)
    if UIS:GetFocusedTextBox() then return Pass end
+   if c.matchRole~="Defender" then
+    if name=="UIFocus" then if state==Enum.UserInputState.Begin and c.lobby then c.lobby:focus() end;return Sink end
+    if name=="Cancel" and state==Enum.UserInputState.Begin and c.lobby and c.lobby:cancel() then return Sink end
+    if name~="CommanderMovement" and name~="Sprint" and not (name=="Camera" and c.matchRole=="Attacker") then return Pass end
+   end
    return handler(state,input)
   end,false,3000,table.unpack(inputs))
  end
@@ -61,8 +66,8 @@ function I.new(c)
   if c.mini.active then if state==Enum.UserInputState.Begin then c.mini:confirm() end;return Sink end
   return Pass -- A jumps and E/X use standard ProximityPrompts in character mode.
  end)
- bind("MiniNodes",{Enum.KeyCode.One,Enum.KeyCode.Two,Enum.KeyCode.Three,Enum.KeyCode.Four,Enum.KeyCode.Five,Enum.KeyCode.Six,Enum.KeyCode.DPadUp,Enum.KeyCode.DPadRight,Enum.KeyCode.DPadDown,Enum.KeyCode.DPadLeft},function(state,input)
-  local keys={Enum.KeyCode.One,Enum.KeyCode.Two,Enum.KeyCode.Three,Enum.KeyCode.Four,Enum.KeyCode.Five,Enum.KeyCode.Six};local index=table.find(keys,input.KeyCode)
+ bind("MiniNodes",{Enum.KeyCode.One,Enum.KeyCode.Two,Enum.KeyCode.Three,Enum.KeyCode.Four,Enum.KeyCode.Five,Enum.KeyCode.Six,Enum.KeyCode.Seven,Enum.KeyCode.DPadUp,Enum.KeyCode.DPadRight,Enum.KeyCode.DPadDown,Enum.KeyCode.DPadLeft},function(state,input)
+  local keys={Enum.KeyCode.One,Enum.KeyCode.Two,Enum.KeyCode.Three,Enum.KeyCode.Four,Enum.KeyCode.Five,Enum.KeyCode.Six,Enum.KeyCode.Seven};local index=table.find(keys,input.KeyCode)
   local direction=({[Enum.KeyCode.DPadUp]=1,[Enum.KeyCode.DPadRight]=2,[Enum.KeyCode.DPadDown]=3,[Enum.KeyCode.DPadLeft]=4})[input.KeyCode]
   if c.mini.active then if state==Enum.UserInputState.Begin and (direction or (index and index<=4)) then c.mini:node(direction or index) end;return Sink end
   if c.ui.radialOpen then
@@ -78,7 +83,7 @@ function I.new(c)
    if state==Enum.UserInputState.Begin and direction==3 and c.camera.mode=="Commander" then c.camera:zoomBy(c.camera.zoom>110 and -55 or 55);return Sink end
    return Pass
   end
-  if state==Enum.UserInputState.Begin and index then c.building:setMode(({"Brawler","Sniper","Summoner","Banker","Engineer","Wall"})[index]) end;return Sink
+  if state==Enum.UserInputState.Begin and index then c.building:setMode(index==7 and "Wall" or "Slot"..index) end;return Sink
  end)
  bind("CommanderMovement",{Enum.KeyCode.W,Enum.KeyCode.A,Enum.KeyCode.S,Enum.KeyCode.D,Enum.KeyCode.Z,Enum.KeyCode.C,Enum.KeyCode.Thumbstick1,Enum.KeyCode.Thumbstick2},function(state,input)
   if input.KeyCode==Enum.KeyCode.Thumbstick1 then

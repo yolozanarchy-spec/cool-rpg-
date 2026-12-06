@@ -1,6 +1,6 @@
 local B={}
 function B.new(game) return setmetatable({g=game},{__index=B}) end
-function B:place(owner,kind,x,z,rotation)
+function B:place(owner,kind,x,z,rotation,unit)
  local g=self.g;local grid=g.grid
  if not g:canBuild() then return false,"Building is unavailable" end
  if not grid:available(x,z) or grid:isMarker(x,z) then return false,"Invalid building cell" end
@@ -26,15 +26,17 @@ function B:place(owner,kind,x,z,rotation)
  if grid.towers[k] then return false,"Cell occupied" end
  if wall and wall.owner~=owner then return false,"Not your wall" end
  if g.towerCount>=g.config.MaxTowers then return false,"Tower limit reached" end
- if g.money<def.Cost then return false,"Not enough money" end
+ local mutation=unit and unit.mutation or ""
+ local cost=g.mutations.cost(kind,mutation,g.towerDefs)
+ if g.money<cost then return false,"Not enough money" end
  local t={id=g:nextID(),owner=owner,kind=kind,x=x,z=z,hp=def.Health,wall=wall~=nil,wallID=wall and wall.id,
-  level=1,xp=0,nextXP=100,points=0,milestone=0,upgrades={},cooldown=0,summonClock=0,targeting="First",rotation=rotation or 0}
- t.stats=g.upgrade.stats(t,g.towerDefs,g.statDefs);grid.towers[k]=t;if wall then wall.supportedTowerID=t.id end
- g.money-=def.Cost;g.towerCount+=1;grid:touch();return true
+  unitID=unit and unit.id,mutation=mutation,paidCost=cost,level=1,xp=0,nextXP=100,points=0,milestone=0,upgrades={},cooldown=0,summonClock=0,targeting="First",rotation=rotation or 0}
+ t.stats=g.upgrade.stats(t,g.towerDefs,g.statDefs);t.hp=t.stats.Health;grid.towers[k]=t;if wall then wall.supportedTowerID=t.id end
+ g.money-=cost;g.towerCount+=1;grid:touch();return true
 end
 function B:removeTower(k,reward)
  local g=self.g;local t=g.grid.towers[k];if not t then return end
- if reward then g.money+=math.floor(g.towerDefs[t.kind].Cost*g.config.SellFraction) end
+ if reward then g.money+=math.floor((t.paidCost or g.towerDefs[t.kind].Cost)*g.config.SellFraction) end
  if g.grid.walls[k] then g.grid.walls[k].supportedTowerID=nil end
  g.grid.towers[k]=nil;g.towerCount-=1;g.summons:removeOwner(t.id);g.grid:touch()
 end

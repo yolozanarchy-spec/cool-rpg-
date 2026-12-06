@@ -30,6 +30,7 @@ function T:update(dt)
    t.cooldown=math.max(0,t.cooldown-dt)
    if t.cooldown<=0 then
     local list=g.spatial:query(t.x,t.z,s.Range/cell)
+    if s.MinRange then for i=#list,1,-1 do local e=list[i];if (e.x-t.x)^2+(e.z-t.z)^2<(s.MinRange/cell)^2 then table.remove(list,i) end end end
     table.sort(list,function(a,b)
      if t.targeting=="Strongest" then return a.hp>b.hp end
      if t.targeting=="Nearest" then return (a.x-t.x)^2+(a.z-t.z)^2<(b.x-t.x)^2+(b.z-t.z)^2 end
@@ -40,6 +41,25 @@ function T:update(dt)
      local damage=s.Damage;local critical=(s.CritChance or 0)>g.random();if critical then damage*=s.CritDamage end
      g.combat.enemy(g,target,damage,t);t.cooldown=1/s.AttackSpeed
      g:effect(t.x,t.z,target.x,target.z,critical and "Critical" or t.kind)
+     if t.kind=="Pyromancer" then
+      for _,near in ipairs(g.spatial:query(target.x,target.z,s.SplashRadius/cell)) do
+       if near~=target then g.combat.enemy(g,near,damage*.45,t) end
+       g.statuses:burn(near,t,s.BurnDamage,s.BurnDuration)
+      end
+     elseif t.kind=="Cryomancer" then g.statuses:chill(target,s.FreezeDuration)
+     elseif t.kind=="Artillery" then
+      for _,near in ipairs(g.spatial:query(target.x,target.z,s.SplashRadius/cell)) do if near~=target then g.combat.enemy(g,near,damage,t) end end
+     elseif t.kind=="Tesla" then
+      local at=target;local seen={[target.id]=true}
+      for hop=2,s.ChainTargets do
+       local nextEnemy=nil;local best=math.huge
+       for _,candidate in ipairs(g.spatial:query(at.x,at.z,s.ChainRange/cell)) do local d=(candidate.x-at.x)^2+(candidate.z-at.z)^2
+        if not seen[candidate.id] and d<best then nextEnemy=candidate;best=d end
+       end
+       if not nextEnemy then break end
+       seen[nextEnemy.id]=true;g.combat.enemy(g,nextEnemy,damage*.7^(hop-1),t);g:effect(at.x,at.z,nextEnemy.x,nextEnemy.z,"Chain");at=nextEnemy
+      end
+     end
      local M=g.milestones;t.shots=(t.shots or 0)+1
      if M and M.has(t,"volley") and t.shots%4==0 then g.combat.enemy(g,target,damage,t) end
      if M and M.has(t,"frost") then target.slowUntil=g.time+1.5;target.slowFactor=.6 end

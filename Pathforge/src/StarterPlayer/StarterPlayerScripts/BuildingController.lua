@@ -20,22 +20,25 @@ function B:overUI()
  if self.c.camera.gamepad then return false end
  local mouse=UIS:GetMouseLocation()
  for _,obj in ipairs(Players.LocalPlayer.PlayerGui:GetGuiObjectsAtPosition(mouse.X,mouse.Y)) do
-  if obj.Visible and obj:IsDescendantOf(self.c.ui.gui) then return true end
+  if obj.Visible and (obj:IsDescendantOf(self.c.ui.gui) or (self.c.lobby and obj:IsDescendantOf(self.c.lobby.gui))) then return true end
  end
  return false
 end
 function B:validate(x,z)
  local c=self.c
+ if c.matchRole~="Defender" then return false,"Only blue defenders build" end
  if not c.state then return false,"Waiting for server" end
+ local kind,card=self:card();if not kind then return false,"This loadout slot is empty" end
+ local defs=table.clone(c.defs);if card then defs[kind]=card.stats end
  if self.relocating then
   if c.state.phase~="Preparation" then return false,"Relocate between waves" end
   if x==self.relocating.x and z==self.relocating.z then return false,"Choose another cell" end
   local copy=table.clone(c.state);copy.towers={};copy.money=math.huge
   for _,t in ipairs(c.state.towers) do if t.id~=self.relocating.id then table.insert(copy.towers,t) end end
-  local ok,reason=c.rules.validate(copy,self.mode,x,z,c.config,c.defs)
+  local ok,reason=c.rules.validate(copy,kind,x,z,c.config,defs)
   if not ok then return ok,reason end
  else
-  local ok,reason=c.rules.validate(c.state,self.mode,x,z,c.config,c.defs)
+  local ok,reason=c.rules.validate(c.state,kind,x,z,c.config,defs)
   if not ok then return ok,reason end
  end
  if c.camera.mode=="Character" then
@@ -46,7 +49,13 @@ function B:validate(x,z)
  end
  return true,self.relocating and "Relocation · no charge / no healing" or "Valid placement"
 end
+function B:card()
+ local slot=self.mode and tonumber(self.mode:match("^Slot(%d)$"))
+ if slot then local card=self.c.state and self.c.state.loadout and self.c.state.loadout[slot];return card and card.kind~="" and card.kind or nil,card,slot end
+ return self.mode,nil,nil
+end
 function B:click(forcedX,forcedZ)
+ if self.c.matchRole~="Defender" then return end
  if self:overUI() then return end
  local c=self.c;local x,z=c.camera:cell();if forcedX then x,z=forcedX,forcedZ end;if not x then return end
  if self.mode=="Wall" then self.lastDrag={x=x,z=z} end
@@ -62,12 +71,13 @@ function B:click(forcedX,forcedZ)
  if self.relocating then
   c.action("relocate",{x=self.relocating.x,z=self.relocating.z,toX=x,toZ=z});self.pendingRelocation={x=x,z=z,id=self.relocating.id}
  elseif self.mode=="Spawn" or self.mode=="Goal" then c.action(string.lower(self.mode),{x=x,z=z})
- else c.action("place",{kind=self.mode,x=x,z=z,rotation=self.rotation}) end
+ else local kind,_,slot=self:card();c.action("place",{kind=kind,slot=slot,x=x,z=z,rotation=self.rotation}) end
 end
 function B:beginPlace() self.drag=true;self.sent={};self.lastDrag=nil;self:click() end
 function B:endPlace() self.drag=false end
 function B:update(dt)
  local c=self.c;self.timer+=dt
+ if c.matchRole~="Defender" then c.visual:placement(nil);return end
  if self.pendingRelocation and c.state then
   for _,t in ipairs(c.state.towers) do if t.id==self.pendingRelocation.id and t.x==self.pendingRelocation.x and t.z==self.pendingRelocation.z then
    local selection={x=t.x,z=t.z};self.pendingRelocation=nil;self:setMode(nil);c.select(selection);break
@@ -80,11 +90,11 @@ function B:update(dt)
    local key=x..":"..z..":"..self.mode..":"..tostring(c.revision)..":"..c.camera.mode
    if key~=self.previewKey or c.camera.mode=="Character" then self.previewKey=key;self.previewOK,self.previewReason=self:validate(x,z) end
    local mounted=false;if c.state then for _,w in ipairs(c.state.walls) do if w.x==x and w.z==z then mounted=true;break end end end
-   local stats=self.relocating and self.relocating.stats or c.defs[self.mode]
+   local kind,card=self:card();local stats=self.relocating and self.relocating.stats or (card and card.stats or c.defs[kind])
    local radius=stats and (stats.Range or 0) or 0;if mounted then radius*=.5 end
    c.visual:placement(x,z,self.previewOK,self.rotation,mounted,radius)
-   local cost=self.relocating and "MOVE · FREE" or (self.mode=="Wall" and ((c.state and c.state.freeWallsRemaining or 0)>0 and "FREE WALL" or "$"..c.config.WallCost) or (c.defs[self.mode] and "$"..c.defs[self.mode].Cost or "LAYOUT"))
-   c.ui.tool.Text=string.upper(self.mode).." · "..cost.." · "..self.previewReason.." · "..(mounted and "PROTECTED / HALF RANGE" or "GROUND")
+   local cost=self.relocating and "MOVE · FREE" or (self.mode=="Wall" and ((c.state and c.state.freeWallsRemaining or 0)>0 and "FREE WALL" or "$"..c.config.WallCost) or (stats and "$"..stats.Cost or "LAYOUT"))
+   c.ui.tool.Text=string.upper(kind or "Empty slot").." · "..cost.." · "..self.previewReason.." · "..(mounted and "PROTECTED / HALF RANGE" or "GROUND")
   else c.visual:placement(nil) end
   if self.drag and self.mode=="Wall" and self.timer>=.08 then
    self.timer=0;local tx,tz=c.camera:cell()
