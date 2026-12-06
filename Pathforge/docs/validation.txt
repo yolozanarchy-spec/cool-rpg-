@@ -1,4 +1,4 @@
-PASS: all 48 actual Luau sources compiled.
+PASS: all 51 actual Luau sources compiled.
 
 PASS	Preparation is idle and unauthorized economy requests fail
 PASS	Spawn, core, boundary validation and post-start locking
@@ -54,7 +54,7 @@ RESULT	12	polish and milestone tests passed
 
 PASS	Three independent Snipers can occupy three of six slots with different chosen mutations
 PASS	Inventory swaps slots without cloning ownership; invalid or busy actions never spend resources
-PASS	All nine active towers are equal-weight crate outcomes; planned towers cannot be sold as drops
+PASS	All ten active towers are equal-weight crate outcomes; planned towers cannot be sold as drops
 PASS	Crates, direct recruitment and charts cannot overspend or exceed inventory limits
 PASS	Stored profiles are sanitized and snapshots cannot mutate owned unit state
 PASS	Eight mutations have exact tradeoffs, separate XP and four Gambler milestone offers
@@ -86,23 +86,46 @@ PASS	Auto Skip is owner-validated and boolean-only, unavailable in siege, and ol
 PASS	Collection rewards count actual overlapped clears once rather than the latest wave sent
 RESULT	10	continuous-wave and Auto Skip tests passed
 
-PASS: actual lobby/collection/combat/mini-game constructors and menu states; 87 live button labels; crate/mutation/Auto Skip callbacks
+PASS	Chest duplicate Brawlers retain independent IDs, normal/mutated state and equipped stats
+PASS	Every playable unit has a real description and every numeric base stat appears in its guide
+PASS	King cycles all three allied types from the customized Core rather than its own placement
+PASS	Existing Summoner keeps its local sentinels and does not gain Core marching behavior
+PASS	Royal troops follow a cardinal maze route and never pass through indestructible walls
+PASS	Royal Archers fire at range from the Core while melee troops advance toward enemies
+PASS	Enemies retaliate against Royal troop health, respect armour, and dead allies are removed
+PASS	Royal damage/kill XP, mutation multipliers, bounty and owner-healing use the owning King
+PASS	King summon health milestones preserve each troop class scale and existing wounds
+PASS	Global Royal army cap is enforced across Kings and a freed slot resumes the correct roster
+PASS	Royal navigation shares bounded fields, ignores HP-only invalidations and rebuilds for walls
+PASS	Combat construction cannot cover or trap Royal troops, and client prediction agrees
+PASS	Destroying King dismisses only its own army, leaving another Summoner independent
+PASS	King recruitment and saved duplicate metadata round-trip without altering older collections
+PASS	An actual King-only defense marches into a live wave and wins through allied combat
+RESULT	15	grid inventory, base-stat guide and King army tests passed
+
+PASS: actual lobby/collection/combat/mini-game constructors and menu states; 91 live button labels; grid/preview/base-stat/read-only inventory and crate/mutation/Auto Skip callbacks
 Boundary: GUI test doubles validate properties/actions, not Roblox rendering, layout, controller focus or engine transport.
 PASS: negative control catches the original missing-label assignment
 
-Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 0.20ms median / 1.70ms p95 / 19.96ms worst per real tick; 0.105s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
-Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 1.23ms median / 6.10ms p95 / 20.83ms worst per real tick; 0.106s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
-Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 0.45ms median / 4.01ms p95 / 27.93ms worst per real tick; 0.212s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
-Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 2.62ms median / 15.83ms p95 / 30.39ms worst per real tick; 0.206s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
-Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 1.03ms median / 7.71ms p95 / 41.27ms worst per real tick; 0.398s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
-Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 5.84ms median / 30.56ms p95 / 46.46ms worst per real tick; 0.390s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 0.26ms median / 2.30ms p95 / 21.51ms worst per real tick; 0.127s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 1.75ms median / 7.56ms p95 / 19.71ms worst per real tick; 0.122s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 0.49ms median / 4.48ms p95 / 32.07ms worst per real tick; 0.230s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 3.21ms median / 22.21ms p95 / 37.99ms worst per real tick; 0.294s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 1.07ms median / 11.95ms p95 / 77.38ms worst per real tick; 0.567s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 5.95ms median / 43.30ms p95 / 68.85ms worst per real tick; 0.518s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
 Measurement boundary: excludes Roblox model motion, character physics, rendering, UI and network; these numbers do not establish Studio FPS or multiplayer capacity.
 
-PASS: 21 runtime model definitions / 494 parts; nine distinct towers, five enemies, finite dimensions, valid shapes/materials and support assets
+King simulation only: 1x / 20.0s game time / 50 starting enemies / peak 36 Royal allies; 0.26ms median / 2.15ms p95 / 24.90ms worst per real tick; 6 shared ally fields built
+King simulation only: 5x / 20.0s game time / 50 starting enemies / peak 36 Royal allies; 1.41ms median / 11.93ms p95 / 18.69ms worst per real tick; 6 shared ally fields built
+King simulation only: 1x / 20.0s game time / 100 starting enemies / peak 36 Royal allies; 0.39ms median / 8.34ms p95 / 34.09ms worst per real tick; 7 shared ally fields built
+King simulation only: 5x / 20.0s game time / 100 starting enemies / peak 36 Royal allies; 2.84ms median / 27.58ms p95 / 43.47ms worst per real tick; 7 shared ally fields built
+Boundary: synthetic army timings are not Studio FPS, viewport, replication, physics or save-budget measurements.
 
-Authored 21 models / 494 native geometric parts
-PASS: /workspace/cool-rpg-/Pathforge/dist/Pathforge-Continuous-v6.rbxlx: 1,727,598 bytes, 48 exact scripts; 21 prebuilt models, visible showcase, 4 remotes
+PASS: 25 runtime model definitions / 599 parts; ten distinct towers and three Royal troop types, five enemies, finite dimensions, valid shapes/materials and support assets
 
-PASS: delivered place/prefab pack: 21 models / 494 visible parts, exact sizes/positions, orthonormal transforms, canonical colors, valid pivots, visible edit-mode showcase
+Authored 25 models / 599 native geometric parts
+PASS: /workspace/cool-rpg-/Pathforge/dist/Pathforge-Inventory-v7.rbxlx: 2,048,695 bytes, 51 exact scripts; 25 prebuilt models, visible showcase, 4 remotes
+
+PASS: delivered place/prefab pack: 25 models / 599 visible parts, exact sizes/positions, orthonormal transforms, canonical colors, valid pivots, visible edit-mode showcase
 
 Roblox Studio, physical lobby pads, live UI/camera/controller/multiplayer, and actual DataStore operations were NOT tested.

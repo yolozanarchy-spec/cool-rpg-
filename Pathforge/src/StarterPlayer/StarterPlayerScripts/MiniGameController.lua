@@ -45,7 +45,7 @@ function M:sync(state)
  else
   if self.active then
    self.active=nil;self.gui.Enabled=false;GuiService.SelectedObject=nil
-   if self.c.camera.mode=="Character" and self.c.camera.controls then self.c.camera.controls:Enable() end
+   if self.c.camera.mode=="Character" and self.c.camera.controls and not (self.c.lobby and self.c.lobby.inventory.Visible) then self.c.camera.controls:Enable() end
   end
   local result=all.lastResult
   if result and result.finishedAt~=self.lastResult then self.lastResult=result.finishedAt;self.c.ui:notify(result.message or "Station complete",true) end

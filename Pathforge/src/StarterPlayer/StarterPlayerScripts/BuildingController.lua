@@ -77,7 +77,7 @@ function B:beginPlace() self.drag=true;self.sent={};self.lastDrag=nil;self:click
 function B:endPlace() self.drag=false end
 function B:update(dt)
  local c=self.c;self.timer+=dt
- if c.matchRole~="Defender" then c.visual:placement(nil);return end
+ if c.matchRole~="Defender" or (c.lobby and c.lobby.inventory.Visible) then c.visual:placement(nil);return end
  if self.pendingRelocation and c.state then
   for _,t in ipairs(c.state.towers) do if t.id==self.pendingRelocation.id and t.x==self.pendingRelocation.x and t.z==self.pendingRelocation.z then
    local selection={x=t.x,z=t.z};self.pendingRelocation=nil;self:setMode(nil);c.select(selection);break
@@ -91,7 +91,7 @@ function B:update(dt)
    if key~=self.previewKey or c.camera.mode=="Character" then self.previewKey=key;self.previewOK,self.previewReason=self:validate(x,z) end
    local mounted=false;if c.state then for _,w in ipairs(c.state.walls) do if w.x==x and w.z==z then mounted=true;break end end end
    local kind,card=self:card();local stats=self.relocating and self.relocating.stats or (card and card.stats or c.defs[kind])
-   local radius=stats and (stats.Range or 0) or 0;if mounted then radius*=.5 end
+   local radius=kind~="King" and stats and (stats.Range or 0) or 0;if mounted then radius*=.5 end
    c.visual:placement(x,z,self.previewOK,self.rotation,mounted,radius)
    local cost=self.relocating and "MOVE · FREE" or (self.mode=="Wall" and ((c.state and c.state.freeWallsRemaining or 0)>0 and "FREE WALL" or "$"..c.config.WallCost) or (stats and "$"..stats.Cost or "LAYOUT"))
    c.ui.tool.Text=string.upper(kind or "Empty slot").." · "..cost.." · "..self.previewReason.." · "..(mounted and "PROTECTED / HALF RANGE" or "GROUND")

@@ -95,8 +95,10 @@ Action.OnServerEvent:Connect(function(player,action,payload)
  elseif action=="ready" then ok,message=sessions:ready(owner)
  elseif action=="leaveQueue" then ok,message=sessions:leaveQueue(owner)
  elseif action=="inventoryOpen" then
-  local root=rootOf(player)
-  if not sessions:inMatch(owner) and root and lobbyWorld:padAt(root.Position)=="Inventory" then b.inventory=true;ok=true else message="Visit platform 3 in the lobby" end
+  if collections.profiles[owner] then
+   b.inventory=true;ok=true
+   if sessions:inMatch(owner) then sessions.active.game.minigames:cancel(owner,"Activity closed to view inventory. No reward.") end
+  else message="Inventory is still loading" end
  elseif action=="inventoryClose" then b.inventory=false;ok=true
  elseif collectionActions[action] then ok,message=collections:action(owner,action,p,sessions:busy(owner))
  elseif action=="sprint" then b.sprint=p.active==true;if sessions:inMatch(owner) then sessions.active.game.sprinting[owner]=b.sprint end;ok=true
@@ -109,7 +111,8 @@ Action.OnServerEvent:Connect(function(player,action,payload)
   else message="Commander view is available inside a match" end
  elseif sessions:inMatch(owner) then
   local g=sessions.active.game;local pos=position(player,g);g:setPlayerPosition(owner,pos)
-  ok,message=g:action(owner,action,p)
+  if b.inventory and (action=="miniStart" or action=="minigameStart") then message="Close inventory before using a station"
+  else ok,message=g:action(owner,action,p) end
  else message="Choose a lobby platform to begin" end
  syncWorld();feedback(player,ok,message);snapshotClock=Config.SnapshotInterval
 end)

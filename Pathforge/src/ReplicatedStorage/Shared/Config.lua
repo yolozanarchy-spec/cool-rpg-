@@ -6,7 +6,7 @@ return {
  WaveCount=20, PeacefulThreshold=0.5, DecisionCooldown=1.5,
  Tick=0.1, SnapshotInterval=0.35, SpawnInterval=0.9,
  SellFraction=0.7, RepairCostPerHP=0.2, WaveReward=150,
- MaxSummonsPerTower=12, MaxEnemies=250,
+ MaxSummonsPerTower=12, MaxMarchingAllies=36, AllyFieldBudget=4, MaxEnemies=250,
  XP={Damage=1, Income=1, Repair=1},
  Player={WalkSpeed=16,SprintSpeed=24,InteractionRange=14,BuildRange=32},
  StationRange=20,InteractionRange=20,

@@ -40,14 +40,14 @@ test('Inventory swaps slots without cloning ownership; invalid or busy actions n
  assert(c:action(1,'mutate',{unitID='u1',mutation='Giant'},false));assert(not c:action(1,'mutate',{unitID='u1',mutation='Giant'},false));assert(p.charts==before-1)
  assert(c:unit(2,'u1').mutation=='')
 end)
-test('All nine active towers are equal-weight crate outcomes; planned towers cannot be sold as drops',function()
+test('All ten active towers are equal-weight crate outcomes; planned towers cannot be sold as drops',function()
  local c=collection();c.profiles[1].coins=10000
- for i,kind in ipairs(Catalog.Active) do c.random=function(lo,hi) assert(lo==1 and hi==9);return i end
+ for i,kind in ipairs(Catalog.Active) do c.random=function(lo,hi) assert(lo==1 and hi==#Catalog.Active);return i end
   local ok=c:action(1,'crate',{},false);assert(ok and c.profiles[1].units[#c.profiles[1].units].kind==kind)
  end
  local before=c.profiles[1].coins;assert(not c:action(1,'recruit',{kind='Mimic'},false));assert(c.profiles[1].coins==before)
  assert(c:action(1,'recruit',{kind='Tesla'},false));assert(c.profiles[1].coins==before-Catalog.RecruitCost)
- assert(#Catalog.Catalogue==15 and #Catalog.Active==9)
+ assert(#Catalog.Catalogue==16 and #Catalog.Active==10)
 end)
 test('Crates, direct recruitment and charts cannot overspend or exceed inventory limits',function()
  local c=collection();local p=c.profiles[1];p.coins=0

@@ -12,6 +12,11 @@ function B:place(owner,kind,x,z,rotation,unit)
   if kind=="Wall" and e.path and e.path[e.index]==k then return false,"An enemy is entering this cell" end
   table.insert(starts,current)
  end end end
+ if g.phase=="Combat" then for _,ally in pairs(g.summons.units) do if ally.marching and ally.hp>0 then
+  if math.abs(ally.x-x)<.75 and math.abs(ally.z-z)<.75 then return false,"An allied troop occupies this cell" end
+  if kind=="Wall" and ally.nextKey==k then return false,"An allied troop is entering this cell" end
+  table.insert(starts,grid:key(math.floor(ally.x+.5),math.floor(ally.z+.5)))
+ end end end
  if kind=="Wall" then
   if wall or grid.towers[k] then return false,"Cell occupied" end
   if g.wallCount>=g.config.MaxWalls then return false,"Wall limit reached" end
@@ -19,7 +24,7 @@ function B:place(owner,kind,x,z,rotation,unit)
   if not free and g.money<g.config.WallCost then return false,"Not enough money" end
   local w={id=g:nextID(),owner=owner,x=x,z=z,hp=g.config.WallHealth,maxHP=g.config.WallHealth,rotation=rotation or 0,free=free}
   grid.walls[k]=w
-  if not grid:reachable(starts) then grid.walls[k]=nil;return false,"Keep the entry and every active enemy connected to the core" end
+  if not grid:reachable(starts) then grid.walls[k]=nil;return false,"Keep the entry, enemies and allied troops connected to the core" end
   if free then g.freeWallsRemaining-=1 else g.money-=g.config.WallCost end;g.wallCount+=1;grid:touch();return true
  end
  local def=g.towerDefs[kind];if not def then return false,"Unknown tower" end

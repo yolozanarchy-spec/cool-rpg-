@@ -20,7 +20,7 @@ function E:update(dt)
   local friend=e.friendID and g.summons.units[e.friendID]
   if friend and (friend.hp<=0 or (friend.x-e.x)^2+(friend.z-e.z)^2>1.5) then friend=nil;e.friendID=nil end
   if not friend then for sid,s in pairs(g.summons.units) do if s.hp>0 and (s.x-e.x)^2+(s.z-e.z)^2<1 then friend=s;e.friendID=sid;break end end end
-  if friend then if e.cooldown<=0 then friend.hp-=p.Damage;e.cooldown=1/p.AttackSpeed end;continue end
+  if friend then if e.cooldown<=0 then friend.hp-=math.max(1,p.Damage-(friend.armour or 0));e.cooldown=1/p.AttackSpeed end;continue end
   -- Berserkers persistently engage adjacent vulnerable towers, even off their corridor.
   if e.kind=="Berserker" then
    local victim=nil

@@ -50,7 +50,7 @@ local function attribute(prompt,name)
 end
 Prompts.PromptTriggered:Connect(function(prompt,triggeringPlayer)
  if triggeringPlayer and triggeringPlayer~=player then return end
- if c.matchRole~="Defender" or c.mini.active then return end
+ if c.matchRole~="Defender" or c.mini.active or c.lobby.inventory.Visible then return end
  local station=attribute(prompt,"Station")
  if station then c.action("miniStart",{kind=station});return end
  local x,z=attribute(prompt,"GridX"),attribute(prompt,"GridZ")

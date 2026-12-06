@@ -1,17 +1,17 @@
-# Pathforge — continuous waves and button fixes v6
+# Pathforge — inventory and Royal army v7
 
-Build a maze, collect distinct tower units, choose mutations and defend your core. This update fixes the lobby/workshop labels and replaces stop-and-start solo rounds with continuous waves and optional overlapping Auto Skip. The lobby, red/blue siege duel, six-slot collection, eight mutations and nine playable towers remain.
+Build a maze, collect distinct tower units, choose mutations and defend your core. This update adds an always-accessible Inventory button, a grid of separately owned units, full base-stat descriptions and 3D previews. The new King tower deploys an army from your Core. Continuous waves, overlapping Auto Skip, the three-platform lobby, red/blue siege duel, six slots and eight chosen mutations remain.
 
-**[Get the Roblox Studio ZIP on GitHub](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/dist/Pathforge-Continuous-v6-Studio.zip)** → click **Download raw file ↓** or **View raw**.
+**[Get the Roblox Studio ZIP on GitHub](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/dist/Pathforge-Inventory-v7-Studio.zip)** → click **Download raw file ↓** or **View raw**.
 
 1. Extract the ZIP.
-2. In **Roblox Studio → File → Open from File**, open **Pathforge-Continuous-v6.rbxlx**.
+2. In **Roblox Studio → File → Open from File**, open **Pathforge-Inventory-v7.rbxlx**.
 3. Inspect the native model gallery, then press **Play (F5)** to enter the lobby.
 4. Walk onto one of the three platforms. No XML or code needs to be pasted.
 
 [Complete source ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/Pathforge-prototype.zip) · [Models/lobby reference renders](previews/README.md) · [Developer handoff](docs/HANDOFF.md)
 
-**Verification:** 48 actual Luau sources compile and 74 named behavior tests pass. A separate test executes the actual menu constructors against GUI doubles and checks 87 live button labels plus callbacks; its negative control reproduces the original missing-label defect. Catalogue, XML and ZIP checks validate the delivered source/geometry. **Roblox Studio is unavailable here:** real platform interaction, UI/gamepad focus, multiplayer transport and DataStore integration remain unrun. Reference images are labeled Blender renders, not gameplay screenshots. See [testing](docs/TESTING.md) and [executed results](docs/validation.txt).
+**Verification:** 51 actual Luau sources compile and 89 named behavior tests pass, including a King-only defense simulation. A separate test executes the actual menu constructors against GUI doubles and checks 91 live button labels, inventory cards, details, read-only match controls and callbacks; its negative control reproduces the original missing-label defect. Catalogue, XML and ZIP checks validate the delivered source/geometry. **Roblox Studio is unavailable here:** real platform interaction, UI/gamepad focus, multiplayer transport and DataStore integration remain unrun. Reference images are labeled Blender renders, not gameplay screenshots. See [testing](docs/TESTING.md) and [executed results](docs/validation.txt).
 
 ## The three platforms
 
@@ -45,18 +45,24 @@ The lobby/workshop button helper now assigns its supplied text. Static actions, 
 
 ## Inventory, crates and talent charts
 
+Press **INVENTORY** at the side of the screen in the lobby or during either match role. Owned units appear in a four-column grid, twelve per page. Every card shows its tower, mutation, unit ID, equipped slot and a miniature model. Two Brawlers remain two separate cards; applying Giant to one leaves the other Normal. There are no power grades or rarities.
+
+Selecting a card shows a larger **3D preview**, a description of its actual behavior and every numeric **normal base stat**, including placement cost and role-specific stats. Base values are labeled before mutations, upgrades and mounting; the selected unit's mutation is listed separately. The King also shows all three troop stat sets. Use the MUTATIONS tab to spend a chart on that specific unit.
+
+Inventory can be inspected while queued or fighting, but loadout, mutation and purchase controls are **view only** until you return to the lobby. Combat continues while the window is open. Opening it stops placement/repair input and closes an active station activity without a reward. Platform three still opens the same inventory.
+
 A new collection starts with the original five towers plus **two additional Sniper units**, 300 Forge Coins and three talent charts. Seven owned units fill six loadout slots, with one held in inventory. Each owned unit has its own ID and one optional mutation. The same kind can occupy several slots; the same unit ID cannot be duplicated across slots. Equipping an already equipped ID swaps the two slots.
 
 Choose a slot, select an owned unit, then use **Equip**. Match loadouts are copied on launch. Each placed tower retains independent match XP, stat points, milestone abilities and kill growth. Placing the same equipped unit again creates another independent tower instance; collection mutations are shared by that equipped card. Match tower progression still resets between runs.
 
 | Collection action | Forge Coin cost |
 |---|---|
-| Random crate | 100 · each of the nine playable towers has equal **1/9** odds |
+| Random crate | 100 · each of the ten playable towers has equal **1/10** odds |
 | Recruit a specific playable tower | 100 · guarantees the selected kind |
 | Buy a talent chart | 75 |
 | Apply/replace a mutation | One talent chart |
 
-There are no power rarities or paid currency hooks. Duplicates remain usable units. The six planned towers **cannot drop or be purchased** before their mechanics are implemented. Inventory is capped at 200 units; the workshop paginates 12 portraits at a time.
+There are no paid currency hooks. Duplicates remain usable units. The six planned towers **cannot drop or be purchased** before their mechanics are implemented. Inventory is capped at 200 units.
 
 Clearing a solo wave earns **25 Forge Coins**, plus one chart every third cleared wave, once per wave. A completed eligible siege awards 100 coins to the winner, 40 to the other player and one chart each; it requires at least 60 combat seconds and 40 energy spent. Forfeits grant no siege completion payout. All rolls, spending, ownership, rewards and chosen mutations are server-owned.
 
@@ -75,11 +81,27 @@ A chart lets you **choose**, rather than randomly roll, one compatible mutation.
 | Overcharged | +50% damage | −50% range |
 | Efficient | −40% placement cost | −20% affected beneficial stats; slower summon intervals |
 
-Damage/attack-speed tradeoffs also apply to sentinel damage/attack speed. Mutations with damage drawbacks require a damaging tower; they are disabled for Banker/Engineer so a nonexistent drawback does not become a free benefit. Giant, Gambler and Efficient support those non-damage roles. Efficient scales beneficial damage/health/range/support stats, rounds relevant target counts and lengthens summon intervals. Mutation costs round up. Selling refunds the amount actually paid, preventing cheap-unit refund exploits. Wall mounting still halves the final upgraded range exactly.
+Damage/attack-speed tradeoffs also apply to Sentinel and Royal troop damage/attack speed. Mutations with damage drawbacks require a damaging tower; they are disabled for Banker/Engineer so a nonexistent drawback does not become a free benefit. Giant, Gambler and Efficient support those non-damage roles. Efficient scales beneficial damage/health/range/support stats, rounds relevant target counts and lengthens summon intervals. Mutation costs round up. Selling refunds the amount actually paid, preventing cheap-unit refund exploits. Wall mounting still halves the final upgraded range exactly.
 
-## The fifteen-tower plan
+## King and the Royal army
 
-The original five plus **batch 1's four additions are playable now**. Following the proposed staged rollout, batches 2 and 3 remain clearly labeled designs in the catalogue.
+The new **King** is a separate tower; the existing Summoner keeps its local Sentinels. King costs **$750**, has **300 HP**, summons every **7 game seconds**, and normally supports **six living troops per placed King**. Troops cycle Guard → Swordsman → Archer and emerge from your current **Bastion Core/heart**, even when it was repositioned during setup.
+
+| Troop | Base HP | Damage | Attacks/s | Range | Speed | Armour |
+|---|---:|---:|---:|---:|---:|---:|
+| Royal Guard | 200 | 9 | 0.75 | 3.2 studs | 7 studs/s | 3 |
+| Royal Swordsman | 80 | 12 | 1.2 | 4 studs | 11 studs/s | 1 |
+| Royal Archer | 48 | 8.4 | 1 | 20 studs | 10 studs/s | 0 |
+
+Troops march toward the enemy entry, acquire enemies within **32 studs of themselves**, and fight when in their own attack range. Archers shoot at distance; melee troops advance. They follow cardinal routes around walls, can cross friendly tower cells and have visible health bars. Enemies retaliate against nearby troops, accounting for armour; dead troops free a summon slot. Damage, kills and contribution XP belong to the King that summoned them. Losing that King dismisses its troops.
+
+The army continues through wave clears. Building cannot overlap a living marcher, wall off its next waypoint or trap its route. To bound work, the match allows at most **36 Royal troops**, each King has a hard cap of **12** after upgrades, and allied navigation shares cached routes with at most four new fields per simulation step. These are prototype limits, not a performance guarantee.
+
+![King and Royal army — source-derived Blender render](previews/king-v7-army.png)
+
+## The tower catalogue
+
+The original five, batch 1's four additions and the **new King are playable now**: ten active towers in a sixteen-entry catalogue. Following the proposed staged rollout, batches 2 and 3 remain clearly labeled designs.
 
 | Tower | Distinct role / mechanic | Status |
 |---|---|---|
@@ -92,6 +114,7 @@ The original five plus **batch 1's four additions are playable now**. Following 
 | Cryomancer | Chill stacks produce a short freeze, followed by freeze immunity | **New · batch 1** |
 | Tesla | Lightning chains through distinct nearby enemies | **New · batch 1** |
 | Artillery | Area shells with a minimum firing range | **New · batch 1** |
+| King | Deploys Guard, Swordsman and Archer troops from the Core | **New · v7** |
 | Guardian | Redirect nearby ground-tower damage into itself | Planned · batch 2 |
 | Necromancer | Raise allies from nearby defeated enemies | Planned · batch 2 |
 | Alchemist | Potion-based weakening/support | Planned · batch 2 |
@@ -99,7 +122,7 @@ The original five plus **batch 1's four additions are playable now**. Following 
 | Chronomancer | Local tower haste and occasional enemy rewind | Planned · batch 3 |
 | Mimic | Copy a nearby base role while retaining independent progression | Planned · batch 3 |
 
-The four new towers have original native part models, portraits, authoritative combat and applicable milestone/raw-stat support. Artillery resolves damage immediately with cosmetic feedback; physical ballistic projectiles are future work. Stats/costs remain experimental, not a balance guarantee.
+All ten playable towers have original native part models, portraits, authoritative behavior and applicable milestone/raw-stat support. Artillery resolves damage immediately with cosmetic feedback; physical ballistic projectiles are future work. Stats/costs remain experimental, not a balance guarantee.
 
 ## Preserved defense mechanics and controls
 
@@ -131,12 +154,12 @@ Cloud saving uses a server-owned DataStore with renewable session leases, 45-sec
 
 - One battlefield and 1-v-1 siege only. Six tower designs remain planned. There is no cross-server matchmaking, ranked mode, larger teams or full attacker mini-game system.
 - Studio loading, physical pads, gamepad/UI focus, real player movement, replication, saving and complete campaign/PvP balance need the [acceptance checklist](docs/TESTING.md).
-- Native rigs use bounded procedural cosmetic posing, not skeletal animation. Summons have simplified nonblocking steering; Knockback is slow/stagger. Audio uses built-in cues with variations.
+- Native rigs use bounded procedural cosmetic posing, not skeletal animation. Royal troops use cached wall-aware routes; the original Summoner retains local nonblocking steering. Knockback is slow/stagger. Audio uses built-in cues with variations.
 - Synthetic 1×/5× benchmarks exclude rendering, physics, UI, profile saves and network traffic. They do not establish device FPS or multiplayer capacity.
 
 ## Development and backups
 
-An exact v5 backup was preserved as `Pathforge-before-continuous-v6.zip` in the task's shared files. Existing v2/v3/v4/v5 places and the archived v3 AI handoff remain available; `Pathforge.rbxlx` follows the current v6 build. The source ZIP includes current scripts, tests, builders, native assets, renders and handoff documentation.
+An exact v6 backup was preserved as `/workspace/shared/Pathforge-before-inventory-v7.zip`. Existing v2–v6 places and the archived v3 AI handoff remain available; `Pathforge.rbxlx` follows the current v7 build. The source ZIP includes current scripts, tests, builders, 25 native model templates (599 parts), renders and handoff documentation.
 
 ```sh
 python3 -m pip install -r tools/requirements.txt

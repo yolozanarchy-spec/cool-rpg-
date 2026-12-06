@@ -1,4 +1,8 @@
-# Pathforge model and lobby references — v6 (v5 geometry retained)
+# Pathforge model and lobby references — v7
+
+![King and Royal army, source-derived render](king-v7-army.png)
+
+The new King deploys Guard, Swordsman and Archer troops from the Bastion Core. These four models use the exact shipped native-part catalogue. Captioned HP values are normal base stats. The inventory uses these models in ViewportFrames, but its UI is not pictured here.
 
 ![New collection towers, source-derived render](collection-v5-towers.png)
 
@@ -6,14 +10,15 @@
 
 The new tower image renders the same native geometry embedded in the game. The lobby illustration reproduces the platform/island/beacon/chest arrangement in LobbyWorld, with presentation labels and lighting. **Neither image is a Roblox Studio gameplay screenshot, and neither pictures the runtime UI.** Inspect them as visual references, not proof of live engine behavior.
 
-The current native catalogue contains **21 reusable models / 494 visible parts**: nine playable towers, five enemies, a sentinel, wall, portal, core and three station buildings. Procedural lobby/environment, connecting wall combinations, Brawler evolution and repeated instances are additional geometry. All use native Parts/WedgeParts, with no external MeshIds, paid assets or textures. Six later tower designs are catalogue plans, not implemented models.
+The current native catalogue contains **25 reusable models / 599 visible parts**: ten playable towers, three Royal troop types, five enemies, a sentinel, wall, portal, core and three station buildings. Procedural lobby/environment, connecting wall combinations, Brawler evolution and repeated instances are additional geometry. All use native Parts/WedgeParts, with no external MeshIds, paid assets or textures. Six later tower designs are catalogue plans, not implemented models.
 
-Open the [current Studio ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/dist/Pathforge-Continuous-v6-Studio.zip), extract, then File → Open from File → Pathforge-Continuous-v6.rbxlx. The edit gallery displays the nine tower models. Press Play to enter the lobby. The insertable Pathforge-3D-Models.rbxmx pack has models only, not gameplay scripts.
+Open the [current Studio ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/dist/Pathforge-Inventory-v7-Studio.zip), extract, then File → Open from File → Pathforge-Inventory-v7.rbxlx. The edit gallery displays the ten tower models and three Royal troop models. Press Play to enter the lobby. The insertable Pathforge-3D-Models.rbxmx pack has models only, not gameplay scripts.
 
-Editable presentation scenes are collection-v5-towers.blend and lobby-v5-platforms.blend. Regenerate source geometry before rendering:
+Editable presentation scenes are king-v7-army.blend, collection-v5-towers.blend and lobby-v5-platforms.blend. Regenerate source geometry before rendering:
 
 ```sh
 python3 tools/create_models.py
+blender -b --python tools/render_king_v7.py
 blender -b --python tools/render_collection_v5.py
 blender -b --python tools/render_lobby_v5.py
 ```

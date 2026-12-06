@@ -3,6 +3,7 @@ local Factory=require(script.Parent.ModelFactory)
 local Physics=game:GetService("PhysicsService")
 local Environment=require(script.Parent.EnvironmentService)
 local WallVisuals=require(script.Parent.Parent.Parent.ReplicatedStorage.Shared.WallVisuals)
+local Royal=require(script.Parent.Parent.Parent.ReplicatedStorage.Shared.RoyalUnitDefinitions)
 local World={};World.__index=World
 local function part(parent,name,size,position,color)
  local p=Instance.new("Part");p.Name=name;p.Anchored=true;p.CanCollide=false;p.Size=size;p.Position=position;p.Color=color;p.Material=Enum.Material.SmoothPlastic;p.TopSurface=Enum.SurfaceType.Smooth;p.BottomSurface=Enum.SurfaceType.Smooth;p.Parent=parent;return p
@@ -124,11 +125,21 @@ function World:sync()
   v.model:SetAttribute("Attacking",e.targetID~=nil or e.friendID~=nil)
   v.health.Size=UDim2.fromScale(math.clamp(e.hp/e.maxHP,0,1),1)
  end
- for id,s in pairs(g.summons.units) do
+ for id,s in pairs(g.summons.units) do if s.hp>0 then
   local key="S"..id;seen[key]=true
-  if not self.objects[key] then local model=Factory.spawn("Sentinel",self.Summons,CFrame.identity,.72);group(model,"PFSummons");self.objects[key]={model=model} end
-  self.objects[key].model:PivotTo(CFrame.new(self:position(s.x,s.z,0))*CFrame.Angles(0,math.pi,0))
- end
+  local v=self.objects[key]
+  if not v then
+   local def=Royal.Types[s.kind];local model=Factory.spawn(s.kind or "Sentinel",self.Summons,CFrame.identity,def and def.Scale or .72);group(model,"PFSummons")
+   local health=healthBar(model.PrimaryPart,false);health.BackgroundColor3=Color3.fromRGB(111,195,245)
+   v={model=model,health=health,lastX=s.x,lastZ=s.z,angle=math.pi};self.objects[key]=v
+  end
+  local dx,dz=s.x-v.lastX,s.z-v.lastZ
+  if s.attacking and s.attackX then dx,dz=s.attackX-s.x,s.attackZ-s.z end
+  if dx*dx+dz*dz>.00001 then v.angle=math.atan2(-dx,-dz) end
+  v.model:PivotTo(CFrame.new(self:position(s.x,s.z,0))*CFrame.Angles(0,v.angle,0));v.lastX=s.x;v.lastZ=s.z
+  v.model:SetAttribute("Attacking",s.attacking==true);v.model:SetAttribute("Allied",true)
+  v.health.Size=UDim2.fromScale(math.clamp(s.hp/s.maxHP,0,1),1)
+ end end
  for key,v in pairs(self.objects) do if not seen[key] then v.model:Destroy();self.objects[key]=nil end end
 end
 function World:safeCFrame()

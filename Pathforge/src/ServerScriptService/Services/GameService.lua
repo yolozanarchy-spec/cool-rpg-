@@ -207,11 +207,12 @@ function Game:snapshot()
  local decisions={};for _,e in pairs(self.enemies.units) do
   if #decisions<12 then table.insert(decisions,{id=e.id,kind=e.kind,mode=e.mode,target=e.targetID,peace=e.peaceTime,combat=e.combatTime}) end
  end
- local mini=self.minigames:snapshot(self.ownerID);local markers={}
+ local mini=self.minigames:snapshot(self.ownerID);local markers={};local allyMarkers={}
  for _,e in pairs(self.enemies.units) do if e.hp>0 then table.insert(markers,{x=e.x,z=e.z,kind=e.kind,nextKey=e.path and e.path[e.index]}) end end
+ for _,ally in pairs(self.summons.units) do if ally.marching and ally.hp>0 then table.insert(allyMarkers,{x=ally.x,z=ally.z,kind=ally.kind,nextKey=ally.nextKey}) end end
  return {loadout=cards,siege=self.siege and self.siege:snapshot(),time=self.time,realTime=self.realTime,speed=self.speed,autoSkip=self.autoSkip,nextWaveIn=nextWaveIn,activeWaves=activeWaves,completedWaves=self.completedWaves,canSendNext=self.waveService:canSendNext(),buildDuringWaves=self.config.BuildDuringWaves,milestoneInterval=self.config.MilestoneInterval,freeWallsRemaining=self.freeWallsRemaining,freeWallsTotal=self.config.FreeWalls,
  rallyReadyAt=self.rallyReadyAt,rallyCooldown=math.max(0,self.rallyReadyAt-self.time),waveEnemyTotal=self.waveService.totalLaunched,waveTotal=self.waveService.totalLaunched,
- coreShield=self.buffs.core and self.buffs.core.remaining or 0,buffs=self.buffs:snapshot(),minigames=mini,
+ allyMarkers=allyMarkers,allyNavBuilds=self.summons.nav.builds,coreShield=self.buffs.core and self.buffs.core.remaining or 0,buffs=self.buffs:snapshot(),minigames=mini,
  player={rallyReadyAt=self.rallyReadyAt,cameraMode=self.cameraModes[self.ownerID],sprinting=self.sprinting[self.ownerID],mini=mini,buffs=self.buffs:snapshot(),position=self.positions[self.ownerID]},enemyMarkers=markers,enemyPositions=markers,enemyGroups=markers,
  ownerID=self.ownerID,money=math.floor(self.money),health=self.health,phase=self.phase,wave=self.wave,
  waveCount=#self.waves,baseHealth=self.config.BaseHealth,remaining=self.waveService:remaining(),locked=self.locked,spawn=self.grid.spawn,goal=self.grid.goal,boundary=self.grid.boundary,

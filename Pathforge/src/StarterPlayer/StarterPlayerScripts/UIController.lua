@@ -212,6 +212,7 @@ function UI:_updateMap(s)
  for _,w in ipairs(s.walls) do dot(w.x,w.z,C.muted,3) end
  for _,t in ipairs(s.towers) do dot(t.x,t.z,C.gold,4) end
  for _,e in ipairs(s.enemyGroups or s.enemyPositions or s.enemyMarkers or {}) do dot(e.x,e.z,C.danger,4) end
+ for _,ally in ipairs(s.allyMarkers or {}) do dot(ally.x,ally.z,Color3.fromRGB(121,191,250),3) end
  if s.spawn then dot(s.spawn.x,s.spawn.z,Color3.fromRGB(242,143,91),7) end
  if s.goal then dot(s.goal.x,s.goal.z,C.accent,7) end
  local p=s.player and (s.player.position or s.player.pos)

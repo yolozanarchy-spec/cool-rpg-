@@ -4,7 +4,7 @@
 
 If viewing the ZIP file page on GitHub, click **Download raw file** (the downward arrow) or **View raw** to save it.
 
-**This is a preserved v3 snapshot, not the latest v6 update.** See [current project](../README.md) and [current developer handoff](../docs/HANDOFF.md) for the latest source and download.
+**This is a preserved v3 snapshot, not the latest v7 update.** See [current project](../README.md) and [current developer handoff](../docs/HANDOFF.md) for the latest source and download.
 
 The ZIP contains the old next-AI prompt, the v3 source project, the compact Studio download, reference images, and a real Studio screenshot checklist. Extract it and start with `00-START-HERE.txt`.
 

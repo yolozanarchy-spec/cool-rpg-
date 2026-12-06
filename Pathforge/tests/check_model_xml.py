@@ -4,7 +4,7 @@ from lxml import etree
 import json, math
 ROOT=Path(__file__).resolve().parents[1]
 models=json.loads((ROOT/'assets/models.json').read_text())['models']
-place=etree.parse(str(ROOT/'dist/Pathforge-Continuous-v6.rbxlx'))
+place=etree.parse(str(ROOT/'dist/Pathforge-Inventory-v7.rbxlx'))
 lib=place.find('.//Item[@class="ServerStorage"]/Item[@class="Folder"]')
 assert lib is not None
 actual={m.find('Properties/string[@name="Name"]').text:m for m in lib.findall('Item[@class="Model"]')}
@@ -27,9 +27,9 @@ for name,data in models.items():
   assert int(p.find('Color3uint8[@name="Color3uint8"]').text)>=0xff000000
 showcase=place.find('.//Item[@class="Workspace"]/Item[@class="Folder"]')
 assert showcase.find('Properties/string[@name="Name"]').text=='ModelShowcase'
-assert len(showcase.findall('Item[@class="Model"]'))==20
+assert len(showcase.findall('Item[@class="Model"]'))==24
 pack=etree.parse(str(ROOT/'dist/Pathforge-3D-Models.rbxmx'))
-assert len(pack.findall('.//Item[@class="Model"]'))==21
+assert len(pack.findall('.//Item[@class="Model"]'))==25
 assert not pack.findall('.//ProtectedString')
-assert (ROOT/'dist/Pathforge.rbxlx').read_bytes()==(ROOT/'dist/Pathforge-Continuous-v6.rbxlx').read_bytes()
+assert (ROOT/'dist/Pathforge.rbxlx').read_bytes()==(ROOT/'dist/Pathforge-Inventory-v7.rbxlx').read_bytes()
 print(f'PASS: delivered place/prefab pack: {len(models)} models / {parts} visible parts, exact sizes/positions, orthonormal transforms, canonical colors, valid pivots, visible edit-mode showcase')

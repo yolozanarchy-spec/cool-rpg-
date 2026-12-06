@@ -36,7 +36,8 @@ function M.choose(g,t,id)
  t.perks[id]=true;t.milestonesClaimed+=1;t.perkChoices={};t.stats=g.upgrade.stats(t,g.towerDefs,g.statDefs)
  if id=="elite" and oldSummonHealth then
   for _,unit in pairs(g.summons.units) do if unit.ownerID==t.id and unit.hp>0 then
-   local increase=math.max(0,t.stats.SummonHealth-unit.maxHP);unit.maxHP=t.stats.SummonHealth;unit.hp=math.min(unit.maxHP,unit.hp+increase)
+   local maximum=t.stats.SummonHealth*(unit.healthScale or 1)
+   local increase=math.max(0,maximum-unit.maxHP);unit.maxHP=maximum;unit.hp=math.min(unit.maxHP,unit.hp+increase)
   end end
  end
  t.hp=math.min(t.stats.Health,t.hp+math.max(0,t.stats.Health-old));M.refresh(t,g.config);g.grid:touch()

@@ -21,7 +21,7 @@ def literal(text):
 sources = {name: (ROOT / 'src/StarterPlayer/StarterPlayerScripts' / (name + '.lua')).read_text()
            for name in ('LobbyController', 'UIController', 'MiniGameController')}
 data = {name: (ROOT / 'src/ReplicatedStorage/Shared' / (name + '.lua')).read_text()
-        for name in ('CollectionDefinitions', 'MutationDefinitions', 'TowerDefinitions', 'MilestoneDefinitions', 'Config')}
+        for name in ('CollectionDefinitions', 'MutationDefinitions', 'TowerDefinitions', 'MilestoneDefinitions', 'Config', 'RoyalUnitDefinitions', 'TowerGuide')}
 
 harness = r'''
 local all={};local Methods={};local Object={}
@@ -67,7 +67,8 @@ local rs={Shared=shared};function rs:WaitForChild(k) return self[k] end
 local gui={SelectedObject=nil}
 local game={GetService=function(_,name) return ({Players=players,ReplicatedStorage=rs,GuiService=gui})[name] end}
 local portrait={add=function(parent,kind,pos,size) local p=node('ViewportFrame');p.Parent=parent;return p end}
-local env=setmetatable({game=game,Instance={new=node},Enum=enum,Color3=color3,UDim={new=tuple},UDim2={new=tuple,fromOffset=tuple,fromScale=tuple},Vector2={new=tuple,zero={}},script={Parent={PortraitController=portrait}}},{__index=getfenv()})
+shared.PortraitController=portrait
+local env=setmetatable({game=game,Instance={new=node},Enum=enum,Color3=color3,UDim={new=tuple},UDim2={new=tuple,fromOffset=tuple,fromScale=tuple},Vector2={new=tuple,zero={}},script={Parent=shared}},{__index=getfenv()})
 env.require=function(value) return value end
 local function load(source) local fn=assert(loadstring(source));setfenv(fn,env);return fn() end
 __DATA__
@@ -85,9 +86,25 @@ assert(c.lobby.buyCrate.Text=='OPEN CRATE · 100','Crate label was not assigned'
 assert(c.lobby.buyRecruit.Text=='RECRUIT SELECTED · 100')
 assert(c.lobby.buyChart.Text=='BUY TALENT CHART · 75')
 for id,d in pairs(shared.MutationDefinitions) do assert(c.lobby.mutationButtons[id].Text:find(d.name,1,true),'Missing mutation label: '..id) end
-assert(c.lobby.unitList:GetChildren()[1].Text:find('Brawler',1,true),'Owned unit label missing')
+assert(c.lobby.unitCards.u1.Text:find('Brawler',1,true),'Owned unit label missing')
+assert(c.lobby.unitGrid.ClassName=='UIGridLayout' and c.lobby.unitGrid.FillDirectionMaxCells==4)
+assert(c.lobby.inventoryButton.Text=='INVENTORY')
+assert(c.lobby.unitPreview.ClassName=='ViewportFrame' and c.lobby.unitPreview.Name=='SelectedTowerPreview')
+assert(c.lobby.unitInfo.Text==shared.TowerGuide.descriptions.Brawler)
+for key,value in pairs(shared.TowerDefinitions.Brawler) do if type(value)=='number' then assert(c.lobby.statRows[key], 'Missing base stat '..key) end end
+c.lobby.inventoryButton.Activated:Fire();assert(actions[#actions].kind=='inventoryOpen')
 c.lobby.buyCrate.Activated:Fire();assert(actions[#actions].kind=='crate')
+c.lobby.mutationTab.Activated:Fire();assert(c.lobby.mutations.Visible and not c.lobby.statsScroll.Visible)
 c.lobby.mutationButtons.Giant.Activated:Fire();assert(actions[#actions].kind=='mutate' and actions[#actions].payload.mutation=='Giant')
+profile.units[1].mutation='Giant';table.insert(profile.units,{id='u8',kind='Brawler',mutation=''});table.insert(profile.units,{id='u9',kind='King',mutation=''});profile.revision+=1
+c.lobby:sync(app,{})
+assert(c.lobby.unitCards.u1~=c.lobby.unitCards.u8 and c.lobby.unitCards.u1.Text:find('Giant',1,true) and c.lobby.unitCards.u8.Text:find('Normal',1,true))
+c.lobby.unitCards.u9.Activated:Fire();assert(c.lobby.statsScroll.Visible and not c.lobby.mutations.Visible)
+assert(c.lobby.unitInfo.Text:find('Core',1,true) and c.lobby.statRows.SummonHealth and c.lobby.statRows.Range)
+app.screen='Match';app.role='Defender';c.lobby:sync(app,{phase='Combat'})
+assert(c.lobby.inventory.Visible and not c.ui.gui.Enabled and not c.lobby.equipButton.Active and not c.lobby.buyCrate.Active)
+for _,b in pairs(c.lobby.mutationButtons) do assert(not b.Active) end
+app.inventoryOpen=false;c.lobby:sync(app,{phase='Combat'});assert(not c.lobby.inventory.Visible and c.ui.gui.Enabled and c.lobby.inventoryButton.Visible)
 local cards={};for i=1,6 do local kind=profile.units[i].kind;cards[i]={id='u'..i,kind=kind,mutation='',cost=c.defs[kind].Cost,stats=c.defs[kind]} end
 local state={phase='Preparation',money=2000,health=100,baseHealth=100,wave=0,waveCount=20,remaining=0,towers={},walls={},time=0,player={},freeWallsRemaining=25,loadout=cards,canSendNext=true,autoSkip=false,activeWaves={},completedWaves=0,
  upcoming={},spawn={x=1,z=20},goal={x=35,z=20},boundary='North',enemyMarkers={},message='',enemyCount=0,summonCount=0,navRebuilds=0,navMS=0,tickMS=0,routeMode='Combat',peaceTime=0,combatTime=0,kills=0,leaks=0,decisions={}}
@@ -105,7 +122,7 @@ local buttons=0
 for _,object in ipairs(all) do if object.ClassName=='TextButton' and not object.destroyed then
  buttons+=1;assert(object.Text~='Button','Default Button label survived menu construction')
 end end
-print('PASS: actual lobby/collection/combat/mini-game constructors and menu states; '..buttons..' live button labels; crate/mutation/Auto Skip callbacks')
+print('PASS: actual lobby/collection/combat/mini-game constructors and menu states; '..buttons..' live button labels; grid/preview/base-stat/read-only inventory and crate/mutation/Auto Skip callbacks')
 print('Boundary: GUI test doubles validate properties/actions, not Roblox rendering, layout, controller focus or engine transport.')
 '''
 

@@ -18,11 +18,11 @@ All costs, base health, tower health/damage, enemy rewards, spawn spacing and wa
 
 ## Towers
 
-`TowerDefinitions.lua` contains nine playable defaults. Each has Cost, Health, Range (studs), Color (three 0–1 components), Role and role-specific numbers. Shared numeric keys found in StatDefinitions become upgradeable. New definitions need numeric defaults even for initially zero properties (e.g. Armour=0).
+`TowerDefinitions.lua` contains ten playable defaults. Each has Cost, Health, Range (studs), Color (three 0–1 components), Role and role-specific numbers. Shared numeric keys found in StatDefinitions become upgradeable. New definitions need numeric defaults even for initially zero properties (e.g. Armour=0).
 
-Brawler and Sniper use the generic damage/AttackSpeed behavior. Summoner, Banker and Engineer have explicit behavior branches in TowerService. Replacing Engineer with a different support type therefore needs a corresponding server behavior update, a UI build-card/key mapping change, and a world adapter visual choice. It does not require changing navigation or the economy.
+Brawler and Sniper use the generic damage/AttackSpeed behavior. Summoner, King, Banker and Engineer have explicit behavior branches in TowerService. Replacing Engineer with a different support type therefore needs a corresponding server behavior update, a UI build-card/key mapping change, and a world adapter visual choice. It does not require changing navigation or the economy.
 
-Tower cards now come from six server-frozen collection slots rather than a hardcoded tower hotbar. Add future towers only when their server behavior/models/tests exist; then add them to CollectionDefinitions.Active. The 15-entry catalogue can describe planned designs without making them droppable. Never award money or damage directly from a client.
+Tower cards now come from six server-frozen collection slots rather than a hardcoded tower hotbar. Add future towers only when their server behavior/models/tests exist; then add them to CollectionDefinitions.Active. The 16-entry catalogue can describe planned designs without making them droppable. Never award money or damage directly from a client.
 
 ## Stats and upgrades
 
@@ -55,7 +55,7 @@ The final default wave includes `{"Tank", 1, 6}`. The multiplier scales HP, boun
 
 ## Appearance
 
-`tools/create_models.py` authors the 21 native model designs. It generates `assets/models.json` and `Shared/ModelDefinitions.lua`. `ModelFactory.lua` builds those native parts or clones the matching prebuilt ServerStorage templates; `WorldService.lua` places and moves the complete models. The builder also embeds the model library and an edit-mode showcase; the renderer uses the same catalogue. Regenerate the catalogue and place after art changes. `UIController.lua` owns the palette and HUD. `VisualController.lua` produces local route/range lines and a bounded attack-trace pool. Assets are intentionally procedural. Replace visuals here without moving simulation into the visual adapter.
+`tools/create_models.py` authors the 25 native model designs. It generates `assets/models.json` and `Shared/ModelDefinitions.lua`. `ModelFactory.lua` builds those native parts or clones the matching prebuilt ServerStorage templates; `WorldService.lua` places and moves the complete models. The builder also embeds the model library and an edit-mode showcase; the renderer uses the same catalogue. Regenerate the catalogue and place after art changes. `UIController.lua` owns the palette and HUD. `VisualController.lua` produces local route/range lines and a bounded attack-trace pool. Assets are intentionally procedural. Replace visuals here without moving simulation into the visual adapter.
 
 ## Interactive-update configuration
 
@@ -88,7 +88,7 @@ Add a server registry entry and its validated round/input/reward behavior in `Mi
 
 ## Lobby and collection v5
 
-- `CollectionDefinitions.lua` owns six slots, 200 inventory units, crate/recruit/chart prices (100/100/75), nine active outcomes and the fifteen-tower staged catalogue. A catalogue entry does not make a tower playable; only Active entries may drop/recruit. New outcomes require real TowerDefinitions/TowerService/model behavior first.
+- `CollectionDefinitions.lua` owns six slots, 200 inventory units, crate/recruit/chart prices (100/100/75), ten equal-weight active outcomes (1/10 each) and the sixteen-tower staged catalogue. A catalogue entry does not make a tower playable; only Active entries may drop/recruit. New outcomes require real TowerDefinitions/TowerService/model behavior first.
 - `CollectionService.fresh()` authors starter inventory/currency/charts. `LobbyService:update` pays 25 coins per solo clear and one chart every third clear. Eligible normal siege completion pays winner/other 100/40 plus a chart; forfeits do not pay. These are collection currencies, independent of match gold.
 - `MutationDefinitions` sets the eight tradeoffs and compatibility. `MutationService` applies them after raw points and before milestone bonuses/mount penalty. Costs round up; refunds use recorded paidCost. Damage-only drawbacks are not selectable on Banker/Engineer. Gambler changes offer count by +1; the interface supports four cards.
 - `LobbyWorld` owns island/pad geometry around world Z=260 and server-observed positional activation. Moving pads requires updating both geometry and pad bounds. The active battlefield remains at origin. Currently one arena per server, one solo defender or a 1-v-1 siege.
@@ -107,3 +107,14 @@ Six card slots use keys 1-6; wall is key 7. Update the seven-item radial and gam
 - WaveService.records owns per-wave total/pending/cleared state, and enemies carry waveID. Changing spawning/removal must preserve that association. Do not reward by latest g.wave or declare victory while older survivors remain. Live/pending counts, enemy-cap backpressure, per-wave rewards and final cleanup must stay consistent.
 - Intermediate clears preserve friendly units and mini-game sessions. Final solo victory settles validated partial station progress once. No cancellation/defeat payout was added.
 - `tests/check_ui_labels.py` runs actual menu source with GUI doubles; its default TextButton.Text starts as Button to catch the reported bug. Keep the negative control and distinguish this from live Studio rendering/focus tests.
+
+## Inventory and King v7 contracts
+
+- `TowerGuide.lua` derives every numeric normal base stat from TowerDefinitions, using friendly labels where provided and fallback labels for new keys. Add actual behavior descriptions when making a tower playable. Values explicitly precede mutations/upgrades/mounting. King troop rows derive from RoyalUnitDefinitions; do not duplicate stat values in UI text.
+- `LobbyController` owns the side-screen INVENTORY button, a four-column twelve-card grid, selected 3D preview and separate Stats/Mutations tabs. Cards use owned IDs, preserving duplicates and independent mutations. Recruit/crate/chart prices remain 100/100/75. Planned towers cannot drop.
+- ServerMain permits inventory inspection anywhere after profile loading. Collection transactions remain blocked while queued/playing, and current matches retain their copied loadout. Opening cancels a station session without reward and stops client world input/repair; the match clock continues. Keep inspection available to both red and blue.
+- King's base defaults are Cost=750, Health=300, Range=32, SummonInterval=7, SummonLimit=6, SummonHealth=80, SummonDamage=12, SummonSpeed=10, SummonAttackSpeed=1, Armour/Regen=0. Range is detection around each moving troop, with a class factor for attack range, not a circle around the placed King. Mounting/mutations/upgrades affect effective stats normally.
+- `RoyalUnitDefinitions.lua` controls roster order, relative Health/Damage/Speed/AttackSpeed/Range, flat Armour and cosmetic Scale. Guard is the armoured frontline, Swordsman melee and Archer ranged. Keep Guide.roster and simulation reading this same definition. All troops deploy at grid.goal; the original Summoner still deploys local Sentinels.
+- `Config.MaxSummonsPerTower=12` remains a hard per-owner cap; `MaxMarchingAllies=36` separately caps the match's Royal army. `AllyFieldBudget=4` caps new shared ally route fields per simulation step. Entry is pinned and sixteen chase destinations are cached. HP-only grid revisions must not flush these wall/boundary routes.
+- Ally movement must finish cardinal waypoints before rerouting, cannot cross walls/boundary and can pass friendly ground towers. Real troop HP/armour, enemy retaliation and owner XP/perks are simulation data; never derive damage from visible parts. Removing an owner dismisses its units. Preserve class health factors when applying elite perks to existing troops.
+- Construction/prediction must reject living Royal overlap, next-waypoint walls and trapped allied routes before charging. `allyMarkers` snapshots expose only marching allies needed for prediction/minimap; `allyNavBuilds` supports profiling. The King-only and bounded-army tests are mandatory alongside inherited wave/loadout tests.

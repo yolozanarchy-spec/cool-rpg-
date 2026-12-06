@@ -10,6 +10,10 @@ function P.validate(state,kind,x,z,config,defs)
   if math.abs(e.x-x)<.75 and math.abs(e.z-z)<.75 then return false,"An enemy occupies this cell" end
   if kind=="Wall" and e.nextKey==G.key(x,z,n) then return false,"An enemy is entering this cell" end
  end
+ for _,ally in ipairs(state.allyMarkers or {}) do
+  if math.abs(ally.x-x)<.75 and math.abs(ally.z-z)<.75 then return false,"An allied troop occupies this cell" end
+  if kind=="Wall" and ally.nextKey==G.key(x,z,n) then return false,"An allied troop is entering this cell" end
+ end
  local function blocked(a,b) return (state.boundary=="North" and b==1) or (state.boundary=="South" and b==n) or (state.boundary=="West" and a==1) or (state.boundary=="East" and a==n) end
  if blocked(x,z) then return false,"Boundary is blocked" end
  local wallAt=false
@@ -46,6 +50,9 @@ function P.validate(state,kind,x,z,config,defs)
   if not seen[target] then return false,"Keep an open route to the core" end
   for _,e in ipairs(state.enemyMarkers or {}) do
    if not seen[G.key(math.floor(e.x+.5),math.floor(e.z+.5),n)] then return false,"Do not trap an active enemy" end
+  end
+  for _,ally in ipairs(state.allyMarkers or {}) do
+   if not seen[G.key(math.floor(ally.x+.5),math.floor(ally.z+.5),n)] then return false,"Do not trap an allied troop" end
   end
   return true,"Valid placement"
  end

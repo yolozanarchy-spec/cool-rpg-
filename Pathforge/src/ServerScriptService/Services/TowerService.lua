@@ -24,7 +24,7 @@ function T:update(dt)
      if g.milestones and g.milestones.has(t,"overclock") then g.buffs:add({id="Overclock"..o.id,source="Engineer",target=o.id,stat="AttackSpeed",magnitude=.15,duration=3}) end
     end
    end
-  elseif t.kind=="Summoner" then
+  elseif t.kind=="Summoner" or t.kind=="King" then
    t.summonClock-=dt;if t.summonClock<=0 then g.summons:spawn(t);t.summonClock=s.SummonInterval end
   else
    t.cooldown=math.max(0,t.cooldown-dt)

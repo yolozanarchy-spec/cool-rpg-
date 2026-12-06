@@ -6,16 +6,48 @@ from lxml import etree
 import shutil
 
 ROOT=Path(__file__).resolve().parents[1]
-place=ROOT/'dist/Pathforge-Continuous-v6.rbxlx'
-archive=ROOT/'dist/Pathforge-Continuous-v6-Studio.zip'
+place=ROOT/'dist/Pathforge-Inventory-v7.rbxlx'
+archive=ROOT/'dist/Pathforge-Inventory-v7-Studio.zip'
 assert place.exists(), 'Build the place first with tools/build_place.py'
-instructions='PATHFORGE — CONTINUOUS WAVES / BUTTON FIX v6\n\n1. Extract this ZIP.\n2. In Roblox Studio choose File > Open from File > Pathforge-Continuous-v6.rbxlx.\n3. Press Play (F5) to enter the three-platform lobby. Labels now show each action.\n4. Green starts solo, red/blue queues a siege, purple opens the collection workshop.\n5. Solo: build your initial maze and press START RUN once. All later waves continue\n   automatically when enemies are cleared. There are no preparation breaks.\n6. AUTO SKIP replaces Auto Play. When ON, the next wave is sent 3 game seconds\n   after the current wave finishes spawning, even with enemies still alive.\n   SEND WAVE also sends the next wave manually once spawning has finished.\n   Skipping preserves enemies and grants no rewards until that wave is cleared.\n7. Build and upgrade during combat. Selling and relocation are initial-setup actions.\n   Speed remains 1x-5x in solo. The first wave never starts from toggling AUTO SKIP.\n8. Siege remains 1v1, with host settings and fixed 1x. It has no Auto Skip option.\n9. Use Return to Lobby after the result; leaving a live match forfeits it.\n\nInventory: six slots, duplicate unit IDs, eight chosen mutations via talent charts,\nand nine playable towers. Six later catalogue designs remain planned and cannot drop.\nCollection saving requires a published experience with working DataStore access.\nLocal loading failure is explicitly session-only and never overwrites saved starters.\n\nThe .rbxlx opens in Roblox Studio, not a browser. No XML copying is required.\nStudio rendering/controller/multiplayer/DataStore integration remains unrun here.\nSource and verification:\nhttps://github.com/yolozanarchy-spec/cool-rpg-/tree/pathforge-prototype/Pathforge\n'
+instructions="""PATHFORGE — INVENTORY AND ROYAL ARMY v7
+
+1. Extract this ZIP. In Roblox Studio choose File > Open from File and open
+   Pathforge-Inventory-v7.rbxlx. No XML copying is required.
+2. Press Play (F5). Green starts solo, red/blue queues a siege, purple opens
+   the inventory. The side-screen INVENTORY button also works anywhere.
+3. Inventory shows a four-column grid. Duplicate towers are separate owned
+   units with separate IDs/mutations. Click a card for its larger 3D model,
+   behavior description and all normal base stats. Use MUTATIONS to choose
+   one mutation for that specific unit, then equip it into one of six slots.
+4. Queued/playing inventory is view only. Return to the lobby to edit or buy.
+   The game keeps running while inspecting. Opening closes station work
+   without reward. Crates cost 100 Forge Coins; each of ten towers has 1/10
+   odds. Direct recruitment costs 100; a talent chart costs 75.
+5. Recruit/equip the new King. It summons Guard, Swordsman and Archer troops
+   from the current Bastion Core. They march around walls, fight and have
+   health. Six normal troops per King; hard caps are twelve per owner and
+   36 Royal troops per match. The existing Summoner keeps local Sentinels.
+6. Solo: build first and press START RUN once. Later waves continue with no
+   preparation breaks. AUTO SKIP sends the next wave three game seconds
+   after spawning finishes, overlapping survivors. SEND WAVE does this
+   manually. Rewards wait for actual clears. Speed remains 1x-5x.
+7. Build/upgrade during combat; selling and relocation are initial-setup
+   actions. Siege is 1v1 with host settings, fixed 1x and no Auto Skip.
+8. Use Return to Lobby after results; leaving a live match forfeits it.
+
+Ten towers are playable; six catalogue designs remain planned and cannot drop.
+Collection persistence needs a published experience with DataStore access.
+Loading failure is explicitly session-only and never overwrites cloud data.
+Roblox Studio rendering/controller/multiplayer/DataStore checks remain unrun
+in the Linux build environment. See the source for executed automated checks:
+https://github.com/yolozanarchy-spec/cool-rpg-/tree/pathforge-prototype/Pathforge
+"""
 with ZipFile(archive,'w',ZIP_DEFLATED) as z:
     z.write(place,place.name)
     z.writestr('OPEN-IN-ROBLOX-STUDIO.txt',instructions)
 with ZipFile(archive) as z:
     assert z.testzip() is None
-    assert set(z.namelist())=={'Pathforge-Continuous-v6.rbxlx','OPEN-IN-ROBLOX-STUDIO.txt'}
+    assert set(z.namelist())=={'Pathforge-Inventory-v7.rbxlx','OPEN-IN-ROBLOX-STUDIO.txt'}
     content=z.read(place.name)
     assert sha256(content).digest()==sha256(place.read_bytes()).digest()
     assert sorted(n.text for n in etree.fromstring(content).findall('.//ProtectedString')) == sorted(p.read_text() for p in (ROOT/'src').rglob('*.lua'))
