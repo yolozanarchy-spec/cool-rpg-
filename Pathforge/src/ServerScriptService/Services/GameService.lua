@@ -12,7 +12,10 @@ end
 function Game:nextID() self.serial+=1;return self.serial end
 function Game:effect(x,z,tx,tz,kind) if #self.effects<100 then table.insert(self.effects,{x=x,z=z,tx=tx,tz=tz,kind=kind}) end end
 function Game:reset()
- self.grid=Grid.new(self.config);self.nav=Nav.new(self.grid,self.config)
+ self.entryPreviewVersion=nil;self.entryPreviewChoices=nil
+ self.grid=Grid.new(self.config)
+ if self.config.EntryChoice then self.grid.spawn=table.clone(self.config.EntryChoice) end
+ self.nav=Nav.new(self.grid,self.config)
  self.money=self.config.StartMoney;self.health=self.config.BaseHealth;self.phase="Preparation";self.wave=0;self.locked=false
  self.freeWallsRemaining=self.config.FreeWalls;self.positions={};self.cameraModes={[self.ownerID]="Commander"};self.sprinting={};self.repairHolds={};self.rallyReadyAt=0
  self.buffs=service("BuffService").new(self);self.minigames=service("MiniGameService").new(self)
@@ -88,7 +91,14 @@ end
 function Game:layout(action,p)
  local grid=self.grid
  if self.locked or self.phase~="Preparation" then return false,"Layout locked after wave one starts" end
- if action=="boundary" then
+ if action=="entryChoice" then
+  local choices=shared("EntryPool").candidates(grid,self.config.MinSeparation)
+  local chosen=nil
+  if p.random==true then chosen=#choices>0 and choices[self.random(1,#choices)] or nil
+  else for _,choice in ipairs(choices) do if choice.x==p.x and choice.z==p.z then chosen=choice;break end end end
+  if not chosen then return false,"Choose one of the previewed, connected entry points" end
+  grid.spawn=table.clone(chosen);grid:touch();return true,"Entry selected. Preview the route before starting."
+ elseif action=="boundary" then
   if not table.find({"North","South","East","West"},p.side) then return false,"Unknown boundary" end
   local previous=grid.boundary;grid.boundary=p.side
   local valid=grid:reachable()
@@ -153,7 +163,7 @@ function Game:action(owner,action,p)
  elseif action=="sell" then return self.building:sell(owner,p.x,p.z,p.wallOnly==true)
  elseif action=="repair" then return self.building:repair(owner,p.x,p.z)
  elseif action=="start" then if self.siege then return self.siege:start() end;return self.waveService:start()
- elseif action=="spawn" or action=="goal" or action=="boundary" then return self:layout(action,p)
+ elseif action=="spawn" or action=="goal" or action=="boundary" or action=="entryChoice" then return self:layout(action,p)
  elseif action=="upgrade" or action=="target" then
   if not self:canBuild() or not self.grid:available(p.x,p.z) then return false,"No active match" end
   local t=self.grid.towers[self.grid:key(p.x,p.z)]
@@ -190,6 +200,13 @@ function Game:update(dt)
  else self:simulationStep(dt) end
  self.lastTickMS=(os.clock()-started)*1000
 end
+function Game:entryPreview()
+ if self.locked then return {} end
+ if self.entryPreviewVersion~=self.grid.version then
+  self.entryPreviewVersion=self.grid.version;self.entryPreviewChoices=shared("EntryPool").candidates(self.grid,self.config.MinSeparation)
+ end
+ return self.entryPreviewChoices
+end
 function Game:snapshot()
  local activeWaves,nextWaveIn=self.waveService:snapshot()
  local cards=nil
@@ -210,7 +227,7 @@ function Game:snapshot()
  local mini=self.minigames:snapshot(self.ownerID);local markers={};local allyMarkers={}
  for _,e in pairs(self.enemies.units) do if e.hp>0 then table.insert(markers,{x=e.x,z=e.z,kind=e.kind,nextKey=e.path and e.path[e.index]}) end end
  for _,ally in pairs(self.summons.units) do if ally.marching and ally.hp>0 then table.insert(allyMarkers,{x=ally.x,z=ally.z,kind=ally.kind,nextKey=ally.nextKey}) end end
- return {loadout=cards,siege=self.siege and self.siege:snapshot(),time=self.time,realTime=self.realTime,speed=self.speed,autoSkip=self.autoSkip,nextWaveIn=nextWaveIn,activeWaves=activeWaves,completedWaves=self.completedWaves,canSendNext=self.waveService:canSendNext(),buildDuringWaves=self.config.BuildDuringWaves,milestoneInterval=self.config.MilestoneInterval,freeWallsRemaining=self.freeWallsRemaining,freeWallsTotal=self.config.FreeWalls,
+ return {entryChoices=self:entryPreview(),loadout=cards,siege=self.siege and self.siege:snapshot(),time=self.time,realTime=self.realTime,speed=self.speed,autoSkip=self.autoSkip,nextWaveIn=nextWaveIn,activeWaves=activeWaves,completedWaves=self.completedWaves,canSendNext=self.waveService:canSendNext(),buildDuringWaves=self.config.BuildDuringWaves,milestoneInterval=self.config.MilestoneInterval,freeWallsRemaining=self.freeWallsRemaining,freeWallsTotal=self.config.FreeWalls,
  rallyReadyAt=self.rallyReadyAt,rallyCooldown=math.max(0,self.rallyReadyAt-self.time),waveEnemyTotal=self.waveService.totalLaunched,waveTotal=self.waveService.totalLaunched,
  allyMarkers=allyMarkers,allyNavBuilds=self.summons.nav.builds,coreShield=self.buffs.core and self.buffs.core.remaining or 0,buffs=self.buffs:snapshot(),minigames=mini,
  player={rallyReadyAt=self.rallyReadyAt,cameraMode=self.cameraModes[self.ownerID],sprinting=self.sprinting[self.ownerID],mini=mini,buffs=self.buffs:snapshot(),position=self.positions[self.ownerID]},enemyMarkers=markers,enemyPositions=markers,enemyGroups=markers,

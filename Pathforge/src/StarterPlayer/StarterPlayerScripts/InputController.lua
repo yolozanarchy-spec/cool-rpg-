@@ -12,7 +12,7 @@ function I.new(c)
  local function bind(name,inputs,handler)
   CAS:BindActionAtPriority("Pathforge_"..name,function(_,state,input)
    if UIS:GetFocusedTextBox() then return Pass end
-   if c.lobby and c.lobby.inventory.Visible then
+   if c.lobby and c.lobby:isModal() then
     if name=="UIFocus" then if state==Enum.UserInputState.Begin then c.lobby:focus() end;return Sink end
     if name=="Cancel" and state==Enum.UserInputState.Begin then c.lobby:cancel();return Sink end
     if name=="CommanderMovement" or name=="Sprint" or name=="Camera" or name=="Radial" or name=="Repair" or name=="Rally" then return Sink end
@@ -122,7 +122,7 @@ function I.new(c)
 end
 function I:update(dt)
  local c=self.c
- if c.camera.mode=="Commander" and not c.ui.radialOpen and not c.mini.active and not (c.lobby and c.lobby.inventory.Visible) then
+ if c.camera.mode=="Commander" and not c.ui.radialOpen and not c.mini.active and not (c.lobby and c.lobby:isModal()) then
   local x=(self.keys[Enum.KeyCode.D] and 1 or 0)-(self.keys[Enum.KeyCode.A] and 1 or 0)
   local y=(self.keys[Enum.KeyCode.W] and 1 or 0)-(self.keys[Enum.KeyCode.S] and 1 or 0)
   local key=Vector2.new(x,y);local pan=key+(self.stick.Magnitude>.15 and self.stick or Vector2.zero)

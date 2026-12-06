@@ -20,7 +20,7 @@ function S.sanitize(raw)
   if #p.units>=C.InventoryLimit then break end
   if type(u)=="table" and type(u.id)=="string" and u.id:match("^u%d+$") and #u.id<12 and D[u.kind] and not seen[u.id] then
    local idnum=tonumber(u.id:sub(2));p.serial=math.max(p.serial,idnum);seen[u.id]=true
-   table.insert(p.units,{id=u.id,kind=u.kind,mutation=type(u.mutation)=="string" and M.compatible(u.kind,u.mutation,D) and u.mutation or ""})
+   table.insert(p.units,{id=u.id,kind=u.kind,mutation=type(u.mutation)=="string" and M.compatible(u.kind,u.mutation,D) and u.mutation or "",favorite=u.favorite==true,locked=u.locked==true})
   end
  end
  if #p.units==0 then return S.fresh() end
@@ -51,9 +51,35 @@ function S:action(owner,action,payload,busy)
   local previous=p.loadout[payload.slot]
   for i=1,C.Slots do if p.loadout[i]==u.id then p.loadout[i]=previous;break end end
   p.loadout[payload.slot]=u.id
+ elseif action=="favorite" or action=="lockUnit" then
+  local u=self:unit(owner,payload.unitID)
+  if not u or type(payload.active)~="boolean" then return false,"Choose an owned unit and a valid setting" end
+  u[action=="favorite" and "favorite" or "locked"]=payload.active
+ elseif action=="swapMutation" then
+  local a=self:unit(owner,payload.unitID);local b=self:unit(owner,payload.otherID)
+  if not a or not b or a==b then return false,"Choose two different owned units" end
+  if a.locked or b.locked then return false,"Unlock both units at the Loadout Hall first" end
+  if a.mutation==b.mutation then return false,"These units already have the same mutation" end
+  if not M.compatible(a.kind,b.mutation,D) or not M.compatible(b.kind,a.mutation,D) then return false,"Both transferred mutations must be compatible" end
+  if p.charts<1 then return false,"Swapping mutations costs one talent chart" end
+  a.mutation,b.mutation=b.mutation,a.mutation;p.charts-=1
+ elseif action=="clearMutation" then
+  local u=self:unit(owner,payload.unitID)
+  if not u or u.mutation=="" then return false,"Choose a mutated owned unit" end
+  if u.locked then return false,"Unlock this unit at the Loadout Hall first" end
+  u.mutation=""
+ elseif action=="rerollMutation" then
+  local u=self:unit(owner,payload.unitID)
+  if not u then return false,"Choose an owned unit" end
+  if u.locked then return false,"Unlock this unit at the Loadout Hall first" end
+  if p.charts<1 then return false,"A talent chart is required" end
+  local choices={};for id in pairs(M.definitions) do if id~=u.mutation and M.compatible(u.kind,id,D) then table.insert(choices,id) end end;table.sort(choices)
+  if #choices==0 then return false,"No compatible alternative mutation" end
+  u.mutation=choices[self.random(1,#choices)];p.charts-=1
  elseif action=="mutate" then
   local u=self:unit(owner,payload.unitID)
   if not u or type(payload.mutation)~="string" or not M.definitions[payload.mutation] or not M.compatible(u.kind,payload.mutation,D) then return false,"Choose a compatible mutation for an owned unit" end
+  if u.locked then return false,"Unlock this unit at the Loadout Hall first" end
   if u.mutation==payload.mutation then return false,"That mutation is already applied" end
   if p.charts<1 then return false,"A talent chart is required" end
   p.charts-=1;u.mutation=payload.mutation
@@ -68,7 +94,7 @@ function S:action(owner,action,payload,busy)
   if action=="crate" then kind=C.Active[self.random(1,#C.Active)] end
   if type(kind)~="string" or not table.find(C.Active,kind) then return false,"This tower is not available in this update" end
   p.coins-=cost;p.serial+=1;local u={id="u"..p.serial,kind=kind,mutation=""};table.insert(p.units,u)
-  p.revision+=1;return true,"Recruited "..kind.." · "..u.id
+  p.revision+=1;p.lastRecruit={unitID=u.id,kind=kind,source=action,revision=p.revision};return true,"Recruited "..kind.." · "..u.id
  else return false,"Unknown collection action" end
  p.revision+=1;return true,"Collection updated"
 end
@@ -79,6 +105,6 @@ end
 function S:snapshot(owner)
  local p=self.profiles[owner];if not p then return nil end
  local units={};for _,u in ipairs(p.units) do table.insert(units,table.clone(u)) end
- return {coins=p.coins,charts=p.charts,units=units,loadout=table.clone(p.loadout),revision=p.revision}
+ return {coins=p.coins,charts=p.charts,units=units,loadout=table.clone(p.loadout),revision=p.revision,lastRecruit=p.lastRecruit and table.clone(p.lastRecruit)}
 end
 return S

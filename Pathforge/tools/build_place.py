@@ -3,7 +3,7 @@ from pathlib import Path
 from lxml import etree
 import argparse, math, json, subprocess, sys
 ROOT=Path(__file__).resolve().parents[1]
-parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,default=ROOT/'dist'/'Pathforge-Inventory-v7.rbxlx');args=parser.parse_args()
+parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path,default=ROOT/'dist'/'Pathforge-Hub-v8.rbxlx');args=parser.parse_args()
 subprocess.run([sys.executable,str(ROOT/'tools/create_models.py')],check=True)
 models=json.loads((ROOT/'assets/models.json').read_text())['models']
 root=etree.Element('roblox',version='4')
@@ -112,7 +112,7 @@ players,pp=item(root,'Players','Players');val(pp,'bool','CharacterAutoLoads',Tru
 args.output.parent.mkdir(parents=True,exist_ok=True);xml=etree.tostring(root,xml_declaration=True,encoding='utf-8',pretty_print=True);args.output.write_bytes(xml)
 # The generic alias follows the latest build; version-2 artifacts remain untouched.
 (ROOT/'dist/Pathforge.rbxlx').write_bytes(xml)
-(ROOT/'dist/Pathforge-Inventory-v7.rbxlx').write_bytes(xml)
+(ROOT/'dist/Pathforge-Hub-v8.rbxlx').write_bytes(xml)
 # A separate insertable asset pack (not the playable place).
 pack=etree.Element('roblox',version='4')
 folder,_=item(pack,'Folder','PathforgeModels')

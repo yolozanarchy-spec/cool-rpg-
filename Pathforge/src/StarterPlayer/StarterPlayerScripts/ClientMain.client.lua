@@ -7,6 +7,7 @@ local Camera=require(script.Parent:WaitForChild("CameraController"));local UI=re
 local Input=require(script.Parent:WaitForChild("InputController"));local Mini=require(script.Parent:WaitForChild("MiniGameController"))
 local Art=require(script.Parent:WaitForChild("ArtController"))
 local Lobby=require(script.Parent:WaitForChild("LobbyController"))
+local Prompt=require(script.Parent:WaitForChild("PromptController"))
 local c={matchRole="Lobby",sessionKey=0,player=player,config=config,defs=defs,rules=require(Shared:WaitForChild("PlacementRules")),state=nil,revision=0,selection=nil,repairing=nil,repairClock=0,cameraPendingUntil=0}
 c.camera=Camera.new(config,player);c.visual=Visual.new(config);c.art=Art.new()
 c.action=function(action,payload) Action:FireServer(action,payload or {}) end
@@ -38,9 +39,9 @@ c.ui=UI.new(player,defs,config,{
  stats=function(kind) local names={};for name in pairs(defs[kind]) do if statDefs[name] then table.insert(names,name) end end;table.sort(names);return names end,
  graphics=function() local q=c.visual:cycleQuality();c.art.quality=q;return q end,
  sound=function() return c.visual:toggleSound() end,
- camera=c.toggleCamera,rally=function() c.action("rally",{}) end,relocate=function(t) c.building:relocate(t) end,repairHold=c.repairHold,
+ camera=c.toggleCamera,rally=function() c.action("rally",{}) end,relocate=function(t) c.building:relocate(t) end,repairHold=c.repairHold,clearSelection=function() c.select(nil) end,
 })
-c.building=Building.new(c);c.mini=Mini.new(c);c.lobby=Lobby.new(c);c.input=Input.new(c)
+c.building=Building.new(c);c.mini=Mini.new(c);c.lobby=Lobby.new(c);c.input=Input.new(c);c.prompts=Prompt.new(c)
 c.ui.gui.Enabled=false
 c.ui:setCameraMode("Character")
 local function attribute(prompt,name)
@@ -50,7 +51,10 @@ local function attribute(prompt,name)
 end
 Prompts.PromptTriggered:Connect(function(prompt,triggeringPlayer)
  if triggeringPlayer and triggeringPlayer~=player then return end
- if c.matchRole~="Defender" or c.mini.active or c.lobby.inventory.Visible then return end
+ if c.lobby:isModal() then return end
+ local hub=attribute(prompt,"LobbyStation")
+ if hub then c.action("stationOpen",{menu=hub});return end
+ if c.matchRole~="Defender" or c.mini.active or c.building.mode then return end
  local station=attribute(prompt,"Station")
  if station then c.action("miniStart",{kind=station});return end
  local x,z=attribute(prompt,"GridX"),attribute(prompt,"GridZ")
@@ -91,14 +95,14 @@ Feedback.OnClientEvent:Connect(function(ok,message)
 end)
 Effects.OnClientEvent:Connect(function(effects) if c.matchRole~="Lobby" then c.visual:effects(effects);c.art:effects(effects) end end)
 RunService.RenderStepped:Connect(function(dt)
- local delta=math.min(dt,.1);c.input:update(delta);c.camera:update(delta);c.building:update(delta);c.visual:update(delta);c.art:update(delta,c.matchRole=="Defender" and c.building.mode~=nil);c.mini:update(delta);c.lobby:update()
+ local delta=math.min(dt,.1);c.input:update(delta);c.camera:update(delta);c.building:update(delta);c.visual:update(delta);c.art:update(delta,c.matchRole=="Defender" and c.building.mode~=nil);c.mini:update(delta);c.lobby:update();c.prompts:update()
  if c.repairing then
   c.repairClock+=dt
   if c.ui.radialOpen or c.mini.active then c.repairHold(nil,false)
   elseif c.repairClock>=.3 then c.repairClock=0;c.action("repairHold",{x=c.repairing.x,z=c.repairing.z,active=true}) end
  end
  -- HUD density follows viewport; gamepad cursor is a screen-centre aiming reticle.
- local size=workspace.CurrentCamera.ViewportSize;c.ui.scale.Scale=math.clamp(math.min(size.X/1280,size.Y/760),.55,1.1)
+ local size=workspace.CurrentCamera.ViewportSize;c.ui.scale.Scale=math.min(size.X/1280,size.Y/760,1.1)
 end)
 c.action("camera",{mode="Character"})
 

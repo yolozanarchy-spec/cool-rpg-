@@ -13,8 +13,8 @@ local function label(p,text,color)
  local t=Instance.new("TextLabel");t.BackgroundTransparency=1;t.Size=UDim2.fromScale(1,1);t.Font=Enum.Font.GothamBold;t.TextSize=12;t.TextColor3=color;t.TextStrokeTransparency=.35;t.Text=text;t.Parent=gui;return t
 end
 local function prompt(anchor,title,attributes)
- local p=Instance.new("ProximityPrompt");p.Name="Interact";p.ActionText="Interact";p.ObjectText=title;p.KeyboardKeyCode=Enum.KeyCode.E;p.GamepadKeyCode=Enum.KeyCode.ButtonX
- p.RequiresLineOfSight=false;p.MaxActivationDistance=16;p.HoldDuration=.15;p.Parent=anchor
+ local p=Instance.new("ProximityPrompt");p.Name="Interact";p.ActionText="Inspect";p.ObjectText=title;p.KeyboardKeyCode=Enum.KeyCode.E;p.GamepadKeyCode=Enum.KeyCode.ButtonX
+ p.RequiresLineOfSight=false;p.MaxActivationDistance=16;p.HoldDuration=0;p.Style=Enum.ProximityPromptStyle.Custom;p.Exclusivity=Enum.ProximityPromptExclusivity.OneGlobally;p.Parent=anchor
  for key,value in pairs(attributes) do p:SetAttribute(key,value) end
  return p
 end

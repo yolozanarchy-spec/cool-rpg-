@@ -1,8 +1,9 @@
 -- Presentation only: the server owns clocks, session IDs, answers, scores and rewards.
 local GuiService=game:GetService("GuiService")
 local M={};M.__index=M
-local colors={bg=Color3.fromRGB(22,32,39),line=Color3.fromRGB(70,99,99),text=Color3.fromRGB(232,239,224),muted=Color3.fromRGB(153,179,173),accent=Color3.fromRGB(92,219,180),gold=Color3.fromRGB(237,190,100)}
-local function rounded(object) local x=Instance.new("UICorner");x.CornerRadius=UDim.new(0,9);x.Parent=object end
+local flat=require(script.Parent.UIStyle).colors
+local colors={bg=flat.background,line=flat.line,text=flat.text,muted=flat.muted,accent=flat.accent,gold=flat.text}
+local function rounded(object) local x=Instance.new("UICorner");x.CornerRadius=UDim.new(0,4);x.Parent=object end
 local function text(parent,value,pos,size,n,color)
  local t=Instance.new("TextLabel");t.BackgroundTransparency=1;t.Position=pos;t.Size=size;t.Text=value;t.TextWrapped=true;t.Font=Enum.Font.GothamMedium;t.TextSize=n or 14;t.TextColor3=color or colors.text;t.Parent=parent;return t
 end
@@ -16,17 +17,17 @@ function M.new(c)
  self.subtitle=text(panel,"The defense continues while you work.",UDim2.fromOffset(24,55),UDim2.fromOffset(532,26),12,colors.muted)
  self.round=text(panel,"",UDim2.fromOffset(24,86),UDim2.fromOffset(532,28),14,colors.gold)
  self.instruction=text(panel,"",UDim2.fromOffset(24,117),UDim2.fromOffset(532,55),14)
- local bar=Instance.new("Frame");bar.Position=UDim2.fromOffset(46,203);bar.Size=UDim2.fromOffset(488,35);bar.BackgroundColor3=Color3.fromRGB(46,64,67);bar.Parent=panel;rounded(bar);self.bar=bar
+ local bar=Instance.new("Frame");bar.Position=UDim2.fromOffset(46,203);bar.Size=UDim2.fromOffset(488,35);bar.BackgroundColor3=flat.surface;bar.Parent=panel;rounded(bar);self.bar=bar
  local zone=Instance.new("Frame");zone.BackgroundColor3=colors.accent;zone.BackgroundTransparency=.25;zone.BorderSizePixel=0;zone.Size=UDim2.fromScale(.3,1);zone.Parent=bar;rounded(zone);self.zone=zone
  local needle=Instance.new("Frame");needle.AnchorPoint=Vector2.new(.5,.5);needle.Size=UDim2.new(0,5,1,12);needle.Position=UDim2.fromScale(.5,.5);needle.BackgroundColor3=colors.gold;needle.BorderSizePixel=0;needle.Parent=bar;self.needle=needle
  self.nodes={};self.nodeLabels={}
  for i=1,4 do
-  local b=Instance.new("TextButton");b.Position=UDim2.fromOffset(44+(i-1)*125,185);b.Size=UDim2.fromOffset(114,95);b.BackgroundColor3=Color3.fromRGB(47,65,69);b.TextColor3=colors.text;b.Font=Enum.Font.GothamBold;b.TextSize=20;b.Text=tostring(i);b.Selectable=true;b:SetAttribute("MiniNode",i);b.Parent=panel;rounded(b)
+  local b=Instance.new("TextButton");b.Position=UDim2.fromOffset(44+(i-1)*125,185);b.Size=UDim2.fromOffset(114,95);b.BackgroundColor3=flat.button;b.TextColor3=colors.text;b.Font=Enum.Font.GothamBold;b.TextSize=20;b.Text=tostring(i);b.Selectable=true;b:SetAttribute("MiniNode",i);b.Parent=panel;rounded(b)
   b.Activated:Connect(function() self:node(i) end);self.nodes[i]=b
  end
- local strike=Instance.new("TextButton");strike.Position=UDim2.fromOffset(164,264);strike.Size=UDim2.fromOffset(252,46);strike.BackgroundColor3=Color3.fromRGB(54,121,100);strike.TextColor3=colors.text;strike.Font=Enum.Font.GothamBold;strike.TextSize=15;strike.Text="STRIKE · E / A";strike.Selectable=true;strike.Parent=panel;rounded(strike);strike.Activated:Connect(function() self:confirm() end);self.strike=strike
+ local strike=Instance.new("TextButton");strike.Position=UDim2.fromOffset(164,264);strike.Size=UDim2.fromOffset(252,46);strike.BackgroundColor3=flat.selected;strike.TextColor3=colors.text;strike.Font=Enum.Font.GothamBold;strike.TextSize=15;strike.Text="STRIKE · E / A";strike.Selectable=true;strike.Parent=panel;rounded(strike);strike.Activated:Connect(function() self:confirm() end);self.strike=strike
  self.feedback=text(panel,"",UDim2.fromOffset(24,316),UDim2.fromOffset(532,34),13,colors.accent)
- local cancel=Instance.new("TextButton");cancel.Position=UDim2.fromOffset(194,371);cancel.Size=UDim2.fromOffset(192,31);cancel.BackgroundColor3=Color3.fromRGB(68,63,61);cancel.Text="CANCEL · Esc / B";cancel.TextColor3=colors.muted;cancel.Font=Enum.Font.GothamMedium;cancel.TextSize=12;cancel.Selectable=true;cancel:SetAttribute("MiniCancel",true);cancel.Parent=panel;rounded(cancel);cancel.Activated:Connect(function() self:cancel() end)
+ local cancel=Instance.new("TextButton");cancel.Position=UDim2.fromOffset(194,371);cancel.Size=UDim2.fromOffset(192,31);cancel.BackgroundColor3=flat.button;cancel.Text="CANCEL · Esc / B";cancel.TextColor3=colors.muted;cancel.Font=Enum.Font.GothamMedium;cancel.TextSize=12;cancel.Selectable=true;cancel:SetAttribute("MiniCancel",true);cancel.Parent=panel;rounded(cancel);cancel.Activated:Connect(function() self:cancel() end)
  return self
 end
 function M:setInputMethod(gamepad) self.gamepad=gamepad end
@@ -45,7 +46,7 @@ function M:sync(state)
  else
   if self.active then
    self.active=nil;self.gui.Enabled=false;GuiService.SelectedObject=nil
-   if self.c.camera.mode=="Character" and self.c.camera.controls and not (self.c.lobby and self.c.lobby.inventory.Visible) then self.c.camera.controls:Enable() end
+   if self.c.camera.mode=="Character" and self.c.camera.controls and not (self.c.lobby and self.c.lobby:isModal()) then self.c.camera.controls:Enable() end
   end
   local result=all.lastResult
   if result and result.finishedAt~=self.lastResult then self.lastResult=result.finishedAt;self.c.ui:notify(result.message or "Station complete",true) end
@@ -98,7 +99,7 @@ function M:update(_dt)
    self.feedback.Text=playback and "WATCH" or "YOUR TURN · Step "..(a.inputIndex or 1).." · up to 15 shield HP"
   end
   for i,b in ipairs(self.nodes) do
-   b.BackgroundColor3=i==highlighted and colors.accent or Color3.fromRGB(47,65,69)
+   b.BackgroundColor3=i==highlighted and colors.accent or flat.button
    b.TextColor3=i==highlighted and colors.bg or colors.text;b.Text=(self.gamepad and ({"↑","→","↓","←"})[i] or tostring(i)).."\n"..({"SUN","MOON","STAR","FLAME"})[i]
   end
  end

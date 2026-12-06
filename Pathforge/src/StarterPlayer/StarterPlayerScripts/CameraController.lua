@@ -8,14 +8,14 @@ function Camera.new(config,player)
  task.spawn(function()
   local scripts=self.player:WaitForChild("PlayerScripts");local module=scripts:WaitForChild("PlayerModule")
   self.controls=require(module):GetControls()
-  if self.mode=="Commander" then self.controls:Disable() end
+  if self.mode=="Commander" or self.uiBlocked then self.controls:Disable() end
  end)
  self.player.CharacterAdded:Connect(function(character)
   local humanoid=character:WaitForChild("Humanoid")
-  if self.mode=="Character" then workspace.CurrentCamera.CameraSubject=humanoid;workspace.CurrentCamera.CameraType=Enum.CameraType.Custom end
+  if self.mode=="Character" then workspace.CurrentCamera.CameraSubject=humanoid;workspace.CurrentCamera.CameraType=self.uiBlocked and Enum.CameraType.Scriptable or Enum.CameraType.Custom end
  end)
  UIS.InputChanged:Connect(function(input,processed)
-  if self.mode~="Commander" then return end
+  if self.mode~="Commander" or self.uiBlocked then return end
   if input.UserInputType==Enum.UserInputType.MouseWheel and not processed then self:zoomBy(-input.Position.Z*8) end
   if input.UserInputType==Enum.UserInputType.MouseMovement and self.middle then
    if UIS:IsKeyDown(Enum.KeyCode.LeftShift) then self.yaw-=input.Delta.X*.006;self.pitch=math.clamp(self.pitch+input.Delta.Y*.004,.4,1.4)
@@ -25,7 +25,7 @@ function Camera.new(config,player)
    end
   end
  end)
- UIS.InputBegan:Connect(function(input,processed) if not processed and input.UserInputType==Enum.UserInputType.MouseButton3 then self.middle=true end end)
+ UIS.InputBegan:Connect(function(input,processed) if not processed and not self.uiBlocked and input.UserInputType==Enum.UserInputType.MouseButton3 then self.middle=true end end)
  UIS.InputEnded:Connect(function(input) if input.UserInputType==Enum.UserInputType.MouseButton3 then self.middle=false end end)
  self:setMode("Character")
  return self
@@ -40,17 +40,25 @@ function Camera:setMode(mode)
   camera.CameraType=Enum.CameraType.Scriptable
  else
   self.pan=Vector2.zero;self.orbit=Vector2.zero;self.middle=false
-  camera.CameraType=Enum.CameraType.Custom;if humanoid then camera.CameraSubject=humanoid end
-  if self.controls then self.controls:Enable() end
+  camera.CameraType=self.uiBlocked and Enum.CameraType.Scriptable or Enum.CameraType.Custom;if humanoid then camera.CameraSubject=humanoid end
+  if self.controls and not self.uiBlocked then self.controls:Enable() end
  end
+end
+function Camera:setUIBlocked(on)
+ if self.uiBlocked==on then return end
+ self.uiBlocked=on;self.pan=Vector2.zero;self.orbit=Vector2.zero;self.middle=false
+ if on then
+  if self.controls then self.controls:Disable() end
+  workspace.CurrentCamera.CameraType=Enum.CameraType.Scriptable
+ else self:setMode(self.mode) end
 end
 function Camera:zoomBy(delta) self.zoom=math.clamp(self.zoom+delta,self.config.Camera.MinZoom,self.config.Camera.MaxZoom) end
 function Camera:toggle() self:setMode(self.mode=="Character" and "Commander" or "Character");return self.mode end
 function Camera:update(dt)
  if self.mode~="Commander" then return end
  local right=Vector3.new(math.cos(self.yaw),0,-math.sin(self.yaw));local forward=Vector3.new(math.sin(self.yaw),0,math.cos(self.yaw))
- self.center+=(right*self.pan.X-forward*self.pan.Y)*self.config.Camera.Speed*dt
- self.yaw-=self.orbit.X*dt*1.6;self.pitch=math.clamp(self.pitch+self.orbit.Y*dt,.4,1.4)
+ if not self.uiBlocked then self.center+=(right*self.pan.X-forward*self.pan.Y)*self.config.Camera.Speed*dt end
+ if not self.uiBlocked then self.yaw-=self.orbit.X*dt*1.6;self.pitch=math.clamp(self.pitch+self.orbit.Y*dt,.4,1.4) end
  local limit=self.config.GridSize*self.config.CellSize*.65
  self.center=Vector3.new(math.clamp(self.center.X,-limit,limit),0,math.clamp(self.center.Z,-limit,limit))
  local y=self.zoom*math.sin(self.pitch);local distance=self.zoom*math.cos(self.pitch)

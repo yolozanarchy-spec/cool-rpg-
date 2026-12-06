@@ -20,7 +20,7 @@ function B:overUI()
  if self.c.camera.gamepad then return false end
  local mouse=UIS:GetMouseLocation()
  for _,obj in ipairs(Players.LocalPlayer.PlayerGui:GetGuiObjectsAtPosition(mouse.X,mouse.Y)) do
-  if obj.Visible and (obj:IsDescendantOf(self.c.ui.gui) or (self.c.lobby and obj:IsDescendantOf(self.c.lobby.gui))) then return true end
+  if obj.Visible and (obj:IsDescendantOf(self.c.ui.gui) or (self.c.lobby and obj:IsDescendantOf(self.c.lobby.gui)) or (self.c.prompts and obj:IsDescendantOf(self.c.prompts.gui))) then return true end
  end
  return false
 end
@@ -77,7 +77,7 @@ function B:beginPlace() self.drag=true;self.sent={};self.lastDrag=nil;self:click
 function B:endPlace() self.drag=false end
 function B:update(dt)
  local c=self.c;self.timer+=dt
- if c.matchRole~="Defender" or (c.lobby and c.lobby.inventory.Visible) then c.visual:placement(nil);return end
+ if c.matchRole~="Defender" or (c.lobby and c.lobby:isModal()) then c.visual:placement(nil);return end
  if self.pendingRelocation and c.state then
   for _,t in ipairs(c.state.towers) do if t.id==self.pendingRelocation.id and t.x==self.pendingRelocation.x and t.z==self.pendingRelocation.z then
    local selection={x=t.x,z=t.z};self.pendingRelocation=nil;self:setMode(nil);c.select(selection);break

@@ -1,21 +1,23 @@
 -- Compact HUD; all actionable controls use selectable Roblox GuiButtons.
 local GuiService=game:GetService("GuiService")
 local Portrait=require(script.Parent.PortraitController)
+local Style=require(script.Parent.UIStyle)
+local Mutations=require(game:GetService("ReplicatedStorage").Shared.MutationDefinitions)
 local Perks=require(game:GetService("ReplicatedStorage").Shared.MilestoneDefinitions)
 local UI={};UI.__index=UI
-local C={bg=Color3.fromRGB(17,25,30),panel=Color3.fromRGB(26,38,43),line=Color3.fromRGB(131,117,78),text=Color3.fromRGB(235,237,224),muted=Color3.fromRGB(154,174,171),accent=Color3.fromRGB(109,214,177),gold=Color3.fromRGB(235,192,112),danger=Color3.fromRGB(232,130,107)}
+local flat=Style.colors;local C={bg=flat.background,panel=flat.surface,line=flat.line,text=flat.text,muted=flat.muted,accent=flat.accent,gold=flat.text,danger=Color3.fromRGB(238,161,156)}
 local order={"Slot1","Slot2","Slot3","Slot4","Slot5","Slot6","Wall"}
 local glyph={Brawler="✊",Sniper="⌖",Summoner="✧",Banker="$",Engineer="⚒",Wall="▦"}
-local function corner(o,r) local v=Instance.new("UICorner");v.CornerRadius=UDim.new(0,r or 7);v.Parent=o end
+local function corner(o,r) local v=Instance.new("UICorner");v.CornerRadius=UDim.new(0,r or 4);v.Parent=o end
 local function frame(parent,name,p,s,color)
- local f=Instance.new("Frame");f.Name=name;f.Position=p;f.Size=s;f.BackgroundColor3=color or C.panel;f.BackgroundTransparency=.06;f.BorderSizePixel=0;f.Parent=parent;corner(f)
+ local f=Instance.new("Frame");f.Name=name;f.Position=p;f.Size=s;f.BackgroundColor3=color or C.panel;f.BackgroundTransparency=0;f.BorderSizePixel=0;f.Parent=parent;corner(f)
  local stroke=Instance.new("UIStroke");stroke.Color=C.line;stroke.Transparency=.4;stroke.Parent=f;return f
 end
 local function text(parent,value,p,s,size,color)
  local t=Instance.new("TextLabel");t.BackgroundTransparency=1;t.Position=p;t.Size=s;t.Text=value;t.TextColor3=color or C.text;t.Font=Enum.Font.GothamMedium;t.TextSize=size or 12;t.TextXAlignment=Enum.TextXAlignment.Left;t.TextWrapped=true;t.Parent=parent;return t
 end
 local function button(parent,value,p,s,fn,color)
- local b=Instance.new("TextButton");b.Position=p;b.Size=s;b.Text=value;b.BackgroundColor3=color or Color3.fromRGB(42,62,64);b.BorderSizePixel=0;b.TextColor3=C.text;b.Font=Enum.Font.GothamBold;b.TextSize=11;b.TextWrapped=true;b.Selectable=true;b.AutoButtonColor=true;b.Parent=parent;corner(b,5)
+ local b=Instance.new("TextButton");b.Position=p;b.Size=s;b.Text=value;b.BackgroundColor3=color or flat.button;b.BorderSizePixel=0;b.TextColor3=C.text;b.Font=Enum.Font.GothamBold;b.TextSize=11;b.TextWrapped=true;b.Selectable=true;b.AutoButtonColor=true;b.Parent=parent;corner(b,5)
  b.Activated:Connect(fn);return b
 end
 local function clearGui(f) for _,v in ipairs(f:GetChildren()) do if v:IsA("GuiObject") then v:Destroy() end end end
@@ -40,15 +42,17 @@ function UI.new(player,defs,config,cb)
  self.planButton=button(shortcuts,"Plan",UDim2.fromOffset(4,4),UDim2.fromOffset(56,27),function() self:togglePlanning() end)
  button(shortcuts,"Help",UDim2.fromOffset(64,4),UDim2.fromOffset(55,27),function() self.help.Visible=not self.help.Visible end)
  button(shortcuts,"Debug",UDim2.fromOffset(123,4),UDim2.fromOffset(57,27),function() self:toggleDebug() end)
- self.planning=frame(gui,"Preparation",UDim2.fromOffset(12,125),UDim2.fromOffset(226,260));self.planning.Visible=false
- text(self.planning,"BATTLEFIELD PLAN",UDim2.fromOffset(14,9),UDim2.fromOffset(200,22),12,C.gold)
- self.phaseHint=text(self.planning,"",UDim2.fromOffset(14,36),UDim2.fromOffset(198,47),10,C.muted)
- self.spawnButton=button(self.planning,"Choose entry",UDim2.fromOffset(12,90),UDim2.fromOffset(98,29),function() cb.mode("Spawn") end)
+ self.planning=frame(gui,"Preparation",UDim2.fromOffset(12,125),UDim2.fromOffset(246,341));self.planning.Visible=false
+ text(self.planning,"BATTLEFIELD PLAN",UDim2.fromOffset(14,9),UDim2.fromOffset(220,22),12,C.gold)
+ self.phaseHint=text(self.planning,"",UDim2.fromOffset(14,36),UDim2.fromOffset(218,47),10,C.muted)
+ self.spawnButton=button(self.planning,"Choose any entry",UDim2.fromOffset(12,90),UDim2.fromOffset(98,29),function() cb.mode("Spawn") end)
  self.goalButton=button(self.planning,"Place core",UDim2.fromOffset(118,90),UDim2.fromOffset(96,29),function() cb.mode("Goal") end)
- self.boundaryTitle=text(self.planning,"BLOCK ONE BOUNDARY",UDim2.fromOffset(14,130),UDim2.fromOffset(198,18),9,C.muted)
- self.boundaries={};for i,side in ipairs({"North","East","South","West"}) do self.boundaries[side]=button(self.planning,side,UDim2.fromOffset(12+(i-1)*51,154),UDim2.fromOffset(47,28),function() cb.action("boundary",{side=side}) end) end
- self.pathButton=button(self.planning,"Route preview: ON",UDim2.fromOffset(12,196),UDim2.fromOffset(202,28),function() cb.path() end)
- self.freeLabel=text(self.planning,"",UDim2.fromOffset(14,231),UDim2.fromOffset(198,18),10,C.accent)
+ self.entryButtons={};for i=1,4 do self.entryButtons[i]=button(self.planning,"Entry "..i,UDim2.fromOffset(12+(i-1)%2*115,130+math.floor((i-1)/2)*32),UDim2.fromOffset(108,27),function() local p=self.state and self.state.entryChoices and self.state.entryChoices[i];if p then cb.action("entryChoice",{x=p.x,z=p.z}) end end) end
+ self.randomEntry=button(self.planning,"RANDOM FROM POOL",UDim2.fromOffset(12,198),UDim2.fromOffset(222,27),function() cb.action("entryChoice",{random=true}) end)
+ self.boundaryTitle=text(self.planning,"BLOCK ONE BOUNDARY",UDim2.fromOffset(14,319),UDim2.fromOffset(218,18),9,C.muted)
+ self.boundaries={};for i,side in ipairs({"North","East","South","West"}) do self.boundaries[side]=button(self.planning,side,UDim2.fromOffset(12+(i-1)*56,253),UDim2.fromOffset(47,28),function() cb.action("boundary",{side=side}) end) end
+ self.pathButton=button(self.planning,"Route preview: ON",UDim2.fromOffset(12,290),UDim2.fromOffset(222,24),function() cb.path() end)
+ self.freeLabel=text(self.planning,"",UDim2.fromOffset(14,319),UDim2.fromOffset(218,18),10,C.accent)
  self.help=frame(gui,"Help",UDim2.fromOffset(12,125),UDim2.fromOffset(248,252));self.help.Visible=false
  text(self.help,"FIELD CONTROLS",UDim2.fromOffset(14,10),UDim2.fromOffset(220,22),12,C.gold)
  self.helpText=text(self.help,"",UDim2.fromOffset(14,42),UDim2.fromOffset(220,195),11,C.muted);self.helpText.TextYAlignment=Enum.TextYAlignment.Top
@@ -58,16 +62,16 @@ function UI.new(player,defs,config,cb)
  text(mini,"BATTLEFIELD",UDim2.fromOffset(10,5),UDim2.fromOffset(145,17),9,C.muted)
  self.mapDots=Instance.new("Frame");self.mapDots.Position=UDim2.fromOffset(9,29);self.mapDots.Size=UDim2.fromOffset(148,142);self.mapDots.BackgroundColor3=Color3.fromRGB(39,57,49);self.mapDots.BorderSizePixel=0;self.mapDots.ClipsDescendants=true;self.mapDots.Parent=mini
  self.selected=frame(gui,"TowerInspection",UDim2.new(1,-284,0,80),UDim2.fromOffset(272,516));self.selected.Visible=false
- local hotbar=frame(gui,"Hotbar",UDim2.new(.5,-439,1,-100),UDim2.fromOffset(878,88),C.bg);self.bottom=hotbar
+ local hotbar=frame(gui,"Hotbar",UDim2.new(.5,-537,1,-124),UDim2.fromOffset(1074,112),C.bg);self.bottom=hotbar
  self.purchase={}
  for i,kind in ipairs(order) do
   local d=defs[kind];local color=d and Color3.new(table.unpack(d.Color)):Lerp(C.bg,.64) or Color3.fromRGB(67,79,75)
-  self.purchase[kind]=button(hotbar,"",UDim2.fromOffset(8+(i-1)*77,8),UDim2.fromOffset(71,71),function() cb.mode(kind) end,color)
+  self.purchase[kind]=button(hotbar,"",UDim2.fromOffset(8+(i-1)*108,8),UDim2.fromOffset(100,96),function() cb.mode(kind) end,color)
  end
- self.portraits={}
+ self.portraits={};self.hotbarBadges={}
  self.portraitKinds={};self.slotPortraits={}
  for _,key in ipairs(order) do local b=self.purchase[key];b.TextYAlignment=Enum.TextYAlignment.Bottom;b.TextSize=9 end
- local controls=frame(gui,"WaveSettings",UDim2.new(.5,-270,1,-181),UDim2.fromOffset(540,31),C.bg)
+ local controls=frame(gui,"WaveSettings",UDim2.new(.5,-270,1,-202),UDim2.fromOffset(540,31),C.bg)
  self.autoSkipButton=button(controls,"AUTO SKIP: OFF",UDim2.fromOffset(4,3),UDim2.fromOffset(130,25),function() if self.state then cb.action("autoSkip",{active=not self.state.autoSkip}) end end)
  self.speedButton=button(controls,"SPEED: 1×",UDim2.fromOffset(138,3),UDim2.fromOffset(130,25),function() if self.state then cb.action("speed",{value=(self.state.speed or 1)%5+1}) end end)
  self.qualityButton=button(controls,"ART: HIGH",UDim2.fromOffset(272,3),UDim2.fromOffset(130,25),function()
@@ -81,11 +85,11 @@ function UI.new(player,defs,config,cb)
  for i=1,4 do self.choiceButtons[i]=button(choice,"",UDim2.fromOffset(18+(i-1)*208,108),UDim2.fromOffset(200,180),function()
   local t=self.choiceTower;local id=t and t.perkChoices and t.perkChoices[i]
   if id then cb.action("milestone",{x=t.x,z=t.z,id=id});choice.Visible=false;GuiService.SelectedObject=nil end
- end,Color3.fromRGB(58,82,63)) end
+ end,flat.button) end
  button(choice,"Return to battle",UDim2.fromOffset(215,309),UDim2.fromOffset(230,30),function() choice.Visible=false;GuiService.SelectedObject=nil end)
- self.start=button(hotbar,"START WAVE",UDim2.fromOffset(561,8),UDim2.fromOffset(155,71),function() cb.action("start",{}) end,Color3.fromRGB(43,107,89))
- self.rallyButton=button(hotbar,"RALLY\nF / D-pad Up",UDim2.fromOffset(724,8),UDim2.fromOffset(146,71),function() if cb.rally then cb.rally() end end,Color3.fromRGB(104,83,45))
- self.message=text(gui,"",UDim2.new(.5,-340,1,-140),UDim2.fromOffset(680,27),11,C.text);self.message.TextXAlignment=Enum.TextXAlignment.Center;self.message.BackgroundColor3=C.bg;self.message.BackgroundTransparency=.18;corner(self.message,5)
+ self.start=button(hotbar,"START WAVE",UDim2.fromOffset(764,8),UDim2.fromOffset(145,96),function() cb.action("start",{}) end,flat.selected)
+ self.rallyButton=button(hotbar,"RALLY\nF / D-pad Up",UDim2.fromOffset(917,8),UDim2.fromOffset(145,96),function() if cb.rally then cb.rally() end end,flat.button)
+ self.message=text(gui,"",UDim2.new(.5,-340,1,-164),UDim2.fromOffset(680,27),11,C.text);self.message.TextXAlignment=Enum.TextXAlignment.Center;self.message.BackgroundColor3=C.bg;self.message.BackgroundTransparency=.18;corner(self.message,5)
  self.tool=text(gui,"",UDim2.new(.5,-310,0,77),UDim2.fromOffset(620,28),10,C.accent);self.tool.TextXAlignment=Enum.TextXAlignment.Center
  self.reticle=text(gui,"+",UDim2.new(.5,-8,.5,-8),UDim2.fromOffset(16,16),16,C.accent);self.reticle.TextXAlignment=Enum.TextXAlignment.Center;self.reticle.Visible=false
  local radial=frame(gui,"RadialBuildMenu",UDim2.new(.5,-230,.5,-210),UDim2.fromOffset(460,420),C.bg);radial.Visible=false;self.radial=radial
@@ -98,7 +102,7 @@ function UI.new(player,defs,config,cb)
  local over=frame(gui,"MatchResult",UDim2.new(.5,-220,.5,-130),UDim2.fromOffset(440,260),C.bg);over.Visible=false;self.over=over
  self.overTitle=text(over,"",UDim2.fromOffset(25,22),UDim2.fromOffset(390,48),24,C.accent);self.overTitle.TextXAlignment=Enum.TextXAlignment.Center
  self.overText=text(over,"",UDim2.fromOffset(28,82),UDim2.fromOffset(384,92),12,C.muted);self.overText.TextXAlignment=Enum.TextXAlignment.Center
- self.restartButton=button(over,"REBUILD THE BASTION",UDim2.fromOffset(40,195),UDim2.fromOffset(360,42),function() cb.action("restart",{}) end,Color3.fromRGB(43,107,89))
+ self.restartButton=button(over,"REBUILD THE BASTION",UDim2.fromOffset(40,195),UDim2.fromOffset(360,42),function() cb.action("restart",{}) end,flat.selected)
  self:setInputMethod(false);self:setMode(nil,0)
  return self
 end
@@ -122,7 +126,7 @@ function UI:toggleRadial(force)
  elseif GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(self.radial) then GuiService.SelectedObject=nil end
  return self.radialOpen
 end
-function UI:_highlightRadial() for i,b in ipairs(self.radialButtons) do b.BackgroundColor3=i==self.radialIndex and Color3.fromRGB(55,114,93) or Color3.fromRGB(42,62,64) end end
+function UI:_highlightRadial() for i,b in ipairs(self.radialButtons) do b.BackgroundColor3=i==self.radialIndex and Color3.fromRGB(55,114,93) or flat.button end end
 function UI:radialStep(dx,dy)
  if not self.radialOpen or math.abs(dx)+math.abs(dy)<.15 then return end
  dy=-dy -- Thumbstick up uses +Y, whereas GUI screen coordinates point down.
@@ -149,6 +153,7 @@ function UI:renderSelection(s,selection)
  if self.selectedKey~=key then
   self.selectedKey=key;local restoreFocus=GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(self.selected);clearGui(self.selected)
   local f=self.selected
+  button(f,"X",UDim2.fromOffset(235,8),UDim2.fromOffset(27,25),function() if self.cb.clearSelection then self.cb.clearSelection() end end)
   text(f,t and t.kind or "Bastion wall",UDim2.fromOffset(14,9),UDim2.fromOffset(245,27),19)
   self.status=text(f,"",UDim2.fromOffset(14,40),UDim2.fromOffset(245,17),10,C.accent)
   self.health=text(f,"",UDim2.fromOffset(14,64),UDim2.fromOffset(245,18),11)
@@ -177,11 +182,11 @@ function UI:renderSelection(s,selection)
    local sell=button(f,w.free and "Remove · restore free wall" or "Sell wall",UDim2.fromOffset(12,340),UDim2.fromOffset(248,34),function() self.cb.action("sell",{x=w.x,z=w.z,wallOnly=true}) end,Color3.fromRGB(108,66,54));enabled(sell,s.phase=="Preparation")
   end
   if t then
-   self.milestoneButton=button(f,"",UDim2.fromOffset(12,474),UDim2.fromOffset(248,28),function() self:openMilestone(t) end,Color3.fromRGB(114,88,45))
+   self.milestoneButton=button(f,"",UDim2.fromOffset(12,474),UDim2.fromOffset(248,28),function() self:openMilestone(t) end,flat.selected)
   end
   if self.gamepad and restoreFocus then GuiService.SelectedObject=self.selected:FindFirstChildWhichIsA("TextButton",true) end
  end
- self.status.Text=t and ("LEVEL "..t.level.." · "..(t.mutation~="" and t.mutation and (t.mutation.." · ") or "")..(t.wall and "PROTECTED / HALF RANGE" or "GROUND / VULNERABLE")) or "NORMAL ENEMIES CANNOT DAMAGE THIS WALL"
+ self.status.Text=t and ("LEVEL "..t.level.." · "..(t.mutation and Mutations[t.mutation] and Mutations[t.mutation].name or "Normal")..(t.wall and " · MOUNTED" or "")) or "NORMAL ENEMIES CANNOT DAMAGE THIS WALL"
  local hp,maxhp=t and t.hp or w.hp,t and t.stats.Health or w.maxHP
  self.health.Text="Health "..math.ceil(hp).." / "..math.ceil(maxhp);self.hpFill.Size=UDim2.fromScale(math.clamp(hp/maxhp,0,1),1)
  self.xp.Text=t and ("XP "..math.floor(t.xp).." / "..t.nextXP.."   ·   "..t.points.." points") or ((w.free and "FREE WALL" or "PURCHASED WALL").." · "..w.x..", "..w.z)
@@ -213,6 +218,7 @@ function UI:_updateMap(s)
  for _,t in ipairs(s.towers) do dot(t.x,t.z,C.gold,4) end
  for _,e in ipairs(s.enemyGroups or s.enemyPositions or s.enemyMarkers or {}) do dot(e.x,e.z,C.danger,4) end
  for _,ally in ipairs(s.allyMarkers or {}) do dot(ally.x,ally.z,Color3.fromRGB(121,191,250),3) end
+ for _,entry in ipairs(s.entryChoices or {}) do dot(entry.x,entry.z,C.muted,5) end
  if s.spawn then dot(s.spawn.x,s.spawn.z,Color3.fromRGB(242,143,91),7) end
  if s.goal then dot(s.goal.x,s.goal.z,C.accent,7) end
  local p=s.player and (s.player.position or s.player.pos)
@@ -222,12 +228,14 @@ function UI:_updateMap(s)
  for i=used+1,#self.dotPool do self.dotPool[i].Visible=false end
 end
 function UI:updateLoadout(s)
- local keys={};for i=1,6 do local card=s.loadout and s.loadout[i];keys[i]=card and card.kind or "" end
+ local keys={};for i=1,6 do local card=s.loadout and s.loadout[i];keys[i]=(card and card.kind or "").."/"..(card and card.mutation or "") end
  local key=table.concat(keys,":")
  if key==self.portraitKey then return end;self.portraitKey=key
  for _,p in ipairs(self.portraits) do p:Destroy() end;self.portraits={}
- for i=1,6 do local kind=keys[i];local b=self.purchase["Slot"..i]
-  if self.defs[kind] then local p=Portrait.add(b,kind,UDim2.fromOffset(15,0),UDim2.fromOffset(40,37));p.Visible=self.qualityButton.Text~="ART: LOW";table.insert(self.portraits,p);b.BackgroundColor3=Color3.new(table.unpack(self.defs[kind].Color)):Lerp(C.bg,.64) end
+ for _,badge in pairs(self.hotbarBadges) do badge:Destroy() end;self.hotbarBadges={}
+ for i=1,6 do local card=s.loadout and s.loadout[i];local kind=card and card.kind or "";local b=self.purchase["Slot"..i]
+  if self.defs[kind] then self.hotbarBadges[i]=Style.badge(b,card.mutation,UDim2.fromOffset(72,3)) end
+  if self.defs[kind] then local p=Portrait.add(b,kind,UDim2.fromOffset(21,0),UDim2.fromOffset(58,49));p.Visible=self.qualityButton.Text~="ART: LOW";table.insert(self.portraits,p);b.BackgroundColor3=flat.button end
  end
 end
 function UI:update(s,selection)
@@ -241,7 +249,7 @@ function UI:update(s,selection)
  local buffs={};for _,b in pairs(p.buffs or s.buffs or {}) do if type(b)=="table" then local left=math.max(0,(b.expiresAt or b.expires or b.endsAt or now)-now);if left>0 then table.insert(buffs,(b.source or b.id or b.kind or "Buff").." "..math.ceil(left).."s") end end end
  local shield=type(s.coreShield)=="table" and (s.coreShield.amount or s.coreShield.strength or 0) or (s.coreShield or 0)
  if shield>0 then table.insert(buffs,"Shield "..math.ceil(shield)) end
- self.buffText.Text=#buffs>0 and table.concat(buffs,"  ·  ") or (s.phase=="Combat" and "Visit utility stations for temporary advantages" or "Build your route. Prepare your defense.")
+ self.buffText.Text=#buffs>0 and table.concat(buffs,"  ·  ") or (s.phase=="Combat" and "Visit utility stations for temporary advantages" or ("Entry "..s.spawn.x..", "..s.spawn.z.." · Plan shows four candidate entries before starting."))
  local ready=math.max(0,(p.rallyReadyAt or 0)-now);self.rallyButton.Text=ready>0 and ("RALLY\n"..math.ceil(ready).."s cooldown") or ("RALLY\n"..(self.gamepad and "D-pad Up" or "F").." · +20% speed");enabled(self.rallyButton,s.phase=="Combat" and ready<=0)
  local free=s.freeWallsRemaining or 0;self.freeLabel.Text=free.." / "..(s.freeWallsTotal or self.config.FreeWalls or 25).." free walls remaining"
  for i,kind in ipairs(order) do
@@ -249,8 +257,10 @@ function UI:update(s,selection)
   local cost=kind=="Wall" and (free>0 and 0 or self.config.WallCost) or (card and card.cost or math.huge)
   local label=self.gamepad and ("LB · "..i) or tostring(i)
   local name=kind=="Wall" and "Wall" or (card and card.kind~="" and card.kind or "Empty")
-  self.purchase[kind].Text=name.."\n"..label.." · "..(cost==math.huge and "—" or cost==0 and "FREE" or "$"..cost)
-  self.radialButtons[i].Text=name..(card and card.mutation~="" and ("\n"..card.mutation) or "")
+  local mutation=card and Mutations[card.mutation]
+  self.purchase[kind].Text=name.."\n"..(mutation and mutation.name or kind=="Wall" and "" or "Normal").."\n"..label.." · "..(cost==math.huge and "--" or cost==0 and "FREE" or "$"..cost)
+  self.purchase[kind].BackgroundColor3=self.mode==kind and flat.selected or flat.button
+  self.radialButtons[i].Text=name..(mutation and ("\n"..mutation.name) or "")
   enabled(self.purchase[kind],cost~=math.huge);enabled(self.radialButtons[i],cost~=math.huge)
   self.purchase[kind].TextTransparency=(s.money<cost or (s.phase~="Preparation" and not (s.phase=="Combat" and s.buildDuringWaves))) and .48 or 0;self.purchase[kind].TextColor3=self.mode==kind and C.accent or C.text
  end
@@ -268,11 +278,13 @@ function UI:update(s,selection)
  end
  self.autoSkipButton.Visible=not s.siege;enabled(self.autoSkipButton,not s.siege);enabled(self.speedButton,not s.siege)
  local upcoming={};for _,g in ipairs(s.upcoming or {}) do table.insert(upcoming,g[2].." "..g[1]) end
- self.phaseHint.Text=(s.locked and "Layout locked after first wave." or "Choose entry, core and one boundary.").."\nNext: "..table.concat(upcoming,", ")
+ self.phaseHint.Text=(s.locked and "Layout locked after first wave." or ("Entry: "..s.spawn.x..", "..s.spawn.z.." · preview before starting.")).."\nNext: "..table.concat(upcoming,", ")
  if s.siege then self.phaseHint.Text="RED chooses enemy sends. BLUE holds the core.\nSiege speed is fixed at 1x for both players." end
  local canLayout=s.phase=="Preparation" and not s.locked
+ for i,b in ipairs(self.entryButtons) do local choice=s.entryChoices and s.entryChoices[i];b.Visible=canLayout and choice~=nil;if choice then b.Text="ENTRY "..i.." · "..choice.x..", "..choice.z;b.BackgroundColor3=choice.x==s.spawn.x and choice.z==s.spawn.z and flat.selected or flat.button end end
+ self.randomEntry.Visible=canLayout;enabled(self.randomEntry,canLayout and #(s.entryChoices or {})>0)
  self.spawnButton.Visible=canLayout;self.goalButton.Visible=canLayout;self.boundaryTitle.Visible=canLayout
- for side,b in pairs(self.boundaries) do b.Visible=canLayout;b.BackgroundColor3=side==s.boundary and Color3.fromRGB(48,104,84) or Color3.fromRGB(42,62,64) end
+ for side,b in pairs(self.boundaries) do b.Visible=canLayout;b.BackgroundColor3=side==s.boundary and Color3.fromRGB(48,104,84) or flat.button end
  if not self.noticeUntil or os.clock()>self.noticeUntil then self.message.Text=s.message or "";self.message.TextColor3=C.text end
  local d={};for i,v in ipairs(s.decisions or {}) do if i>4 then break end;table.insert(d,v.kind.." #"..v.id.." → "..v.mode..(v.target and " ATTACK #"..v.target or "")) end
  self.debugText.Text=string.format("NAVIGATION INSPECTOR\n\nEnemies %d   Towers %d   Summons %d\nShared field rebuilds %d   Last %.2fms\nSimulation step %.2fms\nRoute %s  ·  Peace %.1fs / Combat %.1fs\n\n%s",s.enemyCount,#s.towers,s.summonCount,s.navRebuilds,s.navMS,s.tickMS,s.routeMode,s.peaceTime,s.combatTime,table.concat(d,"\n"))

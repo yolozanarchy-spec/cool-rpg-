@@ -1,6 +1,7 @@
 -- Lobby/session adapter. One active battlefield, one solo defender or a red/blue duel.
 local Players=game:GetService("Players");local RunService=game:GetService("RunService");local RS=game:GetService("ReplicatedStorage")
 local Config=require(RS:WaitForChild("Shared"):WaitForChild("Config"))
+local Hub=require(RS.Shared.HubRules)
 local DataStore=nil
 pcall(function() DataStore=game:GetService("DataStoreService"):GetDataStore("PathforgeCollection_v1") end)
 Players.CharacterAutoLoads=true
@@ -44,7 +45,7 @@ local function syncWorld()
  if not m and world then world.root:Destroy();world=nil end
  for player,b in pairs(buckets) do
   local id=sessions:inMatch(player.UserId) and m.id or 0
-  if b.matchID~=id then b.matchID=id;b.inventory=false;b.pad=nil;placeCharacter(player,id~=0 and world:safeCFrame() or lobbyWorld:spawn());snapshotClock=Config.SnapshotInterval end
+  if b.matchID~=id then b.matchID=id;b.menu=nil;b.pad=nil;placeCharacter(player,id~=0 and world:safeCFrame() or lobbyWorld:spawn());snapshotClock=Config.SnapshotInterval end
  end
 end
 local function characterSetup(player,char)
@@ -65,7 +66,7 @@ local function load(player)
  snapshotClock=Config.SnapshotInterval
 end
 local function join(player)
- buckets[player]={tokens=40,time=os.clock(),mode="Character",sprint=false,matchID=0,inventory=false}
+ buckets[player]={tokens=40,time=os.clock(),mode="Character",sprint=false,matchID=0,menu=nil}
  player.CharacterAdded:Connect(function(char) characterSetup(player,char) end)
  if player.Character then task.spawn(characterSetup,player,player.Character) end
  task.spawn(load,player)
@@ -77,13 +78,13 @@ Players.PlayerRemoving:Connect(function(player)
  if profile then saveProfile(player.UserId,profile,true);if collections.profiles[player.UserId]==profile then collections.profiles[player.UserId]=nil end end
  if b then b.removed=true end
 end)
-local collectionActions={equip=true,mutate=true,crate=true,recruit=true,chart=true}
+local collectionActions={equip=true,mutate=true,rerollMutation=true,swapMutation=true,clearMutation=true,favorite=true,lockUnit=true,crate=true,recruit=true,chart=true}
 Action.OnServerEvent:Connect(function(player,action,payload)
  local b=buckets[player];if not b then return end
  local now=os.clock();b.tokens=math.min(40,b.tokens+(now-b.time)*25);b.time=now
  if b.tokens<1 then return end;b.tokens-=1
  if type(action)~="string" or #action>24 or type(payload)~="table" then return end
- local p={};for _,name in ipairs({"x","z","toX","toZ","kind","side","stat","mode","rotation","wallOnly","active","sessionID","input","value","id","slot","unitID","mutation","budget","buildTime","duration"}) do
+ local p={};for _,name in ipairs({"x","z","toX","toZ","kind","side","stat","mode","rotation","wallOnly","active","sessionID","input","value","id","slot","unitID","otherID","mutation","budget","buildTime","duration","menu","random"}) do
   local v=payload[name]
   if type(v)=="string" and #v<=64 then p[name]=v elseif type(v)=="number" and v==v and math.abs(v)<1e9 then p[name]=v elseif type(v)=="boolean" then p[name]=v end
  end
@@ -94,13 +95,20 @@ Action.OnServerEvent:Connect(function(player,action,payload)
  elseif action=="settings" then ok,message=sessions:configure(owner,p)
  elseif action=="ready" then ok,message=sessions:ready(owner)
  elseif action=="leaveQueue" then ok,message=sessions:leaveQueue(owner)
- elseif action=="inventoryOpen" then
-  if collections.profiles[owner] then
-   b.inventory=true;ok=true
-   if sessions:inMatch(owner) then sessions.active.game.minigames:cancel(owner,"Activity closed to view inventory. No reward.") end
-  else message="Inventory is still loading" end
- elseif action=="inventoryClose" then b.inventory=false;ok=true
- elseif collectionActions[action] then ok,message=collections:action(owner,action,p,sessions:busy(owner))
+ elseif action=="inventoryOpen" or action=="stationOpen" then
+  local menu=action=="inventoryOpen" and "Inventory" or p.menu;local root=rootOf(player)
+  if not collections.profiles[owner] then message="Inventory is still loading"
+  elseif Hub.canOpen(menu,root and root.Position,sessions:inMatch(owner)) then
+   b.menu=menu;ok=true
+   if sessions:inMatch(owner) then
+    local g=sessions.active.game;g.minigames:cancel(owner,"Activity closed to view inventory. No reward.");g.repairHolds[owner]=nil
+   end
+  else message="Approach the matching lobby station" end
+ elseif action=="inventoryClose" or action=="menuClose" then b.menu=nil;ok=true
+ elseif collectionActions[action] then
+  local root=rootOf(player)
+  if Hub.permitAction(b.menu,action,root and root.Position,sessions:inMatch(owner)) then ok,message=collections:action(owner,action,p,sessions:busy(owner))
+  else message="Use the matching lobby station for this action" end
  elseif action=="sprint" then b.sprint=p.active==true;if sessions:inMatch(owner) then sessions.active.game.sprinting[owner]=b.sprint end;ok=true
  elseif action=="camera" then
   if p.mode=="Character" or (p.mode=="Commander" and sessions:inMatch(owner)) then
@@ -111,7 +119,7 @@ Action.OnServerEvent:Connect(function(player,action,payload)
   else message="Commander view is available inside a match" end
  elseif sessions:inMatch(owner) then
   local g=sessions.active.game;local pos=position(player,g);g:setPlayerPosition(owner,pos)
-  if b.inventory and (action=="miniStart" or action=="minigameStart") then message="Close inventory before using a station"
+  if b.menu and (action=="miniStart" or action=="minigameStart") then message="Close inventory before using a station"
   else ok,message=g:action(owner,action,p) end
  else message="Choose a lobby platform to begin" end
  syncWorld();feedback(player,ok,message);snapshotClock=Config.SnapshotInterval
@@ -128,12 +136,11 @@ RunService.Heartbeat:Connect(function(dt)
    else
     if h then h.WalkSpeed=b.sprint and 24 or 16 end
     if root then
-     if root.Position.Y< -25 or math.abs(root.Position.X)>58 or root.Position.Z<220 or root.Position.Z>301 then placeCharacter(player,lobbyWorld:spawn()) end
+     if root.Position.Y< -25 or not Hub.contains(root.Position) then placeCharacter(player,lobbyWorld:spawn()) end
      local pad=lobbyWorld:padAt(root.Position)
      if pad~=b.pad then
       b.pad=pad
-      if pad=="Inventory" then b.inventory=true;snapshotClock=Config.SnapshotInterval
-      elseif pad then local ok,message=sessions:queue(player.UserId,pad);feedback(player,ok,message);snapshotClock=Config.SnapshotInterval end
+      if pad then local ok,message=sessions:queue(player.UserId,pad);feedback(player,ok,message);snapshotClock=Config.SnapshotInterval end
      end
     end
    end
@@ -144,7 +151,7 @@ RunService.Heartbeat:Connect(function(dt)
  snapshotClock+=dt;saveClock+=dt
  if snapshotClock>=Config.SnapshotInterval then
   for player,b in pairs(buckets) do
-   local app=sessions:snapshot(player.UserId);app.inventoryOpen=b.inventory;app.saveStatus=b.saveMessage or repository:status(player.UserId)
+   local app=sessions:snapshot(player.UserId);app.menu=b.menu;app.inventoryOpen=b.menu=="Inventory";app.saveStatus=b.saveMessage or repository:status(player.UserId)
    local state=sessions:inMatch(player.UserId) and sessions.active.game:snapshot() or {}
    state.session=app;if state.player then state.player.cameraMode=b.mode end
    State:FireClient(player,state)

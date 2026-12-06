@@ -16,14 +16,14 @@ function Factory.create(kind,parent)
   else if d.shape~="Wedge" then p.Shape=d.shape=="Ball" and Enum.PartType.Ball or Enum.PartType.Block end;p.Size=size end
   p.CFrame=cf;p.Parent=model
  end
- model:SetAttribute("ModelVersion",7);model:SetAttribute("Role",data.role);model.Parent=parent
+ model:SetAttribute("ModelVersion",8);model:SetAttribute("Role",data.role);model.Parent=parent
  return model
 end
 function Factory.spawn(kind,parent,cf,scale)
  local library=game:GetService("ServerStorage"):FindFirstChild("PathforgeModels")
  local prefab=library and library:FindFirstChild(kind)
  local model=if prefab then prefab:Clone() else Factory.create(kind,nil)
- model:SetAttribute("ModelVersion",7);model:SetAttribute("ArtKind",kind);model:SetAttribute("Role",Definitions[kind].role);model.Parent=parent
+ model:SetAttribute("ModelVersion",8);model:SetAttribute("ArtKind",kind);model:SetAttribute("Role",Definitions[kind].role);model.Parent=parent
  if scale and scale~=1 then model:ScaleTo(scale) end
  model:PivotTo(cf);return model
 end
@@ -52,24 +52,24 @@ function Factory.evolve(model,t)
  for stage=1,tier do
   local color=stage==4 and Color3.fromRGB(250,209,111) or Color3.fromRGB(151,172,184)
   for _,side in ipairs({-1,1}) do
-   local p=piece(model,"Evolution armour",Vector3.new(.20,.16,.65),Vector3.new(side*1.67,1.55+stage*.23,-.65),color)
+   local p=piece(model,"Evolution armour",Vector3.new(.20,.16,.65),Vector3.new(side*1.20,.85+stage*.19,-.38),color)
    p.CFrame=cf*p.CFrame
   end
  end
  if tier>=2 then for _,side in ipairs({-1,1}) do
-  local p=piece(model,"Veteran pauldron",Vector3.new(.80,.25,1.15),Vector3.new(side*.98,2.95,0),Color3.fromRGB(151,172,184));p.CFrame=cf*p.CFrame
+  local p=piece(model,"Veteran pauldron",Vector3.new(.80,.25,1.15),Vector3.new(side*.78,2.15,0),Color3.fromRGB(151,172,184));p.CFrame=cf*p.CFrame
  end end
- if tier>=3 then local p=piece(model,"Champion crest",Vector3.new(.25,.50,.80),Vector3.new(0,3.82,0),Color3.fromRGB(250,209,111));p.CFrame=cf*p.CFrame end
+ if tier>=3 then local p=piece(model,"Champion crest",Vector3.new(.25,.50,.80),Vector3.new(0,3.18,0),Color3.fromRGB(250,209,111));p.CFrame=cf*p.CFrame end
  if tier>=4 then
   local mast=piece(model,"Royal standard mast",Vector3.new(.08,1.75,.08),Vector3.new(1.25,3.45,.70),Color3.fromRGB(151,172,184));mast.CFrame=cf*mast.CFrame
   local flag=piece(model,"Royal standard",Vector3.new(.60,1,.10),Vector3.new(.98,3.7,.70),Color3.fromRGB(231,130,48));flag.CFrame=cf*flag.CFrame
  end
  local armour=t.upgrades.Armour or 0;local damage=t.upgrades.Damage or 0
  if armour>0 then for _,side in ipairs({-1,1}) do
-  local p=piece(model,"Armour investment",Vector3.new(.38,.35,.90),Vector3.new(side*1.05,2.75,0),Color3.fromRGB(135,153,172));p.CFrame=cf*p.CFrame
+  local p=piece(model,"Armour investment",Vector3.new(.38,.35,.90),Vector3.new(side*.78,2.10,0),Color3.fromRGB(135,153,172));p.CFrame=cf*p.CFrame
  end end
  if damage>0 then
-  local p=piece(model,"Damage sigil",Vector3.new(.15,.50,.10),Vector3.new(0,1.8,-.90),Color3.fromRGB(255,191,83));p.Material=Enum.Material.Neon;p.CFrame=cf*p.CFrame
+  local p=piece(model,"Damage sigil",Vector3.new(.15,.50,.10),Vector3.new(0,1.60,-.60),Color3.fromRGB(255,191,83));p.Material=Enum.Material.Neon;p.CFrame=cf*p.CFrame
  end
 end
 return Factory

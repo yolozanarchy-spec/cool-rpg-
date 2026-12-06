@@ -1,44 +1,60 @@
--- Three physical platforms. Queue authority uses server-observed root positions.
+-- Small plaza with physical signs and custom edge-of-screen proximity prompts.
+local Hub=require(script.Parent.Parent.Parent.ReplicatedStorage.Shared.HubRules)
 local W={};W.__index=W
 local function part(parent,name,size,pos,color)
- local p=Instance.new("Part");p.Name=name;p.Size=size;p.Position=pos;p.Color=color;p.Anchored=true;p.Material=Enum.Material.Slate;p.CanTouch=false;p.Parent=parent;return p
+ local p=Instance.new("Part");p.Name=name;p.Size=size;p.Position=pos;p.Color=color;p.Anchored=true;p.Material=Enum.Material.SmoothPlastic;p.CanTouch=false;p.Parent=parent;return p
 end
-local function title(anchor,value,height)
- local b=Instance.new("BillboardGui");b.Size=UDim2.fromOffset(310,90);b.StudsOffset=Vector3.new(0,height or 6,0);b.AlwaysOnTop=true;b.MaxDistance=180;b.Parent=anchor
- local t=Instance.new("TextLabel");t.BackgroundTransparency=1;t.Size=UDim2.fromScale(1,1);t.Font=Enum.Font.GothamBold;t.TextSize=17;t.TextWrapped=true;t.TextColor3=Color3.fromRGB(250,230,176);t.TextStrokeTransparency=.25;t.Text=value;t.Parent=b;return t
+local stone=Color3.fromRGB(92,100,106);local light=Color3.fromRGB(152,157,153);local blue=Color3.fromRGB(74,112,153)
+local function sign(parent,value,x,z,width)
+ local post=part(parent,"Sign post",Vector3.new(.3,5,.3),Vector3.new(x,2.5,z),stone)
+ local board=part(parent,value.." sign",Vector3.new(width or 11,2.4,.25),Vector3.new(x,5,z),Color3.fromRGB(38,43,49))
+ board.CFrame=CFrame.lookAt(board.Position,Vector3.new(0,5,281))
+ local surface=Instance.new("SurfaceGui");surface.Name="StationSign";surface.Face=Enum.NormalId.Front;surface.CanvasSize=Vector2.new(560,130);surface.Parent=board
+ local t=Instance.new("TextLabel");t.Size=UDim2.fromScale(1,1);t.BackgroundTransparency=1;t.Text=value;t.Font=Enum.Font.GothamMedium;t.TextSize=42;t.TextColor3=Color3.fromRGB(239,241,244);t.TextWrapped=true;t.Parent=surface
+ return post
 end
 function W.new()
  local old=workspace:FindFirstChild("PathforgeLobby");if old then old:Destroy() end
  local showcase=workspace:FindFirstChild("ModelShowcase");if showcase then showcase:Destroy() end
- local self=setmetatable({},W);self.root=Instance.new("Folder");self.root.Name="PathforgeLobby";self.root.Parent=workspace
+ local self=setmetatable({pads={}},W);self.root=Instance.new("Folder");self.root.Name="PathforgeLobby";self.root.Parent=workspace
  local physics=game:GetService("PhysicsService")
  for _,name in ipairs({"PFAvatar","PFTerrain","PFEnemies","PFSummons","PFTowers","PFDecor"}) do if not physics:IsCollisionGroupRegistered(name) then physics:RegisterCollisionGroup(name) end end
  for _,name in ipairs({"PFAvatar","PFEnemies","PFSummons","PFTowers","PFDecor"}) do physics:CollisionGroupSetCollidable("PFAvatar",name,false) end
  physics:CollisionGroupSetCollidable("PFAvatar","PFTerrain",true)
- local floor=part(self.root,"Lobby island",Vector3.new(116,3,78),Vector3.new(0,-1.5,260),Color3.fromRGB(76,121,78));floor.Material=Enum.Material.Grass
- local path=part(self.root,"Welcome avenue",Vector3.new(98,.12,10),Vector3.new(0,.06,275),Color3.fromRGB(151,141,114))
- title(path,"P A T H F O R G E\nChoose a portal. Forge your strategy.",12)
- self.pads={}
- local function pad(key,x,z,color,text,sx,sz)
-  local base=part(self.root,key,Vector3.new(sx or 22,.8,sz or 22),Vector3.new(x,.4,z),color);base:SetAttribute("LobbyPad",key)
-  local trim=part(self.root,key.." rune",Vector3.new((sx or 22)-2,.06,(sz or 22)-2),Vector3.new(x,.83,z),color:Lerp(Color3.new(1,1,1),.22));trim.Material=Enum.Material.Neon;trim.CanCollide=false
-  self.pads[key]={x=x,z=z,sx=sx or 22,sz=sz or 22};if text then title(base,text,9) end;return base
+ local floor=part(self.root,"Plaza island",Vector3.new(140,3,120),Vector3.new(0,-1.5,278),Color3.fromRGB(89,115,89));floor.Material=Enum.Material.Grass
+ part(self.root,"Central plaza",Vector3.new(44,.15,40),Vector3.new(0,.075,281),light)
+ part(self.root,"North south path",Vector3.new(10,.16,94),Vector3.new(0,.08,279),light)
+ part(self.root,"Station path",Vector3.new(104,.16,10),Vector3.new(0,.08,281),light)
+ sign(self.root,"PATHFORGE",0,293,15)
+ local function pad(key,x,z,color,sx,sz)
+  local base=part(self.root,key.." pad",Vector3.new(sx,.6,sz),Vector3.new(x,.3,z),color);base:SetAttribute("LobbyPad",key)
+  self.pads[key]={x=x,z=z,sx=sx,sz=sz};return base
  end
- pad("Solo",-36,246,Color3.fromRGB(70,157,117),"01 · SOLO DEFENSE\nStep on to begin normal waves")
- local siege=part(self.root,"Siege platform",Vector3.new(26,.5,24),Vector3.new(0,.25,246),Color3.fromRGB(108,108,116));title(siege,"02 · SIEGE DUEL\nFirst player sets the rules",13)
- pad("Attacker",-6.4,246,Color3.fromRGB(198,74,66),nil,12,22)
- pad("Defender",6.4,246,Color3.fromRGB(66,125,210),nil,12,22)
- title(siege,"RED · ATTACK      BLUE · DEFEND",6)
- pad("Inventory",36,246,Color3.fromRGB(147,109,195),"03 · COLLECTION WORKSHOP\nLoadout · crates · talent charts")
- local chest=part(self.root,"Collection chest",Vector3.new(6,3,4),Vector3.new(36,2,234),Color3.fromRGB(119,75,43));part(self.root,"Chest lid",Vector3.new(6.4,.5,4.4),Vector3.new(36,3.7,234),Color3.fromRGB(235,181,80))
- for _,x in ipairs({-53,53}) do for _,z in ipairs({229,250,278}) do
-  part(self.root,"Gate post",Vector3.new(3,7,3),Vector3.new(x,3.5,z),Color3.fromRGB(133,149,144))
-  local gem=part(self.root,"Lobby beacon",Vector3.new(1.6,1.6,1.6),Vector3.new(x,7.8,z),Color3.fromRGB(127,225,198));gem.Material=Enum.Material.Neon;gem.Orientation=Vector3.new(0,45,45)
- end end
+ pad("Solo",-25,239,Color3.fromRGB(70,137,94),18,17);sign(self.root,"SOLO DEFENSE",-25,228,16)
+ pad("Attacker",-6,239,Color3.fromRGB(164,72,70),11,17);pad("Defender",6,239,blue,11,17)
+ sign(self.root,"SIEGE: RED / BLUE",0,227,21)
+ for key,d in pairs(Hub.Stations) do
+  local base
+  if key=="Battle" then
+   base=part(self.root,"Battle portal arch",Vector3.new(1,1,1),Vector3.new(d.x,1.3,d.z),stone);base.Transparency=1;base.CanCollide=false
+  elseif key=="Inventory" then
+   base=part(self.root,"Loadout desk",Vector3.new(8,2,4),Vector3.new(d.x,1,d.z),stone)
+   for _,x in ipairs({-2,0,2}) do part(self.root,"Display stand",Vector3.new(1.2,.6,1.2),Vector3.new(d.x+x,2.3,d.z),blue) end
+  elseif key=="Mutation" then
+   base=part(self.root,"Mutation table",Vector3.new(7,2,5),Vector3.new(d.x,1,d.z),stone)
+   part(self.root,"Talent book",Vector3.new(2.2,.3,2.8),Vector3.new(d.x,2.2,d.z),Color3.fromRGB(113,99,143))
+  elseif key=="Recruit" then
+   base=part(self.root,"Recruitment counter",Vector3.new(10,2,4),Vector3.new(d.x,1,d.z),stone)
+   part(self.root,"Crate",Vector3.new(3,2.2,2.5),Vector3.new(d.x,3.1,d.z),Color3.fromRGB(129,100,71))
+   part(self.root,"Crate band",Vector3.new(3.05,.25,2.55),Vector3.new(d.x,3.2,d.z),light)
+  else base=part(self.root,"Info stand",Vector3.new(6,2,3),Vector3.new(d.x,1,d.z),stone) end
+  local p=Instance.new("ProximityPrompt");p.Name="HubInteraction";p.ActionText="Open "..d.name;p.ObjectText=d.name;p.KeyboardKeyCode=Enum.KeyCode.E;p.GamepadKeyCode=Enum.KeyCode.ButtonX;p.Style=Enum.ProximityPromptStyle.Custom;p.HoldDuration=0;p.MaxActivationDistance=d.range;p.RequiresLineOfSight=false;p.Exclusivity=Enum.ProximityPromptExclusivity.OneGlobally;p:SetAttribute("LobbyStation",key);p.Parent=base
+  if key~="Battle" then local away=Vector3.new(d.x,0,d.z)-Vector3.new(0,0,281);local offset=away.Magnitude>0 and away.Unit*4 or Vector3.zero;sign(self.root,d.name,d.x+offset.X,d.z+offset.Z,key=="Recruit" and 19 or 15) end
+ end
  for _,p in ipairs(self.root:GetDescendants()) do if p:IsA("BasePart") then p.CollisionGroup="PFTerrain" end end
  return self
 end
-function W:spawn() return CFrame.new(0,5,283) end
+function W:spawn() return CFrame.new(0,5,281) end
 function W:padAt(position)
  if math.abs(position.Y-3)>8 then return nil end
  for key,p in pairs(self.pads) do if math.abs(position.X-p.x)<p.sx*.5 and math.abs(position.Z-p.z)<p.sz*.5 then return key end end

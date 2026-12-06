@@ -3,7 +3,7 @@ local Siege=require(if script then script.Parent.SiegeService else "./SiegeServi
 local L={};L.__index=L
 local function validLoadout(list) for _,u in ipairs(list) do if u.kind~="" then return true end end;return false end
 local function member(room,owner) return room and (room.attacker==owner or room.defender==owner) end
-function L.new(collections) return setmetatable({collections=collections,time=0,room=nil,active=nil,serial=0,results={}},L) end
+function L.new(collections) return setmetatable({collections=collections,random=math.random,time=0,room=nil,active=nil,serial=0,results={}},L) end
 function L:inMatch(owner) return self.active and self.active.members[owner] and not self.active.returned[owner] end
 function L:busy(owner) return self:inMatch(owner) or member(self.room,owner) end
 function L:create(defender,attacker,settings)
@@ -11,6 +11,11 @@ function L:create(defender,attacker,settings)
  self.serial+=1
  local overrides={Loadout=self.collections:freezeLoadout(defender)}
  if attacker then overrides.StartMoney=settings.budget=="Generous" and 3000 or 2000 end
+ local Pool=require(if script then script.Parent.Parent.Parent.ReplicatedStorage.Shared.EntryPool else "../../ReplicatedStorage/Shared/EntryPool")
+ local Grid=require(if script then script.Parent.GridService else "./GridService")
+ local Config=require(if script then script.Parent.Parent.Parent.ReplicatedStorage.Shared.Config else "../../ReplicatedStorage/Shared/Config")
+ local choices=Pool.candidates(Grid.new(Config),Config.MinSeparation)
+ overrides.EntryChoice=choices[self.random(1,#choices)]
  local g=Game.new(defender,overrides)
  if attacker then g.siege=Siege.new(g,attacker,settings) end
  self.active={id=self.serial,game=g,defender=defender,attacker=attacker,members={[defender]=true},returned={},rewardedWave=0,mode=attacker and "Siege" or "Solo"}
@@ -20,7 +25,7 @@ function L:create(defender,attacker,settings)
 end
 function L:queue(owner,side)
  if not self.collections.profiles[owner] then return false,"Inventory is loading" end
- if self.active then return false,"The battlefield is in use. You can use the collection workshop while waiting." end
+ if self.active then return false,"The battlefield is in use. You can use the Loadout Hall while waiting." end
  if side=="Solo" then
   if self.room then return false,"The siege platform has reserved the battlefield. Leave or finish that queue first." end
   if not validLoadout(self.collections:freezeLoadout(owner)) then return false,"Equip at least one tower" end

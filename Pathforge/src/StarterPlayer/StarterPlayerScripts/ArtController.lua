@@ -56,10 +56,10 @@ function A:update(dt,building)
     local swing=(now<v.movingUntil and math.sin(now*7+v.root.Position.X) or 0)*.28*side*(p.name=="Arm" and -1 or 1)
     if p.name=="Arm" and model:GetAttribute("Attacking") then swing=-.55+.35*math.sin(now*9+side) end
     cf*=CFrame.Angles(swing,0,0)
-   elseif v.kind=="Summoner" or v.kind=="Core" or v.kind=="ChargingStation" or v.kind=="Pyromancer" or v.kind=="Cryomancer" or v.kind=="Tesla" then
+   elseif v.kind=="Summoner" or v.kind=="Core" or v.kind=="ChargingStation" or v.kind=="Cryomancer" or v.kind=="Tesla" then
     local center=v.kind=="Core" and 3.3 or v.kind=="ChargingStation" and 2.75 or 3.1
     cf=CFrame.new(0,center,0)*CFrame.Angles(0,now*.6,0)*CFrame.new(0,math.sin(now*2)*.10,0)*CFrame.new(0,-center,0)*cf
-   elseif v.kind=="Engineer" then cf=CFrame.new(.7,3.1,.4)*CFrame.Angles(0,math.sin(now*1.6)*.20,0)*CFrame.new(-.7,-3.1,-.4)*cf
+   elseif v.kind=="Engineer" then cf*=CFrame.Angles(0,0,math.sin(now*1.6)*.06)
    elseif v.kind=="Banker" then cf=CFrame.new(1.36,2.18,0)*CFrame.Angles(now*.6,0,0)*CFrame.new(-1.36,-2.18,0)*cf
    elseif p.name=="Armored fist" then cf*=CFrame.new(0,math.sin(now*2)*.025,-strike*.35)
    elseif p.name=="Long rifle barrel" or p.name=="Muzzle ring" then cf=CFrame.new(0,0,strike*.12)*cf

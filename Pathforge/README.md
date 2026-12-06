@@ -1,27 +1,31 @@
-# Pathforge — inventory and Royal army v7
+# Pathforge — hub and interface rework v8
 
-Build a maze, collect distinct tower units, choose mutations and defend your core. This update adds an always-accessible Inventory button, a grid of separately owned units, full base-stat descriptions and 3D previews. The new King tower deploys an army from your Core. Continuous waves, overlapping Auto Skip, the three-platform lobby, red/blue siege duel, six slots and eight chosen mutations remain.
+Build a maze, collect distinct tower units, choose mutations and defend your core. This update separates the lobby into a Battle Portal, Loadout Hall, Mutation Shrine and Recruitment Workshop. The interface uses flat colors, a scrolling inventory, a separate equip popup and a portrait/mutation hotbar. Brawler, Sniper, Engineer and Pyromancer are now character models. The King still deploys an army from your Core. Continuous waves, overlapping Auto Skip, the plaza hub, red/blue siege duel, six slots and eight chosen mutations remain.
 
-**[Get the Roblox Studio ZIP on GitHub](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/dist/Pathforge-Inventory-v7-Studio.zip)** → click **Download raw file ↓** or **View raw**.
+**[Get the Roblox Studio ZIP on GitHub](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/dist/Pathforge-Hub-v8-Studio.zip)** → click **Download raw file ↓** or **View raw**.
 
 1. Extract the ZIP.
-2. In **Roblox Studio → File → Open from File**, open **Pathforge-Inventory-v7.rbxlx**.
-3. Inspect the native model gallery, then press **Play (F5)** to enter the lobby.
-4. Walk onto one of the three platforms. No XML or code needs to be pasted.
+2. In **Roblox Studio → File → Open from File**, open **Pathforge-Hub-v8.rbxlx**.
+3. Inspect the native model gallery, then press **Play (F5)** to enter the plaza.
+4. Use E / gamepad X near a signed station, or step onto a battle pad. No XML or code needs to be pasted.
 
 [Complete source ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/Pathforge-prototype.zip) · [Models/lobby reference renders](previews/README.md) · [Developer handoff](docs/HANDOFF.md)
 
-**Verification:** 51 actual Luau sources compile and 89 named behavior tests pass, including a King-only defense simulation. A separate test executes the actual menu constructors against GUI doubles and checks 91 live button labels, inventory cards, details, read-only match controls and callbacks; its negative control reproduces the original missing-label defect. Catalogue, XML and ZIP checks validate the delivered source/geometry. **Roblox Studio is unavailable here:** real platform interaction, UI/gamepad focus, multiplayer transport and DataStore integration remain unrun. Reference images are labeled Blender renders, not gameplay screenshots. See [testing](docs/TESTING.md) and [executed results](docs/validation.txt).
+**Verification:** 56 actual Luau sources compile and 104 named behavior tests pass, including a King-only defense simulation. A separate test executes the actual menu constructors against GUI doubles and checks 420 live button labels in an expanded fixture, separate menus, scroll/filter logic, bounded portraits, equip confirmation, prompts, entry previews and callbacks; its negative control reproduces the original missing-label defect. Catalogue, XML and ZIP checks validate the delivered source/geometry. **Roblox Studio is unavailable here:** real platform interaction, UI/gamepad focus, multiplayer transport and DataStore integration remain unrun. Reference images are labeled Blender renders, not gameplay screenshots. See [testing](docs/TESTING.md) and [executed results](docs/validation.txt).
 
-## The three platforms
+## The lobby hub
 
-| Platform | What happens |
+The central plaza has paved paths, standing signs and five small screen-edge interaction prompts. Large floating lobby labels were removed. Press **E / gamepad X** near a station, or tap its interaction hint. The side-screen **INVENTORY** button remains available anywhere.
+
+| Area | Purpose |
 |---|---|
-| 1 · Green · Solo defense | Starts your own run against the existing normal waves, using your frozen six-slot loadout. Build first, then press START RUN once; all later waves continue without preparation breaks. |
-| 2 · Split red/blue · Siege duel | Red sends enemies using attack energy; blue builds and holds the core. The first arrival on **either side** hosts the settings. |
-| 3 · Purple · Collection workshop | Inspect owned units, change loadout, recruit/open crates, spend talent charts and view the full tower roadmap. |
+| Battle Portal | Green pad: Solo Defense. Red/blue pads: Siege Duel. The nearby menu explains both modes; co-op remains planned. |
+| Loadout Hall | Inspect owned units, search/filter/sort the scrolling grid, favorite/lock units and open the separate equip popup. |
+| Mutation Shrine | Choose/replace, reroll, swap or clear mutations; buy talent charts. |
+| Recruitment Workshop | Direct recruitment, random crates, obtained-unit preview and the full sixteen-tower catalogue. |
+| How to Play board | Loadouts, mutations, recruitment and wave/duel instructions. |
 
-This version uses **one active battlefield per server**, with one solo defender or **one attacker versus one defender**. Other players remain in the lobby and can use the workshop. A siege queue reserves the battlefield while its host configures the duel; it cannot be overwritten by a solo run. Independent concurrent arenas, larger teams and cross-server matchmaking are future work.
+This version uses **one active battlefield per server**, with one solo defender or **one attacker versus one defender**. Other players remain in the plaza and can use stations. A siege queue reserves the battlefield while its host configures the duel. Independent concurrent arenas, larger teams and cross-server matchmaking remain future work.
 
 ## Hosted siege rules
 
@@ -45,22 +49,29 @@ The lobby/workshop button helper now assigns its supplied text. Static actions, 
 
 ## Inventory, crates and talent charts
 
-Press **INVENTORY** at the side of the screen in the lobby or during either match role. Owned units appear in a four-column grid, twelve per page. Every card shows its tower, mutation, unit ID, equipped slot and a miniature model. Two Brawlers remain two separate cards; applying Giant to one leaves the other Normal. There are no power grades or rarities.
+Press **INVENTORY** at the screen side or use the Loadout Hall. Owned units appear in a **scrollable four-column grid**, with no pages. Every card has a model, name, owned ID, compact mutation badge and equipped-slot marker. Hover for a short mutation name; selecting a card shows the full tradeoff. Duplicate Brawlers remain separate cards with independent mutations.
 
-Selecting a card shows a larger **3D preview**, a description of its actual behavior and every numeric **normal base stat**, including placement cost and role-specific stats. Base values are labeled before mutations, upgrades and mounting; the selected unit's mutation is listed separately. The King also shows all three troop stat sets. Use the MUTATIONS tab to spend a chart on that specific unit.
+Search by tower, owned ID or mutation; combine All/Equipped/Favorites/Locked, tower-type and mutation filters. Sort by Newest, Oldest, Name or Mutation; Reset Filters clears the query. Levels belong to placed match towers and reset between runs, so inventory does not invent persistent unit levels or a highest-level collection ranking. The inventory supports 200 owned units while limiting grid ViewportFrames to **24** at once.
 
-Inventory can be inspected while queued or fighting, but loadout, mutation and purchase controls are **view only** until you return to the lobby. Combat continues while the window is open. Opening it stops placement/repair input and closes an active station activity without a reward. Platform three still opens the same inventory.
+Selecting a card shows a larger **3D preview**, behavior description and every numeric **normal base stat**, including placement cost and zero/role-specific stats. These are labeled before mutation/upgrade/mount changes; mutation details are separate. King also shows all three troop stat sets.
+
+Press **Equip**, choose Slot 1–6 in the smaller popup, then **Confirm**. The six-slot editor is no longer spread across the main inventory. **Favorite** is a saved display flag; **Lock Mutation** prevents applying/rerolling/swapping/clearing that specific unit's mutation until unlocked. Locked units can still be equipped. Unit selling remains a future option.
+
+Inventory is viewable while queued or fighting, but editing and purchases are **view only** until returning to the lobby. Combat continues while inspecting. Opening a hub screen stops placement/repair input and cancels a station activity without reward. Recruitment and mutation transactions require the correct physical station, checked again by the server.
 
 A new collection starts with the original five towers plus **two additional Sniper units**, 300 Forge Coins and three talent charts. Seven owned units fill six loadout slots, with one held in inventory. Each owned unit has its own ID and one optional mutation. The same kind can occupy several slots; the same unit ID cannot be duplicated across slots. Equipping an already equipped ID swaps the two slots.
 
-Choose a slot, select an owned unit, then use **Equip**. Match loadouts are copied on launch. Each placed tower retains independent match XP, stat points, milestone abilities and kill growth. Placing the same equipped unit again creates another independent tower instance; collection mutations are shared by that equipped card. Match tower progression still resets between runs.
+Select an owned unit, press **Equip**, choose a slot and confirm. Match loadouts are copied on launch. Each placed tower retains independent match XP, stat points, milestone abilities and kill growth. Placing the same equipped unit again creates another independent tower instance; collection mutations are shared by that equipped card. Match tower progression still resets between runs.
 
 | Collection action | Forge Coin cost |
 |---|---|
 | Random crate | 100 · each of the ten playable towers has equal **1/10** odds |
 | Recruit a specific playable tower | 100 · guarantees the selected kind |
 | Buy a talent chart | 75 |
-| Apply/replace a mutation | One talent chart |
+| Choose/apply/replace a mutation | One talent chart |
+| Random compatible reroll | One chart; excludes the current mutation |
+| Swap mutations between two owned units | One chart; both results must be compatible |
+| Clear a mutation back to Normal | Free; no chart refund |
 
 There are no paid currency hooks. Duplicates remain usable units. The six planned towers **cannot drop or be purchased** before their mechanics are implemented. Inventory is capped at 200 units.
 
@@ -68,7 +79,7 @@ Clearing a solo wave earns **25 Forge Coins**, plus one chart every third cleare
 
 ## The eight mutations
 
-A chart lets you **choose**, rather than randomly roll, one compatible mutation. Replacing it consumes another chart; mutations do not stack on one unit.
+At the Mutation Shrine, a chart lets you **choose** one compatible mutation. An explicitly labeled random reroll is optional. Replacing or swapping costs one chart, and mutations do not stack. Locked units are protected from all four mutation-changing actions; queued/playing accounts cannot edit.
 
 | Mutation | Benefit | Drawback |
 |---|---|---|
@@ -124,6 +135,22 @@ The original five, batch 1's four additions and the **new King are playable now*
 
 All ten playable towers have original native part models, portraits, authoritative behavior and applicable milestone/raw-stat support. Artillery resolves damage immediately with cosmetic feedback; physical ballistic projectiles are future work. Stats/costs remain experimental, not a balance guarantee.
 
+## Plain UI and specialist models
+
+The menus use solid charcoal/gray surfaces, white text, a blue selected state and small native text badges. No gradients, ornate frames or image-pack dependencies are used. The combat hotbar shows each tower's actual model portrait, name, short mutation label/badge, placement price and selected state.
+
+Click a tower or tap E / X to open its **right-side inspection panel** for level, mutation, HP, XP, upgrades, repair, sell and relocation. Its close control clears inspection. Sell/relocation retain their initial-setup restrictions. Proximity prompts use a small custom screen-edge hint, not Roblox's default black world popup; prompts are disabled during placement or other modals.
+
+**Brawler, Sniper, Engineer and Pyromancer** are now native-part people: gauntleted fighter, hooded rifleman, wrench specialist and staff-wielding mage. Banker, Summoner, King, Tesla and Artillery keep their structure/machine identities. Original combat stats, footprints, wall protection and Brawler evolution are preserved.
+
+![Specialist models — source-derived Blender render, not a Studio screenshot](previews/characters-v8.png)
+
+## Previewed enemy entries
+
+A match starts in preparation with one entry chosen from **four valid candidates**. The HUD identifies the current entry; Plan/minimap show the candidate pool and route. Before wave one, choose a candidate, roll another from the pool or manually select an allowed marked edge entry. Occupied, blocked, disconnected and too-close candidates are excluded.
+
+The entry locks when combat begins and never moves between normal or overlapping waves. Boundary/Core edits recompute valid choices. This adds initial variety while letting players plan their maze; it does not add surprise enemy entrances during combat.
+
 ## Preserved defense mechanics and controls
 
 The 40×40 grid, 25 reusable free walls, customizable entry/core/boundary, intelligent enemy routing, ground vulnerability, protected half-range wall mounts, connecting castle walls, village stations, character/commander cameras, paid repairs, Rally and 20-wave solo sequence remain. Selling/relocation are available during initial setup, before START RUN. Combat construction rejects enemy overlap, blocked next waypoints and trapped routes before charging.
@@ -159,7 +186,7 @@ Cloud saving uses a server-owned DataStore with renewable session leases, 45-sec
 
 ## Development and backups
 
-An exact v6 backup was preserved as `/workspace/shared/Pathforge-before-inventory-v7.zip`. Existing v2–v6 places and the archived v3 AI handoff remain available; `Pathforge.rbxlx` follows the current v7 build. The source ZIP includes current scripts, tests, builders, 25 native model templates (599 parts), renders and handoff documentation.
+An exact v7 backup was preserved as `/workspace/shared/Pathforge-before-hub-v8.zip`. Existing v2–v7 places and the archived v3 AI handoff remain available; `Pathforge.rbxlx` follows the current v8 build. The source ZIP includes current scripts, tests, builders, 25 native model templates (579 parts), renders and handoff documentation.
 
 ```sh
 python3 -m pip install -r tools/requirements.txt
