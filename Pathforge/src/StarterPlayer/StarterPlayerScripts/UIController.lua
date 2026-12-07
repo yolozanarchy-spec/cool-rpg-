@@ -2,6 +2,7 @@
 local GuiService=game:GetService("GuiService")
 local Portrait=require(script.Parent.PortraitController)
 local Style=require(script.Parent.UIStyle)
+local Icons=require(script.Parent.KenneyUI)
 local Supplies=require(game:GetService("ReplicatedStorage").Shared.BuildingDefinitions)
 local Mutations=require(game:GetService("ReplicatedStorage").Shared.MutationDefinitions)
 local Perks=require(game:GetService("ReplicatedStorage").Shared.MilestoneDefinitions)
@@ -19,7 +20,9 @@ local function text(parent,value,p,s,size,color)
 end
 local function button(parent,value,p,s,fn,color)
  local b=Instance.new("TextButton");b.Position=p;b.Size=s;b.Text=value;b.BackgroundColor3=color or flat.button;b.BorderSizePixel=0;b.TextColor3=C.text;b.Font=Enum.Font.GothamBold;b.TextSize=11;b.TextWrapped=true;b.Selectable=true;b.AutoButtonColor=true;b.Parent=parent;corner(b,5)
- b.Activated:Connect(fn);return b
+ b.Activated:Connect(fn)
+ local icon=Icons.forLabel(value);if icon and (s.X.Scale>0 or s.X.Offset>=100) then Icons.add(b,icon) end
+ return b
 end
 local function clearGui(f) for _,v in ipairs(f:GetChildren()) do if v:IsA("GuiObject") then v:Destroy() end end end
 local function enabled(b,on) b.Active=on;b.Selectable=on;b.AutoButtonColor=on;b.TextTransparency=on and 0 or .5 end

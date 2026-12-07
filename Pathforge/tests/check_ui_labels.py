@@ -73,7 +73,11 @@ local prompts={PromptShown=signal(),PromptHidden=signal(),Enabled=true}
 local game={GetService=function(_,name) return ({Players=players,ReplicatedStorage=rs,GuiService=gui,ProximityPromptService=prompts})[name] end}
 local portrait={add=function(parent,kind,pos,size) local p=node('ViewportFrame');p.Parent=parent;return p end}
 shared.PortraitController=portrait
-local env=setmetatable({game=game,Instance={new=node},Enum=enum,Color3=color3,UDim={new=tuple},UDim2={new=tuple,fromOffset=tuple,fromScale=tuple},Vector2={new=tuple,zero={}},script={Parent=shared}},{__index=getfenv()})
+local function udim2(xs,xo,ys,yo) local v={xs,xo,ys,yo};v.X={Scale=xs,Offset=xo};v.Y={Scale=ys,Offset=yo};return v end
+local function offset(x,y) local v={x,y};v.X={Scale=0,Offset=x};v.Y={Scale=0,Offset=y};return v end
+local function scale(x,y) local v={x,y};v.X={Scale=x,Offset=0};v.Y={Scale=y,Offset=0};return v end
+shared.KenneyUI={forLabel=function() return 'Test' end,add=function(parent,key) local p=node('ImageLabel');p.Name='Kenney'..key;p.Parent=parent;return p end}
+local env=setmetatable({game=game,Instance={new=node},Enum=enum,Color3=color3,UDim={new=tuple},UDim2={new=udim2,fromOffset=offset,fromScale=scale},Vector2={new=tuple,zero={}},script={Parent=shared}},{__index=getfenv()})
 env.require=function(value) return value end
 local function load(source) local fn=assert(loadstring(source));setfenv(fn,env);return fn() end
 __DATA__

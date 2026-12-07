@@ -1,17 +1,23 @@
-# Pathforge — routes from every portal v10
+# Pathforge — original characters, new motion and scenery v11
 
-Build a maze, collect distinct tower units, choose mutations and defend your core. This update fixes the missing trails from additional portals. Every active or forming entrance now gets a colored route to the Core, with shared sections drawn once. Build Mode, gates/spikes/teleporters/roads, expanding portals, seeded light terrain and the portrait-card hotbar remain. The plaza, independent owned units/mutations, King army, continuous waves and Auto Skip remain.
+Build a maze, collect distinct tower units, choose mutations and defend your core. This update uses the supplied character animations on the existing native models, plus seven selected scenery meshes and seven small Kenney UI icons. No supplied character models replace your towers, enemies or Royal troops. All-portal routes, Build Mode, expanding portals, light terrain, King army and continuous waves with Auto Skip remain.
 
-**[Get the Roblox Studio ZIP on GitHub](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/dist/Pathforge-Routes-v10-Studio.zip)** → click **Download raw file ↓** or **View raw**.
+**[Get the Roblox Studio ZIP on GitHub](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/dist/Pathforge-Assets-v11-Studio.zip)** → click **Download raw file ↓** or **View raw**.
 
 1. Extract the ZIP.
-2. In **Roblox Studio → File → Open from File**, open **Pathforge-Routes-v10.rbxlx**.
-3. Inspect the native model gallery, then press **Play (F5)** to enter the plaza.
+2. In **Roblox Studio → File → Open from File**, open **Pathforge-Assets-v11.rbxlx**.
+3. Press **Play (F5)**. Character motion works on the existing native models. To display the new scenery meshes and small UI icons too, enable **Experience Settings → Security → Allow Mesh / Image APIs**; native scenery/text remain the fallback.
 4. Step on green for Solo. Press **B / Build Mode**, place units/supplies, then **Start Run**. Use Q / LB for the build radial; slot 7 opens supplies. No XML or code needs to be pasted.
 
-[Complete source ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/Pathforge-prototype.zip) · [Models/lobby reference renders](previews/README.md) · [Developer handoff](docs/HANDOFF.md)
+[Scenery + animation-source ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/dist/Pathforge-Imported-Assets-v11.zip) · [Asset/animation setup](docs/ASSET-INTEGRATION.md) · [Complete source ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/Pathforge-prototype.zip) · [Models/lobby reference renders](previews/README.md) · [Developer handoff](docs/HANDOFF.md)
 
-**Verification:** 62 actual Luau sources compile and 139 named behavior tests pass, including a King-only defense simulation. A separate test executes the actual menu constructors against GUI doubles and checks 426 live button labels in an expanded fixture, separate menus, scroll/filter logic, bounded portraits, equip confirmation, prompts, entry previews and callbacks; its negative control reproduces the original missing-label defect. An additional test executes the actual route renderer against 3D property/vector doubles, checking all entrance trails, secondary edits, merged geometry, visibility/quality and bounded reused pools. Catalogue, XML and ZIP checks validate the delivered source/geometry. **Roblox Studio is unavailable here:** real platform interaction, UI/gamepad focus, multiplayer transport and DataStore integration remain unrun. Reference images are labeled Blender renders, not gameplay screenshots. See [testing](docs/TESTING.md) and [executed results](docs/validation.txt).
+**Verification:** 77 actual Luau sources compile and 139 named behavior tests pass, including a King-only defense simulation. A separate test executes the actual menu constructors against GUI doubles and checks 426 live button labels in an expanded fixture, separate menus, scroll/filter logic, bounded portraits, equip confirmation, prompts, entry previews and callbacks; its negative control reproduces the original missing-label defect. An additional test executes the actual route renderer against 3D property/vector doubles, checking all entrance trails, secondary edits, merged geometry, visibility/quality and bounded reused pools. Actual motion-sampler and ArtController checks cover original clip data, native model preservation, weapon attachment, 5× clip time and root/HP integrity. Mesh/image service doubles check shared caches and disabled-API fallback. Catalogue, XML and ZIP checks validate the delivered source/geometry. **Roblox Studio is unavailable here:** real platform interaction, UI/gamepad focus, multiplayer transport and DataStore integration remain unrun. Reference images are labeled Blender renders, not gameplay screenshots. See [testing](docs/TESTING.md) and [executed results](docs/validation.txt).
+
+## Character motion and scenery
+
+The original Brawler, Sniper, Engineer, Pyromancer, enemies and Royal troops retain their geometry and portraits. The pack supplies actual Idle, Walk, Run, Punch, SwordSlash, Shoot_OneHanded and PickUp motion, adapted to six rigid native body groups. Weapons/clothing move with their owner. Character motion needs no uploaded animation ID or Mesh API permission. Separate elbows/knees and death clips are not connected in this pass.
+
+Seven scenery meshes replace tree/pine/rock/house props and village backdrops. Seven flat Kenney icons supplement readable text buttons. Those meshes/icons use optional local Mesh/Image APIs, with native fallback if unavailable. Core, portals, building supplies and mechanical tower models retain their existing designs. See the [source-derived model/pose previews](previews/README.md); these are Blender references, not Studio screenshots.
 
 ## Routes from every enemy portal
 
@@ -19,7 +25,7 @@ The route toggle now controls **all portal trails**, including a new portal duri
 
 Previews use the existing Walker estimate and shared server navigation fields. Building/removal and route-choice changes update every entrance. They are an estimate for that enemy profile; other profiles can make different fighting/detour choices. Dormant sockets have no trail until they begin forming. Siege retains its single entrance preview. The renderer reuses parts across updates/matches and caps moving motes at 80 with five entrances.
 
-[Recommended downloadable UI/model packs](docs/ASSET-PACKS.md) lists free CC0 sources, import formats and what to upload next. Start with Kenney UI Pack and Quaternius Ultimate Fantasy RTS.
+[Supplied packs and licenses](docs/ASSET-PACKS.md) records provenance. [Integration details](docs/ASSET-INTEGRATION.md) lists exact scenery mappings and explains the animation-only character adaptation.
 
 ## Build Mode and supplies
 
@@ -228,7 +234,7 @@ Cloud saving uses a server-owned DataStore with renewable session leases, 45-sec
 
 ## Development and backups
 
-An exact v9 backup was preserved as `/workspace/shared/Pathforge-before-routes-v10.zip`. Existing v2–v9 places and the archived v3 AI handoff remain available; `Pathforge.rbxlx` follows the current v10 build. The source ZIP includes current scripts, tests, builders, 25 native model templates (579 parts), renders and handoff documentation. Procedural supplies and terrain add runtime geometry beyond the 25 reusable templates.
+An exact v10 backup was preserved as `/workspace/shared/Pathforge-before-assets-v11.zip`. Existing v2–v10 places and the archived v3 AI handoff remain available; `Pathforge.rbxlx` follows the current v11 build. The source ZIP includes current scripts, tests, builders, 25 native model templates (579 parts), renders and handoff documentation. Procedural supplies and terrain add runtime geometry beyond the 25 reusable templates.
 
 ```sh
 python3 -m pip install -r tools/requirements.txt

@@ -1,5 +1,6 @@
 -- Cosmetic world geometry only. Never inserted into the navigation grid.
 local E={}
+local Decor=require(script.Parent.DecorFactory)
 local function block(parent,name,size,position,color)
  local p=Instance.new("Part");p.Name=name;p.Size=size;p.Position=position;p.Color=color;p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.Material=Enum.Material.SmoothPlastic;p.Parent=parent;return p
 end
@@ -12,8 +13,9 @@ function E.build(w)
   local tile=block(w.Map,"Meadow",Vector3.new(size/8,.035,size/8),Vector3.new(-half+(x-.5)*size/8,.023,-half+(z-.5)*size/8),Color3.fromRGB(91+green,139+green,70+green));tile.Material=Enum.Material.Grass
  end end
  local function tree(x,z)
-  block(decor,"Timber",Vector3.new(1.4,4,1.4),Vector3.new(x,2,z),Color3.fromRGB(97,68,43))
-  for i=1,2 do local crown=block(decor,"Tree crown",Vector3.new(5.5-i,5-i,5.5-i),Vector3.new(x,4+i*1.5,z),Color3.fromRGB(51+i*11,103+i*9,56));crown.Shape=Enum.PartType.Ball end
+  local anchor=Decor.anchor(decor,x>0 and "TerrainPine" or "TerrainTree",CFrame.new(x,0,z))
+  block(anchor,"Timber",Vector3.new(1.4,4,1.4),Vector3.new(x,2,z),Color3.fromRGB(97,68,43))
+  for i=1,2 do local crown=block(anchor,"Tree crown",Vector3.new(5.5-i,5-i,5.5-i),Vector3.new(x,4+i*1.5,z),Color3.fromRGB(51+i*11,103+i*9,56));crown.Shape=Enum.PartType.Ball end
  end
  for i=0,15 do
   local z=-half+i*size/15
@@ -26,6 +28,7 @@ function E.build(w)
   local rock=block(decor,"North rock ledge",Vector3.new(12,5,7),Vector3.new(i*11,-1,-half-4),Color3.fromRGB(118,126,115));rock.Material=Enum.Material.Slate
  end
  local lane=block(w.Map,"Village lane",Vector3.new(size-8,.05,8),Vector3.new(0,.045,half+5),Color3.fromRGB(151,137,108));lane.Material=Enum.Material.Cobblestone
+ for i,kind in ipairs({"VillageHouse","VillageMarket","VillageTower"}) do Decor.building(decor,kind,Vector3.new((i-2)*22,0,half+19)) end
  for _,station in pairs(w.g.config.Stations) do
   local x=w:position(station.x,station.z,0).X
   for _,dx in ipairs({-6,6}) do

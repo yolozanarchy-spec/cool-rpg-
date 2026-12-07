@@ -1,4 +1,16 @@
-# Pathforge model and lobby references — v8
+# Pathforge references — motion and scenery v11
+
+![Original native characters using the supplied animation data](Pathforge-Native-Motion-v11.png)
+
+These are the existing native character models posed with the actual Luau sampler’s exported clip samples. The supplied character models are excluded. Rigid native body groups approximate source motion; separate elbow/knee joints are not added. This image shows selected static poses, not a recorded gameplay animation.
+
+![Supplied scenery models](Pathforge-Imported-Scenery-v11.png)
+
+The scenery image renders the seven embedded source meshes. **Both images are labeled Blender references, not Roblox Studio screenshots.** Live posing, lighting, UI, replication and Mesh/Image API behavior still need Studio acceptance. [Setup and exact integration details](../docs/ASSET-INTEGRATION.md).
+
+[Current Studio download](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/dist/Pathforge-Assets-v11-Studio.zip) → Download raw file ↓.
+
+## Earlier native-model references (archived)
 
 ![Specialist character models, source-derived render](characters-v8.png)
 

@@ -1,0 +1,58 @@
+{
+  "Close": {
+    "source": "PNG/Grey/Default/icon_cross.png",
+    "size": [
+      18,
+      18
+    ],
+    "sha256": "37ac947fa3871df803773f2d006d50ba456167cfc76a167963d4d1f67ebcf9c6"
+  },
+  "Check": {
+    "source": "PNG/Grey/Default/icon_checkmark.png",
+    "size": [
+      20,
+      18
+    ],
+    "sha256": "bcc81a549873637299ce71085948339e17f4faac927a319fe68bf3c2dc9dde15"
+  },
+  "Star": {
+    "source": "PNG/Grey/Default/star.png",
+    "size": [
+      64,
+      60
+    ],
+    "sha256": "637cb033829d9fe1d6869da5826891ac90430e5d43c06fd4092398155b41dc7e"
+  },
+  "Next": {
+    "source": "PNG/Grey/Default/arrow_basic_e_small.png",
+    "size": [
+      24,
+      24
+    ],
+    "sha256": "5782dde73d4e48dbcc3ab60a6412516303faaa781ef94da2ed02556da89aa4c5"
+  },
+  "Back": {
+    "source": "PNG/Grey/Default/arrow_basic_w_small.png",
+    "size": [
+      24,
+      24
+    ],
+    "sha256": "a20611e1c64810f055b919aa40d784c4d18a3aafcfe718ffb36b248769ee6494"
+  },
+  "Play": {
+    "source": "PNG/Extra/Default/icon_play_light.png",
+    "size": [
+      30,
+      34
+    ],
+    "sha256": "59faa77de23b048197b62877cb34b3db9d9daf65a5a8f513dc7722d28adf072e"
+  },
+  "Repeat": {
+    "source": "PNG/Extra/Default/icon_repeat_light.png",
+    "size": [
+      41,
+      36
+    ],
+    "sha256": "5aa70e5c395fac01bfe67076a19c70f5d4caa730d2d42538362527c243fced26"
+  }
+}

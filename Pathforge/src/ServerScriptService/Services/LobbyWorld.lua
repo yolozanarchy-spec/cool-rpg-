@@ -1,5 +1,6 @@
 -- Small plaza with physical signs and custom edge-of-screen proximity prompts.
 local Hub=require(script.Parent.Parent.Parent.ReplicatedStorage.Shared.HubRules)
+local Decor=require(script.Parent.DecorFactory)
 local W={};W.__index=W
 local function part(parent,name,size,pos,color)
  local p=Instance.new("Part");p.Name=name;p.Size=size;p.Position=pos;p.Color=color;p.Anchored=true;p.Material=Enum.Material.SmoothPlastic;p.CanTouch=false;p.Parent=parent;return p
@@ -26,6 +27,12 @@ function W.new()
  part(self.root,"North south path",Vector3.new(10,.16,94),Vector3.new(0,.08,279),light)
  part(self.root,"Station path",Vector3.new(104,.16,10),Vector3.new(0,.08,281),light)
  sign(self.root,"PATHFORGE",0,293,15)
+ -- Backdrops stay behind the existing desks, paths, pads and interaction signs.
+ for _,d in ipairs({{"VillageHouse",-54,281},{"VillageTower",54,281},{"VillageMarket",0,331}}) do Decor.building(self.root,d[1],Vector3.new(d[2],0,d[3])) end
+ for i,x in ipairs({-59,-44,44,59}) do
+  local tree=Decor.anchor(self.root,i%2==0 and "TerrainPine" or "TerrainTree",CFrame.new(x,0,239))
+  local p=part(tree,"Fallback foliage",Vector3.new(4,6,4),Vector3.new(x,3,239),Color3.fromRGB(65,110,66));p.CanCollide=false;p.Shape=Enum.PartType.Ball
+ end
  local function pad(key,x,z,color,sx,sz)
   local base=part(self.root,key.." pad",Vector3.new(sx,.6,sz),Vector3.new(x,.3,z),color);base:SetAttribute("LobbyPad",key)
   self.pads[key]={x=x,z=z,sx=sx,sz=sz};return base

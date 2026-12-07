@@ -4,6 +4,7 @@ local Physics=game:GetService("PhysicsService")
 local Environment=require(script.Parent.EnvironmentService)
 local WallVisuals=require(script.Parent.Parent.Parent.ReplicatedStorage.Shared.WallVisuals)
 local Royal=require(script.Parent.Parent.Parent.ReplicatedStorage.Shared.RoyalUnitDefinitions)
+local Decor=require(script.Parent.DecorFactory)
 local World={};World.__index=World
 local function part(parent,name,size,position,color)
  local p=Instance.new("Part");p.Name=name;p.Anchored=true;p.CanCollide=false;p.Size=size;p.Position=position;p.Color=color;p.Material=Enum.Material.SmoothPlastic;p.TopSurface=Enum.SurfaceType.Smooth;p.BottomSurface=Enum.SurfaceType.Smooth;p.Parent=parent;return p
@@ -52,13 +53,15 @@ function World.new(g)
  else ground("Battlefield",size,0) end
  for _,o in ipairs(g.grid.terrainObjects or {}) do
   local at=self:position(o.x+(o.width-1)/2,o.z+(o.width-1)/2,0);local trunk
+  local kind=o.kind=="Tree" and ((o.x+o.z)%2==0 and "TerrainTree" or "TerrainPine") or o.kind=="House" and "TerrainHouse" or "TerrainRock"
+  local decoration=Decor.anchor(self.Map,kind,CFrame.new(at))
   if o.kind=="Tree" then
-   trunk=part(self.Map,"Tree trunk",Vector3.new(1.25,4,1.25),at+Vector3.new(0,2,0),Color3.fromRGB(98,73,51))
-   local leaves=part(self.Map,"Tree crown",Vector3.new(3.8,4,3.8),at+Vector3.new(0,5,0),Color3.fromRGB(55,104,62));leaves.Shape=Enum.PartType.Ball
+   trunk=part(decoration,"Tree trunk",Vector3.new(1.25,4,1.25),at+Vector3.new(0,2,0),Color3.fromRGB(98,73,51))
+   local leaves=part(decoration,"Tree crown",Vector3.new(3.8,4,3.8),at+Vector3.new(0,5,0),Color3.fromRGB(55,104,62));leaves.Shape=Enum.PartType.Ball
   elseif o.kind=="House" then
-   trunk=part(self.Map,"Small ruin",Vector3.new(o.width*config.CellSize-.25,4.8,o.width*config.CellSize-.25),at+Vector3.new(0,2.4,0),Color3.fromRGB(133,126,109))
-   part(self.Map,"Ruin roof",Vector3.new(o.width*config.CellSize, .45,o.width*config.CellSize),at+Vector3.new(0,5,0),Color3.fromRGB(83,93,102))
-  else trunk=part(self.Map,"Rock",Vector3.new(3.7,2.8,3.7),at+Vector3.new(0,1.4,0),Color3.fromRGB(115,125,128));trunk.Shape=Enum.PartType.Ball end
+   trunk=part(decoration,"Small ruin",Vector3.new(o.width*config.CellSize-.25,4.8,o.width*config.CellSize-.25),at+Vector3.new(0,2.4,0),Color3.fromRGB(133,126,109))
+   part(decoration,"Ruin roof",Vector3.new(o.width*config.CellSize, .45,o.width*config.CellSize),at+Vector3.new(0,5,0),Color3.fromRGB(83,93,102))
+  else trunk=part(decoration,"Rock",Vector3.new(3.7,2.8,3.7),at+Vector3.new(0,1.4,0),Color3.fromRGB(115,125,128));trunk.Shape=Enum.PartType.Ball end
   trunk.CanCollide=true;trunk.CollisionGroup="PFTerrain"
  end
  local apron=part(self.Map,"UtilityDeck",Vector3.new(size,1,28),Vector3.new(0,-.535,size/2+10),Color3.fromRGB(66,70,68));apron.CanCollide=true;apron.CollisionGroup="PFTerrain"

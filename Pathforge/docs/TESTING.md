@@ -1,4 +1,4 @@
-# Testing and acceptance evidence — all-portal routes v10
+# Testing and acceptance evidence — native character motion and scenery v11
 
 The Linux build environment cannot run Roblox Studio. **Studio loading, physical lobby platforms, avatar movement, camera collision, prompts, controller/UI navigation, multiplayer remotes, live DataStore loading/leases/saves and shutdown handling remain unrun integration tests.** Compilation and simulation checks below do not establish those behaviors.
 
@@ -17,7 +17,7 @@ Do not interpret unexecuted Studio checks as passed or skipped. No test runner s
 
 ## Studio acceptance checklist — unrun here
 
-Use a fresh local test place and record both server and client **View → Output**. Open the v10 place with **File → Open from File**, then use **Play (F5)**, not Run, for the normal client. Keep the pre-update backup available. Enable Build Mode before every placement/layout/sale/relocation check; v9 starts with it off.
+Use a fresh local test place and record both server and client **View → Output**. Open the v11 place with **File → Open from File**, then use **Play (F5)**, not Run, for the normal client. Keep the pre-update backup available. Enable Build Mode before every placement/layout/sale/relocation check; v9 starts with it off.
 
 ### Character and cameras
 
@@ -109,7 +109,7 @@ The automated polish suite has 12 named tests covering these server-side invaria
 
 ## Hub/interface v8 — Studio checks unrun here
 
-54. Open the v10 place and Play. Confirm the plaza's four stations and Info board, physical signs, paths and green/red/blue pads. Lobby floating labels should be gone. Use E/X/touch on each station and test real server proximity; forged/distant/wrong-station purchases and mutation requests must fail. Solo/host-lock/readiness/forfeit behavior remains unchanged.
+54. Open the v11 place and Play. Confirm the plaza's four stations and Info board, physical signs, paths and green/red/blue pads. Lobby floating labels should be gone. Use E/X/touch on each station and test real server proximity; forged/distant/wrong-station purchases and mutation requests must fail. Solo/host-lock/readiness/forfeit behavior remains unchanged.
 55. Inventory must have no pages, recruitment controls or full mutation editor. Test search plus All/Equipped/Favorites/Locked, tower and mutation filters; Newest/Oldest/Name/Mutation sort; Reset Filters; empty results; 200 owned units; 24 grid model previews maximum; mouse scroll, touch and controller focus. Owned IDs must remain distinct.
 56. Select a unit and press Equip. The full input-blocking overlay opens a smaller six-slot picker, with no transaction before choosing a slot and confirming. Cancel/B restores inventory. Replacing/swapping equipped IDs must preserve correct order and must never place a structure behind the dialog.
 57. Favorite and lock one duplicate, save/rejoin in a published test experience and verify metadata stays independent. Locks prevent every mutation-changing action for that unit but still allow equipping. Queue/match edits fail both locally and through forged remotes. Select details and verify normal-base labeling remains distinct from effective mutation values.
@@ -141,7 +141,17 @@ The automated polish suite has 12 named tests covering these server-side invaria
 73. Build/remove walls and change obstructions during permitted phases. Every entrance preview should update without crossing terrain/gates, using the same Walker estimate. Shared sections draw once and remain readable. Check the river bridges, camera angles, shadows, actual portal pad occlusion and other enemy profiles' potentially different route choices.
 74. Toggle routes on/off with several portals. All lines, origin markers and moving dots must respond. Low quality keeps static trails. Repeated snapshots, mode/camera changes, return/rejoin/new matches must not leave stale visuals or grow instance counts. Profile at five entrances with real replication/UI/models before making performance claims.
 
-`tests/portal_routes.luau` adds ten named behavior cases; `tests/check_route_visuals.py` runs the real VisualController with property/vector doubles. It checks secondary edits, merged sections, all visibility states, Low quality, five colors, the 80-mote cap and repeated-snapshot/match part reuse. This does not execute Roblox's renderer or prove engine occlusion, transport or FPS. Asset recommendations are source/license checked in ASSET-PACKS.md; full pack import/rig adaptation is pending user-provided files.
+`tests/portal_routes.luau` adds ten named behavior cases; `tests/check_route_visuals.py` runs the real VisualController with property/vector doubles. It checks secondary edits, merged sections, all visibility states, Low quality, five colors, the 80-mote cap and repeated-snapshot/match part reuse. This does not execute Roblox's renderer or prove engine occlusion, transport or FPS. The v10 route changes remain the gameplay foundation; supplied packs are integrated as described in the v11 section.
+
+## V11 native character motion and supplied scenery — Studio checks unrun here
+
+75. Confirm all original character geometry and inventory/hotbar portraits remain. No pack character meshes should appear. With Mesh/Image APIs disabled, idle/walk/run/attack/repair motion must still work; scenery/buttons must retain usable native fallback. Check client Output and prove that repeated failure does not allocate new content every frame.
+76. Inspect the adapted Idle/Walk/Run/Punch/SwordSlash/Shoot_OneHanded/PickUp states for Brawler, Sniper, Engineer, Pyromancer, all five enemy types, Sentinel and three Royal troops. Test 1×–5×, mounted towers, boss scales, fast attack rates, movement/attack transitions and Low/Medium/High quality. Verify head/shoulder/weapon/clothing attachment and no floating/detached parts. Source elbow/knee bends are approximated by rigid limbs. Death animation is not wired yet.
+77. Compare Root CFrame, navigation, HP, hitboxes, damage, rewards, owned IDs and instance counts before/after cosmetic motion. Return/restart repeatedly with active enemies/Royal troops; destroyed models must leave the cosmetic loop. Profile the 18/40/90 animation caps and camera-distance boundary with real rendering and network updates.
+78. Enable Allow Mesh/Image APIs, reopen Play and inspect the seven scenery replacements in generated obstacles, island edges and lobby/village backdrops. Check vertex colors, orientation, scale, route visibility, physical colliders and building placement masks. Repeated clones should share content; failure must not hide native art. Check actual client budget on lower-memory devices.
+79. Inspect the seven small Kenney icons with text, disabled states and controller focus across screen sizes. Confirm no button reverts to “Button”, no icon covers an action caption, and image failure leaves the existing button text/layout usable.
+
+Automated v11 evidence: all 17 sampled source clips have unit quaternions and bounded bob; live state selection, normalized shot recoil, loop interpolation and 259 native part/weapon mappings are checked. Actual ArtController runs against numeric CFrame/property doubles to check native geometry preservation, roots/HP, movement/attack events, scale, 5× clock and cleanup. Mesh/image adapters are executed against service doubles for valid/corrupt data, shared caches and disabled-API fallback. Seven scenery buffers/OBJ/MTLs are inspected, with no character meshes in the manifest. A separate Blender round-trip verifies the motion-only FBX contains zero meshes, one armature and 17 actions. None of these is a live engine rendering/transport result.
 
 ## Reporting a failure
 

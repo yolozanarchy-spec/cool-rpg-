@@ -27,14 +27,14 @@ with ZipFile(output, 'w', ZIP_DEFLATED) as z:
 with ZipFile(output) as z:
     assert z.testzip() is None
     names = z.namelist()
-    assert 'Pathforge/dist/Pathforge-Routes-v10.rbxlx' in names
+    assert 'Pathforge/dist/Pathforge-Assets-v11.rbxlx' in names
     assert 'Pathforge/default.project.json' in names
-    place = etree.fromstring(z.read('Pathforge/dist/Pathforge-Routes-v10.rbxlx'))
+    place = etree.fromstring(z.read('Pathforge/dist/Pathforge-Assets-v11.rbxlx'))
     embedded = [s.text for s in place.findall('.//ProtectedString')]
     sources = [z.read(n).decode() for n in names if n.startswith('Pathforge/src/') and n.endswith('.lua')]
     assert sorted(embedded) == sorted(sources)
     for name, expected in manifest.items():
         assert sha256(z.read('Pathforge/' + name)).hexdigest() == expected
-for filename in ('Pathforge.rbxlx', 'Pathforge-Routes-v10.rbxlx', 'Pathforge-3D-Models.rbxmx', 'Pathforge-Routes-v10-Studio.zip'):
+for filename in ('Pathforge.rbxlx', 'Pathforge-Assets-v11.rbxlx', 'Pathforge-3D-Models.rbxmx', 'Pathforge-Assets-v11-Studio.zip', 'Pathforge-Imported-Assets-v11.zip'):
     shutil.copy2(ROOT / 'dist' / filename, a.output_dir / filename)
 print(f'PASS: {output}: {output.stat().st_size:,} bytes, {len(files)} files, all CRCs/hashes/source embeddings valid')

@@ -1,4 +1,5 @@
--- Flat native UI: no image dependencies, gradients, bloom or animated decoration.
+-- Flat native controls with a small optional Kenney CC0 icon set.
+local Icons=require(script.Parent.KenneyUI)
 local S={}
 S.colors={background=Color3.fromRGB(27,30,35),surface=Color3.fromRGB(36,40,46),button=Color3.fromRGB(52,58,66),selected=Color3.fromRGB(62,91,119),text=Color3.fromRGB(239,241,244),muted=Color3.fromRGB(180,188,198),accent=Color3.fromRGB(118,169,214),line=Color3.fromRGB(76,84,95),danger=Color3.fromRGB(159,72,72)}
 local marks={Farsighted="RG",HeavyHitter="DM",Berserker="AS",Giant="HP",Prodigy="XP",Gambler="+1",Overcharged="OC",Efficient="$"}
@@ -12,7 +13,9 @@ function S.text(parent,value,pos,size,font,color)
 end
 function S.button(parent,value,pos,size,fn,color)
  local b=Instance.new("TextButton");b.Position=pos;b.Size=size;b.Text=value;b.Font=Enum.Font.GothamMedium;b.TextSize=12;b.TextColor3=S.colors.text;b.TextWrapped=true;b.BorderSizePixel=0;b.BackgroundColor3=color or S.colors.button;b.AutoButtonColor=true;b.Selectable=true;b.Parent=parent
- local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,3);corner.Parent=b;b.Activated:Connect(fn);return b
+ local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,3);corner.Parent=b;b.Activated:Connect(fn)
+ local icon=Icons.forLabel(value);if icon and (size.X.Scale>0 or size.X.Offset>=100) then Icons.add(b,icon) end
+ return b
 end
 function S.enabled(button,on) button.Active=on;button.Selectable=on;button.AutoButtonColor=on;button.TextTransparency=on and 0 or .5 end
 function S.badge(parent,mutation,pos)

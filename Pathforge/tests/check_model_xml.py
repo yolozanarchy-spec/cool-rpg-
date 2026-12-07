@@ -4,7 +4,7 @@ from lxml import etree
 import json, math
 ROOT=Path(__file__).resolve().parents[1]
 models=json.loads((ROOT/'assets/models.json').read_text())['models']
-place=etree.parse(str(ROOT/'dist/Pathforge-Routes-v10.rbxlx'))
+place=etree.parse(str(ROOT/'dist/Pathforge-Assets-v11.rbxlx'))
 lib=place.find('.//Item[@class="ServerStorage"]/Item[@class="Folder"]')
 assert lib is not None
 actual={m.find('Properties/string[@name="Name"]').text:m for m in lib.findall('Item[@class="Model"]')}
@@ -31,5 +31,5 @@ assert len(showcase.findall('Item[@class="Model"]'))==24
 pack=etree.parse(str(ROOT/'dist/Pathforge-3D-Models.rbxmx'))
 assert len(pack.findall('.//Item[@class="Model"]'))==25
 assert not pack.findall('.//ProtectedString')
-assert (ROOT/'dist/Pathforge.rbxlx').read_bytes()==(ROOT/'dist/Pathforge-Routes-v10.rbxlx').read_bytes()
+assert (ROOT/'dist/Pathforge.rbxlx').read_bytes()==(ROOT/'dist/Pathforge-Assets-v11.rbxlx').read_bytes()
 print(f'PASS: delivered place/prefab pack: {len(models)} models / {parts} visible parts, exact sizes/positions, orthonormal transforms, canonical colors, valid pivots, visible edit-mode showcase')

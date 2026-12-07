@@ -1,0 +1,37 @@
+PATHFORGE v11 — ORIGINAL CHARACTERS, PACK ANIMATIONS, SCENERY AND SIMPLE UI
+
+1. Extract this ZIP. In Roblox Studio use File > Open from File and select
+   Pathforge-Assets-v11.rbxlx. Press Play (F5). No XML copying is needed.
+2. All characters keep their existing models. Source-pack idle, walk, run,
+   punch, slash, shooting and repair motion is adapted to the native body
+   parts. No uploaded animation IDs or Mesh API setting are needed for this.
+   Source elbow/knee bends are approximated by the existing rigid limbs.
+3. To display the new scenery meshes and small Kenney icons, enable Experience
+   Settings > Security > Allow Mesh / Image APIs. The published equivalent is
+   Creator Dashboard > Configure > Settings > Enable Mesh / Image APIs.
+   Then restart Play. Geometry/pixels are embedded in the place; no individual
+   model uploads/IDs are required. If Roblox cannot create these visuals, native
+   scenery and normal text buttons remain usable. Character animation still runs.
+4. Green lobby pad starts Solo; red/blue hosts a 1v1 siege. E / gamepad X opens
+   nearby Loadout, Mutation, Recruitment and Battle stations. The INVENTORY
+   button also opens owned units, duplicates, stats and six-slot equipping.
+5. Enter BUILD MODE (B/button) before construction. Q / LB opens its radial,
+   1-6 selects units, 7 opens supplies, Tab / Y switches commander view.
+   Walls/gates/spikes/teleporters/roads retain server costs and route checks.
+6. START RUN once; waves keep running. AUTO SKIP overlaps the next wave after
+   spawning ends; SEND WAVE does it manually. Solo speed is 1x-5x. Build during
+   waves in Build Mode. Additional portals and all their visible trails remain.
+
+Optional editable scenery and animation-only sources:
+dist/Pathforge-Imported-Assets-v11.zip on the same GitHub repository.
+It contains seven scenery OBJ/MTL pairs, one animation-only FBX (zero character
+meshes, 17 actions), seven original PNG icons, license/provenance and references.
+
+Source, setup, previews and tests:
+https://github.com/yolozanarchy-spec/cool-rpg-/tree/pathforge-prototype/Pathforge
+
+Actual source compilation, gameplay regressions, native character motion and
+mesh/image service-double checks, geometry/XML and ZIP checks were executed.
+Roblox Studio is unavailable in this Linux environment. Live posing/rendering,
+Mesh/Image API permissions/budgets, physics, multiplayer and DataStore checks
+remain unrun. Reference images are Blender renders, not gameplay screenshots.

@@ -6,10 +6,11 @@ local Action=Remotes:WaitForChild("Action");local State=Remotes:WaitForChild("St
 local Camera=require(script.Parent:WaitForChild("CameraController"));local UI=require(script.Parent:WaitForChild("UIController"));local Visual=require(script.Parent:WaitForChild("VisualController"));local Building=require(script.Parent:WaitForChild("BuildingController"))
 local Input=require(script.Parent:WaitForChild("InputController"));local Mini=require(script.Parent:WaitForChild("MiniGameController"))
 local Art=require(script.Parent:WaitForChild("ArtController"))
+local ImportedArt=require(script.Parent:WaitForChild("ImportedArtController"))
 local Lobby=require(script.Parent:WaitForChild("LobbyController"))
 local Prompt=require(script.Parent:WaitForChild("PromptController"))
 local c={matchRole="Lobby",sessionKey=0,player=player,config=config,defs=defs,rules=require(Shared:WaitForChild("PlacementRules")),state=nil,revision=0,selection=nil,repairing=nil,repairClock=0,cameraPendingUntil=0}
-c.camera=Camera.new(config,player);c.visual=Visual.new(config);c.art=Art.new()
+c.camera=Camera.new(config,player);c.visual=Visual.new(config);c.art=Art.new();c.importedArt=ImportedArt.new()
 c.action=function(action,payload) Action:FireServer(action,payload or {}) end
 c.repairHold=function(tower,on)
  if on and tower then
@@ -37,7 +38,7 @@ c.ui=UI.new(player,defs,config,{
  action=c.action,mode=function(mode) c.building:setMode(mode) end,
  path=function() c.visual.pathOn=not c.visual.pathOn;c.ui.pathButton.Text=c.visual.pathOn and "ALL PORTAL ROUTES: ON" or "ALL PORTAL ROUTES: OFF";if c.state then c.visual:updateState(c.state,c.selection) end end,
  stats=function(kind) local names={};for name in pairs(defs[kind]) do if statDefs[name] then table.insert(names,name) end end;table.sort(names);return names end,
- graphics=function() local q=c.visual:cycleQuality();c.art.quality=q;return q end,
+ graphics=function() local q=c.visual:cycleQuality();c.art.quality=q;c.importedArt.quality=q;return q end,
  sound=function() return c.visual:toggleSound() end,
  camera=c.toggleCamera,rally=function() c.action("rally",{}) end,relocate=function(t) c.building:relocate(t) end,repairHold=c.repairHold,clearSelection=function() c.select(nil) end,
 })
@@ -66,7 +67,7 @@ end)
 State.OnClientEvent:Connect(function(state)
  local app=state.session;if not app then return end
  local changed=c.sessionKey~=app.matchID
- c.matchRole=app.role;c.ui.gui.Enabled=app.screen=="Match" and app.role=="Defender"
+ c.matchRole=app.role;c.art.speed=state.speed or 1;c.ui.gui.Enabled=app.screen=="Match" and app.role=="Defender"
  if changed then
   GuiService.SelectedObject=nil;c.art.hits={}
   c.sessionKey=app.matchID;c.selection=nil;c.repairing=nil;c.ui.selectedKey=nil;c.ui.selected.Visible=false
@@ -95,7 +96,7 @@ Feedback.OnClientEvent:Connect(function(ok,message)
 end)
 Effects.OnClientEvent:Connect(function(effects) if c.matchRole~="Lobby" then c.visual:effects(effects);c.art:effects(effects) end end)
 RunService.RenderStepped:Connect(function(dt)
- local delta=math.min(dt,.1);c.input:update(delta);c.camera:update(delta);c.building:update(delta);c.visual:update(delta);c.art:update(delta,c.matchRole=="Defender" and (c.state and c.state.buildMode==true));c.mini:update(delta);c.lobby:update();c.prompts:update()
+ local delta=math.min(dt,.1);c.input:update(delta);c.camera:update(delta);c.building:update(delta);c.visual:update(delta);c.importedArt:update();c.art:update(delta,c.matchRole=="Defender" and (c.state and c.state.buildMode==true));c.mini:update(delta);c.lobby:update();c.prompts:update()
  if c.repairing then
   c.repairClock+=dt
   if c.ui.radialOpen or c.mini.active then c.repairHold(nil,false)

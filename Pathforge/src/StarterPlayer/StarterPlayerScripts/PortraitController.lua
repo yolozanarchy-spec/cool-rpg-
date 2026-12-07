@@ -1,4 +1,4 @@
--- Small source-derived tower portraits; no external icon/texture dependencies.
+-- Existing native character models remain the inventory/hotbar portraits.
 local RS=game:GetService("ReplicatedStorage")
 local Definitions=require(RS.Shared.ModelDefinitions)
 local P={}
