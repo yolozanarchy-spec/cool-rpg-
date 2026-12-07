@@ -35,7 +35,7 @@ c.toggleCamera=function()
 end
 c.ui=UI.new(player,defs,config,{
  action=c.action,mode=function(mode) c.building:setMode(mode) end,
- path=function() c.visual.pathOn=not c.visual.pathOn;c.ui.pathButton.Text=c.visual.pathOn and "Route preview: ON" or "Route preview: OFF";if c.state then c.visual:updateState(c.state,c.selection) end end,
+ path=function() c.visual.pathOn=not c.visual.pathOn;c.ui.pathButton.Text=c.visual.pathOn and "ALL PORTAL ROUTES: ON" or "ALL PORTAL ROUTES: OFF";if c.state then c.visual:updateState(c.state,c.selection) end end,
  stats=function(kind) local names={};for name in pairs(defs[kind]) do if statDefs[name] then table.insert(names,name) end end;table.sort(names);return names end,
  graphics=function() local q=c.visual:cycleQuality();c.art.quality=q;return q end,
  sound=function() return c.visual:toggleSound() end,

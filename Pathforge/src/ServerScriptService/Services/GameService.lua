@@ -237,6 +237,7 @@ function Game:snapshot()
  end
  local profile=table.clone(self.enemyDefs.Walker);profile.Name="Walker"
  local path,mode,a,b=self.nav:route(self.grid:key(self.grid.spawn.x,self.grid.spawn.z),profile)
+ local portalRoutes=service("RoutePreviewService").snapshot(self,{path=path,mode=mode,peaceTime=a,combatTime=b})
  local wallList={};for _,w in pairs(self.grid.walls) do table.insert(wallList,{id=w.id,owner=w.owner,x=w.x,z=w.z,kind=w.kind or "Wall",paidCost=w.paidCost,hp=w.hp,maxHP=w.maxHP,free=w.free,supportedTowerID=w.supportedTowerID}) end
  local decisions={};for _,e in pairs(self.enemies.units) do
   if #decisions<12 then table.insert(decisions,{id=e.id,kind=e.kind,mode=e.mode,target=e.targetID,peace=e.peaceTime,combat=e.combatTime}) end
@@ -250,7 +251,7 @@ function Game:snapshot()
  player={rallyReadyAt=self.rallyReadyAt,cameraMode=self.cameraModes[self.ownerID],sprinting=self.sprinting[self.ownerID],mini=mini,buffs=self.buffs:snapshot(),position=self.positions[self.ownerID]},enemyMarkers=markers,enemyPositions=markers,enemyGroups=markers,
  ownerID=self.ownerID,money=math.floor(self.money),health=self.health,phase=self.phase,wave=self.wave,
  waveCount=#self.waves,baseHealth=self.config.BaseHealth,remaining=self.waveService:remaining(),locked=self.locked,spawn=self.grid.spawn,goal=self.grid.goal,boundary=self.grid.boundary,
- towers=towers,walls=wallList,path=path or {},routeMode=mode,peaceTime=a,combatTime=b,message=self.message,
+ towers=towers,walls=wallList,portalRoutes=portalRoutes,path=path or {},routeMode=mode,peaceTime=a,combatTime=b,message=self.message,
  kills=self.kills,leaks=self.leaks,enemyCount=self.enemies:count(),summonCount=(function() local n=0;for _ in pairs(self.summons.units) do n+=1 end;return n end)(),
  navRebuilds=self.nav.rebuilds,navMS=self.nav.lastMS,tickMS=self.lastTickMS,decisions=decisions,
  upcoming=self.waves[math.min(#self.waves,self.wave+1)]}

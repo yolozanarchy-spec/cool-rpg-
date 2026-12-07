@@ -1,10 +1,10 @@
-# Testing and acceptance evidence — Build Mode, terrain and portals v9
+# Testing and acceptance evidence — all-portal routes v10
 
 The Linux build environment cannot run Roblox Studio. **Studio loading, physical lobby platforms, avatar movement, camera collision, prompts, controller/UI navigation, multiplayer remotes, live DataStore loading/leases/saves and shutdown handling remain unrun integration tests.** Compilation and simulation checks below do not establish those behaviors.
 
 ## Reproducible automated checks
 
-Run `python3 tools/verify.py --luau-bin /path/to/official/luau/tools`. The script compiles every actual source, runs the original simulation tests, the mandatory interactive, mini-game, polish, lobby/collection, continuous-wave and inventory/King and hub-rework suites, plus actual-menu construction checks with GUI doubles, the synthetic defense/army benchmarks and model catalogue checks, then rebuilds and reads the delivered XML place. It stops at a failing command and preserves its exit code. `docs/validation.txt` records the current successful command output and counts; use that file rather than an earlier prototype's test count.
+Run `python3 tools/verify.py --luau-bin /path/to/official/luau/tools`. The script compiles every actual source, runs the original simulation tests, the mandatory interactive, mini-game, polish, lobby/collection, continuous-wave and inventory/King, hub-rework, terrain/build and portal-route suites, plus actual-menu construction checks with GUI doubles, the synthetic defense/army benchmarks and model catalogue checks, then rebuilds and reads the delivered XML place. It stops at a failing command and preserves its exit code. `docs/validation.txt` records the current successful command output and counts; use that file rather than an earlier prototype's test count.
 
 - Original simulation assertions cover authority, invalid inputs, spawn/core/boundary locking, overlap and budget validation, unsealed wall connectivity, exact mounted range, protected mounts, wall collapse, the configurable 50% routing decision, navigation caching, all five tower roles, independent progression, damage/healing, repairs, selling, wave queues and victory/defeat/restart.
 - `tests/update.luau` covers the new deterministic server gameplay rules. Read its named assertions and the current log for the exact executed cases; a UI existing is not counted as a passing test.
@@ -17,7 +17,7 @@ Do not interpret unexecuted Studio checks as passed or skipped. No test runner s
 
 ## Studio acceptance checklist — unrun here
 
-Use a fresh local test place and record both server and client **View → Output**. Open the v9 place with **File → Open from File**, then use **Play (F5)**, not Run, for the normal client. Keep the pre-update backup available. Enable Build Mode before every placement/layout/sale/relocation check; v9 starts with it off.
+Use a fresh local test place and record both server and client **View → Output**. Open the v10 place with **File → Open from File**, then use **Play (F5)**, not Run, for the normal client. Keep the pre-update backup available. Enable Build Mode before every placement/layout/sale/relocation check; v9 starts with it off.
 
 ### Character and cameras
 
@@ -84,7 +84,7 @@ The automated polish suite has 12 named tests covering these server-side invaria
 41. In a separate published test experience, verify cloud load/save/rejoin, owned IDs/loadout/mutations/currency, 45-second refresh, departure/shutdown saves and concurrent-account locking. Simulate unavailable APIs and failed writes: the UI must state session-only/pending, never overwrite old cloud data with starters, and stale lease owners must fail to save. Run appropriate Studio API-access settings only for that test experience. Fake-backend tests are not live DataStore evidence.
 42. Recheck all lobby/settings/inventory/attack/defense screens at supported viewport sizes, keyboard/mouse and controller. Ensure no world placement through collection/perk panels and no lobby input captured by combat bindings. Capture genuine gameplay screenshots only after these engine checks run; the included PNGs are labeled renders.
 
-`tests/lobby.luau` adds 20 named headless tests for inventory/slot independence, costs/ownership/compatibility/caps, all eight mutation tradeoffs, server-frozen loadouts, batch-one combat, first-host locking/readiness/transfer, solo reservation, siege energy/win/forfeit/reward lifecycle, and fake-backend profile leases/failure handling. Together with the inherited 44 behavior cases, ten continuous-wave cases, fifteen inventory/King cases and fifteen hub-rework cases and twenty-five terrain/build cases this is 129, plus source compilation and geometry/build checks. No visual/input test is inferred from those assertions.
+`tests/lobby.luau` adds 20 named headless tests for inventory/slot independence, costs/ownership/compatibility/caps, all eight mutation tradeoffs, server-frozen loadouts, batch-one combat, first-host locking/readiness/transfer, solo reservation, siege energy/win/forfeit/reward lifecycle, and fake-backend profile leases/failure handling. Together with the inherited 44 behavior cases, ten continuous-wave cases, fifteen inventory/King cases and fifteen hub-rework cases and twenty-five terrain/build cases and ten portal-route cases this is 139, plus source compilation and geometry/build checks. No visual/input test is inferred from those assertions.
 
 ## Continuous waves and label regression — Studio checks unrun here
 
@@ -109,7 +109,7 @@ The automated polish suite has 12 named tests covering these server-side invaria
 
 ## Hub/interface v8 — Studio checks unrun here
 
-54. Open the v9 place and Play. Confirm the plaza's four stations and Info board, physical signs, paths and green/red/blue pads. Lobby floating labels should be gone. Use E/X/touch on each station and test real server proximity; forged/distant/wrong-station purchases and mutation requests must fail. Solo/host-lock/readiness/forfeit behavior remains unchanged.
+54. Open the v10 place and Play. Confirm the plaza's four stations and Info board, physical signs, paths and green/red/blue pads. Lobby floating labels should be gone. Use E/X/touch on each station and test real server proximity; forged/distant/wrong-station purchases and mutation requests must fail. Solo/host-lock/readiness/forfeit behavior remains unchanged.
 55. Inventory must have no pages, recruitment controls or full mutation editor. Test search plus All/Equipped/Favorites/Locked, tower and mutation filters; Newest/Oldest/Name/Mutation sort; Reset Filters; empty results; 200 owned units; 24 grid model previews maximum; mouse scroll, touch and controller focus. Owned IDs must remain distinct.
 56. Select a unit and press Equip. The full input-blocking overlay opens a smaller six-slot picker, with no transaction before choosing a slot and confirming. Cancel/B restores inventory. Replacing/swapping equipped IDs must preserve correct order and must never place a structure behind the dialog.
 57. Favorite and lock one duplicate, save/rejoin in a published test experience and verify metadata stays independent. Locks prevent every mutation-changing action for that unit but still allow equipping. Queue/match edits fail both locally and through forged remotes. Select details and verify normal-base labeling remains distinct from effective mutation values.
@@ -134,6 +134,14 @@ The automated polish suite has 12 named tests covering these server-side invaria
 71. Profile generated terrain, up to four extra portals, capped supplies/armies, real 1x/5x simulation, UI, CFrame replication, shadows and physical characters in Studio. Synthetic CLI timings exclude those adapters. Capture genuine gameplay screenshots only after these checks; no source illustration is live Studio evidence.
 
 `tests/terrain_build.luau` adds 25 named cases, including 60 deterministic light maps, river routes, actual enemy bridge movement, 300 mixed prediction/server construction requests, mode authority, gates, traps, teleports, roads, portal protection/cadence/clocks/budget and reset/production lobby startup. Legacy tests explicitly opt into Build Mode with GameFixture; the new suite uses real default-off GameService. The menu fixture now checks 426 button captions plus portrait-card/currency, mode/tray/cadence and inherited flows. These tests do not establish live Studio rendering/input/physics or DataStore behavior.
+
+## V10 routes from every portal — Studio checks unrun here
+
+72. Start solo and enable All Portal Routes. After five/ten waves, verify the new warned portal immediately has a route to the Core; it remains visible after activation. Repeat through the four-extra cap and verify stable entrance colors, raised origin markers and motes from every entrance. Dormant sockets stay uncluttered. Check siege's one route.
+73. Build/remove walls and change obstructions during permitted phases. Every entrance preview should update without crossing terrain/gates, using the same Walker estimate. Shared sections draw once and remain readable. Check the river bridges, camera angles, shadows, actual portal pad occlusion and other enemy profiles' potentially different route choices.
+74. Toggle routes on/off with several portals. All lines, origin markers and moving dots must respond. Low quality keeps static trails. Repeated snapshots, mode/camera changes, return/rejoin/new matches must not leave stale visuals or grow instance counts. Profile at five entrances with real replication/UI/models before making performance claims.
+
+`tests/portal_routes.luau` adds ten named behavior cases; `tests/check_route_visuals.py` runs the real VisualController with property/vector doubles. It checks secondary edits, merged sections, all visibility states, Low quality, five colors, the 80-mote cap and repeated-snapshot/match part reuse. This does not execute Roblox's renderer or prove engine occlusion, transport or FPS. Asset recommendations are source/license checked in ASSET-PACKS.md; full pack import/rig adaptation is pending user-provided files.
 
 ## Reporting a failure
 

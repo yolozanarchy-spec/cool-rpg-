@@ -1,14 +1,26 @@
-# Pathforge developer handoff — Build Mode, terrain and portals v9
+# Pathforge developer handoff — all-portal routes v10
 
-Continue this project rather than replacing its working defense simulation. The current deliverable is `dist/Pathforge-Terrain-v9-Studio.zip`, containing `Pathforge-Terrain-v9.rbxlx` at its root. Use the GitHub ZIP file page and its Download raw file button; raw XML links previously confused the user. `Pathforge-prototype.zip` contains the complete source project. `Pathforge.rbxlx` is the latest alias. Keep the v8 place and `/workspace/shared/Pathforge-before-terrain-v9.zip` backup until Studio regressions are checked.
+Continue this project rather than replacing its working defense simulation. The current deliverable is `dist/Pathforge-Routes-v10-Studio.zip`, containing `Pathforge-Routes-v10.rbxlx` at its root. Use the GitHub ZIP file page and its Download raw file button; raw XML links previously confused the user. `Pathforge-prototype.zip` contains the complete source project. `Pathforge.rbxlx` is the latest alias. Keep the v9 place and `/workspace/shared/Pathforge-before-routes-v10.zip` backup until Studio regressions are checked.
 
 The user confirmed **energy-based enemy sending** for red and **chosen mutations** from talent charts. Batch 1 adds Pyromancer/Cryomancer/Tesla/Artillery. Guardian/Necromancer/Alchemist and Trapper/Chronomancer/Mimic remain batches 2/3; catalogue entries are explicitly planned and never eligible drops. Ten towers are implemented in a sixteen-entry catalogue, with 25 reusable native templates / 579 visible parts before instances and procedural art.
 
 ## Execution boundary
 
-The Linux build compiles 60 actual sources and verifies 129 named behavior tests plus actual-menu label/callback tests with GUI doubles, synthetic workloads, native geometry, embedded source, XML and ZIP integrity. Roblox Studio is unavailable. Actual loading, character/pad interaction, camera/gamepad/UI behavior, RemoteEvent multiplayer transport, live DataStore operations, shutdown saving and production balance are **unrun**. Source-derived reference PNGs are Blender illustrations, never gameplay screenshots. The repo includes the full engine acceptance checklist; do that before expanding scope.
+The Linux build compiles 62 actual sources and verifies 139 named behavior tests plus actual-menu label/callback tests with GUI doubles, synthetic workloads, native geometry, embedded source, XML and ZIP integrity. Roblox Studio is unavailable. Actual loading, character/pad interaction, camera/gamepad/UI behavior, RemoteEvent multiplayer transport, live DataStore operations, shutdown saving and production balance are **unrun**. Source-derived reference PNGs are Blender illustrations, never gameplay screenshots. The repo includes the full engine acceptance checklist; do that before expanding scope.
 
-## V9 Build Mode, terrain and portal contracts
+## V10 all-portal route fix and asset shortlist
+
+The report was correct: GameService only emitted the primary path, and VisualController only rendered/animated that path. RoutePreviewService now emits portalRoutes for primary plus Active/Warning extra entrances, retaining legacy primary path/routeMode/peaceTime/combatTime fields. Every preview uses the Walker profile, shared cached reverse fields, and current tower fighting estimates. Dormant portals are excluded. Server tracing remains at snapshot cadence and never changes spawning/rewards.
+
+PortalService assigns a monotonic portalID when warning starts; previews sort by that number and retain stable colorIndex values through activation/new entrances. RoutePresentation is a pure shared geometry planner: validates cardinal paths, bounds route count, merges shared undirected edges and fingerprints all routes/states. Shared sections use a neutral pale line while entrance branches/motes keep their colors.
+
+VisualController pools segments and elevated origin markers, with sixteen moving motes per entrance (80 maximum at the configured five entrances). All Portal Routes toggles every line/marker/mote; Low quality retains static lines and disables motes. Secondary path edits invalidate geometry; repeated snapshots and lobby/match clears reuse existing parts. Origin markers sit above the existing portal-pad geometry. Existing tower range/placement/attack adapters remain independent.
+
+Ten new named cases verify real multi-portal snapshots, stable IDs/colors, warning/activation, river-safe/cardinal paths, wall reroutes with shared field caching, legacy/empty/invalid routes, shared edges, caps, siege and reset. A separate harness executes actual VisualController with property/vector doubles, checking all lines/origins/motes, secondary geometry edits, toggles, Low quality, five colors and no part growth over repeated matches. Totals: 62 compiled sources and 139 named behavior cases. Engine rendering/occlusion/replication remains unrun.
+
+The user also requested downloadable packs to provide later. docs/ASSET-PACKS.md contains four free CC0 recommendations: Kenney UI Pack, Quaternius Ultimate Fantasy RTS, Ultimate Nature and Ultimate Animated Character. Pack pages/licenses were verified through public published sources because the direct asset domains are blocked here. Prefer FBX + PNG textures/UI + license, ZIPs under 32 MiB. Character rigs/animations require Roblox adaptation; Studio asset import/upload is a separate integration step after receiving files. No full assets were imported in this route update.
+
+## V9 Build Mode, terrain and portal contracts (foundation)
 
 The latest request explicitly authorizes additional portals, more supplies, required Build Mode, replacement portrait cards and light random terrain. Default cadence is five waves with a ten-wave preparation option. Preserve the user's plain-color preference and existing continuous-wave/Auto Skip behavior.
 
@@ -138,4 +150,4 @@ InputController allows normal Roblox walking in the lobby; View/Select focuses t
 4. Implement batch 2 (Guardian/Necromancer/Alchemist) with actual distinct server behavior and tests before adding them to Active. Then batch 3 (Trapper/Chronomancer/Mimic). A catalogue label is not an implemented tower.
 5. Expand model evolution, original audio and sentinel steering after regressions pass. Larger teams, persistence migrations, real knockback, attacker mini-games, events and ranked play are separate work.
 
-Run tools/verify.py, regenerate delivered places, package with CRC/source/hash checks, and verify the published GitHub ZIP before handing it back. The old handoff/ ZIP/prompt are archived v3; this document and the current README are authoritative for v9.
+Run tools/verify.py, regenerate delivered places, package with CRC/source/hash checks, and verify the published GitHub ZIP before handing it back. The old handoff/ ZIP/prompt are archived v3; this document and the current README are authoritative for v10.

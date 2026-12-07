@@ -1,3 +1,4 @@
+local Routes=require(game:GetService("ReplicatedStorage").Shared.RoutePresentation)
 local V={};V.__index=V
 -- One reused built-in sound and a global throttle keep feedback bounded.
 local cues={RoyalShot={1.35,.08},Pyromancer={.7,.08},Cryomancer={1.5,.06},Tesla={1.8,.08},Artillery={.55,.11},Brawler={.75,.08},Sniper={1.65,.10},Summon={1.25,.07},Critical={1.8,.16},Death={.60,.08},Heal={1.2,.06},Repair={1.05,.05},Income={1.9,.05},LevelUp={1.35,.20},StationComplete={1.5,.18},WaveComplete={.9,.20}}
@@ -15,8 +16,7 @@ function V.new(config)
  local self=setmetatable({config=config,folder=folder,path=path,range=range,pathOn=true,pool={},quality="High",soundOn=true,activeLimit=60,soundAt=0},V)
  self.previewParts={}
  for _=1,40 do local p=part(preview,"PreviewRadius",Vector3.one,Color3.fromRGB(105,221,179));p.Transparency=1;table.insert(self.previewParts,p) end
- self.routeDots={}
- for _=1,16 do local dot=part(folder,"Route mote",Vector3.new(.45,.18,.45),Color3.fromRGB(248,209,117));dot.Transparency=1;table.insert(self.routeDots,dot) end
+ self.routeDots={};self.routeSegments={};self.routeStarts={};self.currentRoutes={}
  local sound=Instance.new("Sound");sound.Name="FeedbackChime";sound.SoundId="rbxasset://sounds/electronicpingshort.wav";sound.Volume=.20;sound.Parent=game:GetService("SoundService");self.sound=sound
  self.ghost=part(folder,"PlacementPreview",Vector3.new(3.8,.35,3.8),Color3.fromRGB(107,239,180));self.ghost.Transparency=1
  for _=1,60 do local p=part(folder,"AttackTrace",Vector3.one,Color3.fromRGB(255,222,138));p.Transparency=1;table.insert(self.pool,{part=p,life=0}) end
@@ -40,20 +40,31 @@ function V:placement(x,z,valid,rotation,mounted,radius)
  self.ghost.Transparency=.35;self.ghost.CFrame=CFrame.new(self:pos(x,z,mounted and 5.4 or .35))*CFrame.Angles(0,math.rad(rotation),0)
 end
 function V:updateState(state,selected)
- self.currentPath=state.path
+ local plan=Routes.plan(state,self.config.GridSize,(self.config.MaxExtraPortals or 4)+1)
+ self.currentRoutes=plan.routes
  if self.lastPhase=="Combat" and state.phase=="Victory" and state.siege then self:effects({{x=state.goal.x,z=state.goal.z,tx=state.goal.x,tz=state.goal.z,kind="WaveComplete"}}) end
  self.lastPhase=state.phase
- local pathKey=tostring(self.pathOn)..state.routeMode..table.concat(state.path,",")
+ local pathKey=tostring(self.pathOn)..plan.key
  if pathKey~=self.pathKey then
-  self.pathKey=pathKey;self.path:ClearAllChildren()
-  if self.pathOn then
-   local previous=nil
-   for _,k in ipairs(state.path) do
-    local x=(k-1)%self.config.GridSize+1;local z=math.floor((k-1)/self.config.GridSize)+1;local position=self:pos(x,z,.16)
-    if previous then local p=part(self.path,"Route",Vector3.one,if state.routeMode=="Peaceful" then Color3.fromRGB(111,223,204) else Color3.fromRGB(242,185,99));p.Transparency=.25;beam(p,previous,position,.16) end
-    previous=position
-   end
+  self.pathKey=pathKey
+  for i,segment in ipairs(plan.segments) do
+   local p=self.routeSegments[i]
+   if not p then p=part(self.path,"PortalRouteSegment",Vector3.one,Color3.new(1,1,1));self.routeSegments[i]=p end
+   local ax,az=(segment.a-1)%self.config.GridSize+1,math.floor((segment.a-1)/self.config.GridSize)+1
+   local bx,bz=(segment.b-1)%self.config.GridSize+1,math.floor((segment.b-1)/self.config.GridSize)+1
+   local color=segment.shared and Routes.SharedColor or Routes.color(segment.colorIndex);p.Color=Color3.new(table.unpack(color))
+   beam(p,self:pos(ax,az,.16),self:pos(bx,bz,.16),.16);p.Transparency=self.pathOn and (segment.state=="Warning" and .5 or .25) or 1
+   p:SetAttribute("SharedRoute",segment.shared)
   end
+  for i=#plan.segments+1,#self.routeSegments do self.routeSegments[i].Transparency=1 end
+  for i,route in ipairs(plan.routes) do
+   local marker=self.routeStarts[i]
+   if not marker then marker=part(self.path,"PortalRouteOrigin",Vector3.new(1.7,.08,1.7),Color3.new(1,1,1));self.routeStarts[i]=marker end
+   local first=route.path[1];marker.Color=Color3.new(table.unpack(Routes.color(route.colorIndex)));marker:SetAttribute("PortalID",route.id)
+   if first then marker.Position=self:pos((first-1)%self.config.GridSize+1,math.floor((first-1)/self.config.GridSize)+1,.42) end
+   marker.Transparency=self.pathOn and first and .12 or 1
+  end
+  for i=#plan.routes+1,#self.routeStarts do self.routeStarts[i].Transparency=1 end
  end
  local tower=nil;if selected then for _,t in ipairs(state.towers) do if t.x==selected.x and t.z==selected.z then tower=t end end end
  local key=tower and tower.id..":"..tower.x..":"..tower.z..":"..tower.stats.Range or "none"
@@ -91,8 +102,9 @@ function V:cycleQuality()
 end
 function V:toggleSound() self.soundOn=not self.soundOn;return self.soundOn end
 function V:clear()
- self.currentPath=nil;self.pathKey=nil;self.rangeKey=nil;self.previewKey=nil;self.lastPhase=nil
- self.path:ClearAllChildren();self.range:ClearAllChildren();self:placement(nil)
+ self.currentRoutes={};self.pathKey=nil;self.rangeKey=nil;self.previewKey=nil;self.lastPhase=nil
+ for _,p in ipairs(self.routeSegments) do p.Transparency=1 end;for _,p in ipairs(self.routeStarts) do p.Transparency=1 end
+ self.range:ClearAllChildren();self:placement(nil)
  for _,s in ipairs(self.pool) do s.life=0;s.part.Transparency=1 end
  for _,dot in ipairs(self.routeDots) do dot.Transparency=1 end
  self.sound:Stop()
@@ -102,14 +114,19 @@ function V:update(dt)
   s.life=math.max(0,s.life-dt);s.part.Transparency=1-s.life/(s.total or .18)
   if s.burst then local size=1+(1-s.life/s.total)*2;s.part.Size=Vector3.one*size;s.part.Position=s.origin+Vector3.new(0,(1-s.life/s.total)*1.2,0) end
  end end
- local path=self.currentPath or {};local now=os.clock()
- for i,dot in ipairs(self.routeDots) do
-  if self.pathOn and self.quality~="Low" and #path>1 then
-   local step=(now*2+i*(#path/16))%(#path-1)+1;local at=math.floor(step);local alpha=step-at
-   local a,b=path[at],path[at+1];local n=self.config.GridSize
-   local x1,z1=(a-1)%n+1,math.floor((a-1)/n)+1;local x2,z2=(b-1)%n+1,math.floor((b-1)/n)+1
-   dot.Position=self:pos(x1+(x2-x1)*alpha,z1+(z2-z1)*alpha,.23);dot.Transparency=.15
-  else dot.Transparency=1 end
+ local now=os.clock();local used=0
+ if self.pathOn and self.quality~="Low" then
+  for _,route in ipairs(self.currentRoutes or {}) do local path=route.path
+   if #path>1 then for i=1,16 do
+    used+=1;local dot=self.routeDots[used]
+    if not dot then dot=part(self.folder,"Portal route mote",Vector3.new(.45,.18,.45),Color3.new(1,1,1));self.routeDots[used]=dot end
+    local step=(now*2+(route.colorIndex-1)*.31+i*(#path/16))%(#path-1)+1;local at=math.floor(step);local alpha=step-at
+    local a,b=path[at],path[at+1];local n=self.config.GridSize
+    local x1,z1=(a-1)%n+1,math.floor((a-1)/n)+1;local x2,z2=(b-1)%n+1,math.floor((b-1)/n)+1
+    dot.Position=self:pos(x1+(x2-x1)*alpha,z1+(z2-z1)*alpha,.23);dot.Color=Color3.new(table.unpack(Routes.color(route.colorIndex)));dot.Transparency=route.state=="Warning" and .45 or .15
+   end end
+  end
  end
+ for i=used+1,#self.routeDots do self.routeDots[i].Transparency=1 end
 end
 return V

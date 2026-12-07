@@ -140,3 +140,11 @@ Six card slots use keys 1-6; wall is key 7. Update the seven-item radial and gam
 - Grid.terrain is an internal keyed mask; snapshots send terrain as x/z/kind arrays and cache its static serialization. Reserved portal cells cannot host structures, and all reserved routes are included in enemy connectivity. Allied connectivity admits gates but does not depend on optional teleports. Keep prediction and server checks synchronized.
 - Light terrain uses 3-4 groups and 32 maximum attempts. River uses one channel/two crossings and no added groups. Core/portal clearings and final flood checks precede creation of any 3D arena parts. WorldService's river/avatar recovery is an engine behavior requiring live Studio validation.
 - Hotbar is six portrait cards with currency above, a top Core HP bar and a separate Build Mode supply tray. Best is the highest current placed level for that owned ID. It does not change placement level or profile progression. B toggles modes; Q/LB enters build radial; 7 selects Supplies.
+
+## V10 route previews
+
+- RoutePreviewService adds portalRoutes snapshots for the primary and all forming/active extra portals, capped by MaxExtraPortals. Legacy primary fields remain for debug/compatibility. Use Walker and the existing NavigationService fields; previewing must never spawn enemies or alter rewards.
+- PortalService assigns portalID at warning creation, not list order. Keep colorIndex stable across later activations. RoutePresentation.Palette has five colors for the configured primary + four-extra limit; SharedColor is used once per common undirected edge.
+- RoutePresentation.plan returns validated cardinal routes, merged segments and an all-route fingerprint. VisualController pools geometry and sixteen motes per route (80 default maximum). Low quality hides only motes; the route toggle hides all route visuals. Clear hides/reuses pools instead of leaking/destroying references.
+- The origin marker height must clear the authored spawn pad. Actual Studio occlusion/style/performance remains in the acceptance checklist. This fix does not promise every enemy profile takes Walker's exact route.
+- docs/ASSET-PACKS.md records compatible free-pack sources and license evidence. Await uploaded FBX/PNG/license data before integrating replacements; preserve grid footprints and server navigation independently of mesh art.

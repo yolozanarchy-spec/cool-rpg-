@@ -52,7 +52,7 @@ function UI.new(player,defs,config,cb)
  self.randomEntry=button(self.planning,"RANDOM FROM POOL",UDim2.fromOffset(12,198),UDim2.fromOffset(222,27),function() cb.action("entryChoice",{random=true}) end)
  self.boundaryTitle=text(self.planning,"BLOCK ONE BOUNDARY",UDim2.fromOffset(14,319),UDim2.fromOffset(218,18),9,C.muted)
  self.boundaries={};for i,side in ipairs({"North","East","South","West"}) do self.boundaries[side]=button(self.planning,side,UDim2.fromOffset(12+(i-1)*56,253),UDim2.fromOffset(47,28),function() cb.action("boundary",{side=side}) end) end
- self.pathButton=button(self.planning,"Route preview: ON",UDim2.fromOffset(12,290),UDim2.fromOffset(222,24),function() cb.path() end)
+ self.pathButton=button(self.planning,"ALL PORTAL ROUTES: ON",UDim2.fromOffset(12,290),UDim2.fromOffset(222,24),function() cb.path() end)
  self.freeLabel=text(self.planning,"",UDim2.fromOffset(14,319),UDim2.fromOffset(218,18),10,C.accent)
  self.help=frame(gui,"Help",UDim2.fromOffset(12,125),UDim2.fromOffset(248,252));self.help.Visible=false
  text(self.help,"FIELD CONTROLS",UDim2.fromOffset(14,10),UDim2.fromOffset(220,22),12,C.gold)

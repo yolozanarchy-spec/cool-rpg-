@@ -6,7 +6,7 @@ function P:update()
   self.nextThreshold+=self.interval
   local choices={};for _,site in ipairs(g.grid.portalSites or {}) do if site.state=="Dormant" then table.insert(choices,site) end end
   if #choices>0 and self.serial<(g.config.MaxExtraPortals or 4) then
-   local p=choices[g.random(1,#choices)];self.serial+=1;p.state="Warning";p.opensAt=g.realTime+(g.config.PortalWarning or 12)
+   local p=choices[g.random(1,#choices)];self.serial+=1;p.portalID=self.serial;p.state="Warning";p.opensAt=g.realTime+(g.config.PortalWarning or 12)
    g.message="A new enemy portal is forming! Guard the Core.";g:effect(p.x,p.z,p.x,p.z,"PortalWarning")
   end
  end
