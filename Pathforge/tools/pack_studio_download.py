@@ -6,8 +6,8 @@ from lxml import etree
 import shutil
 
 ROOT=Path(__file__).resolve().parents[1]
-place=ROOT/'dist/Pathforge-Assets-v11.rbxlx'
-archive=ROOT/'dist/Pathforge-Assets-v11-Studio.zip'
+place=ROOT/'dist/Pathforge-Lobby-v12.rbxlx'
+archive=ROOT/'dist/Pathforge-Lobby-v12-Studio.zip'
 assert place.exists(), 'Build the place first with tools/build_place.py'
 instructions=(ROOT/'docs/OPEN-IN-ROBLOX-STUDIO.txt').read_text()
 with ZipFile(archive,'w',ZIP_DEFLATED) as z:
@@ -15,7 +15,7 @@ with ZipFile(archive,'w',ZIP_DEFLATED) as z:
     z.writestr('OPEN-IN-ROBLOX-STUDIO.txt',instructions)
 with ZipFile(archive) as z:
     assert z.testzip() is None
-    assert set(z.namelist())=={'Pathforge-Assets-v11.rbxlx','OPEN-IN-ROBLOX-STUDIO.txt'}
+    assert set(z.namelist())=={'Pathforge-Lobby-v12.rbxlx','OPEN-IN-ROBLOX-STUDIO.txt'}
     content=z.read(place.name)
     assert sha256(content).digest()==sha256(place.read_bytes()).digest()
     assert sorted(n.text for n in etree.fromstring(content).findall('.//ProtectedString')) == sorted(p.read_text() for p in (ROOT/'src').rglob('*.lua'))

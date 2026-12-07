@@ -72,6 +72,7 @@ local gui={SelectedObject=nil}
 local prompts={PromptShown=signal(),PromptHidden=signal(),Enabled=true}
 local game={GetService=function(_,name) return ({Players=players,ReplicatedStorage=rs,GuiService=gui,ProximityPromptService=prompts})[name] end}
 local portrait={add=function(parent,kind,pos,size) local p=node('ViewportFrame');p.Parent=parent;return p end}
+portrait.crate=function(parent,pos,size) local p=node('ViewportFrame');p.Name='RecruitmentChest';p.Parent=parent;return p end
 shared.PortraitController=portrait
 local function udim2(xs,xo,ys,yo) local v={xs,xo,ys,yo};v.X={Scale=xs,Offset=xo};v.Y={Scale=ys,Offset=yo};return v end
 local function offset(x,y) local v={x,y};v.X={Scale=0,Offset=x};v.Y={Scale=0,Offset=y};return v end
@@ -94,6 +95,10 @@ c.lobby:sync(app,{})
 assert(c.lobby.closeButton.Text=='CLOSE / B','Close label was not assigned')
 assert(c.lobby.inventoryButton.Text=='INVENTORY')
 assert(c.lobby.unitGrid.ClassName=='UIGridLayout' and c.lobby.unitGrid.FillDirectionMaxCells==4)
+assert(c.lobby.canvas.Name=='HubCanvas' and c.lobby.canvas.Size.X.Offset==1440)
+assert(c.lobby.unitGrid.CellSize.X.Offset==178 and #c.lobby.loadoutSummary==6)
+assert(c.lobby.unitList.Position.X.Offset+c.lobby.unitList.Size.X.Offset<c.lobby.previewHost.Position.X.Offset)
+c.lobby.navButtons.Mutation.Activated:Fire();assert(actions[#actions].kind=='hubTravel' and actions[#actions].payload.menu=='Mutation')
 assert(c.lobby.unitPreview.ClassName=='ViewportFrame' and c.lobby.unitPreview.Name=='SelectedTowerPreview')
 assert(c.lobby.unitInfo.Text==shared.TowerGuide.descriptions.Brawler)
 for key,value in pairs(shared.TowerDefinitions.Brawler) do if type(value)=='number' then assert(c.lobby.statRows[key], 'Missing base stat '..key) end end
@@ -123,10 +128,13 @@ c.lobby.kindFilter='All';c.lobby:refreshCollection(true)
 app.menu='Recruit';c.lobby:sync(app,{})
 assert(c.lobby.recruitment.Visible and c.lobby.buyCrate.Active and c.lobby.buyCrate.Text=='OPEN RANDOM CRATE · 100 COINS')
 c.lobby.buyCrate.Activated:Fire();assert(actions[#actions].kind=='crate')
+c.lobby.recruitChart.Activated:Fire();assert(actions[#actions].kind=='chart')
 c.lobby.recruitChoices.King.Activated:Fire();c.lobby.buyRecruit.Activated:Fire();assert(actions[#actions].kind=='recruit' and actions[#actions].payload.kind=='King')
 profile.lastRecruit={unitID='u151',kind='Sniper',source='crate',revision=8};profile.revision+=1;c.lobby:sync(app,{})
 assert(c.lobby.recruitKind=='Sniper' and c.lobby.receipt.Text:find('u151',1,true))
 app.queued=true;c.lobby:sync(app,{});assert(not c.lobby.buyCrate.Active and not c.lobby.buyRecruit.Active)
+assert(c.lobby.navButtons.Inventory.Active and not c.lobby.navButtons.Mutation.Active)
+c.lobby.navButtons.Inventory.Activated:Fire();assert(actions[#actions].kind=='inventoryOpen')
 app.menu='Mutation';c.lobby:sync(app,{});assert(not c.lobby.buyChart.Active and not c.lobby.applyMutation.Active)
 app.queued=false;app.screen='Match';app.role='Defender';app.menu='Inventory';c.lobby:sync(app,{phase='Combat'})
 assert(c.lobby.inventory.Visible and not c.ui.gui.Enabled and not c.lobby.equipButton.Active and not c.lobby.favoriteButton.Active)

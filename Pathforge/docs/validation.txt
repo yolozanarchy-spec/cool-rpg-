@@ -1,4 +1,4 @@
-PASS: all 77 actual Luau sources compiled.
+PASS: all 78 actual Luau sources compiled.
 
 PASS: actual packed decoder + Mesh API adapter; valid geometry, corrupt/budget rejects, one-worker/shared-template cache, retained backing data, missing assets and API-disabled fallback
 PASS: actual Kenney image adapter; exact RGBA sizes, seven shared images, text labels preserved, graceful disabled-API fallback
@@ -122,13 +122,15 @@ PASS	Clear restores Normal for free and never removes another copy mutation
 PASS	Recruit receipt identifies exactly the awarded owned unit and frozen loadouts remain isolated
 PASS	Scrollable inventory queries combine ownership filters, tower, mutation and literal search
 PASS	Inventory sorting uses numeric IDs, stable name/mutation ties and never modifies profile order
+PASS	Quick travel reaches actual stations, preserves their proximity checks and rejects busy or forged destinations
+PASS	Charts can be bought at Recruitment while mutation changes remain Shrine-only
 PASS	Hub menus require the real matching station except always-available Inventory
 PASS	Station transactions reject cross-station, distant and live-match claims
 PASS	Each boundary offers up to four previewed open and separated entries without mutating the grid
 PASS	Entry pool omits occupied/sealed points and random selection only uses the preview
 PASS	Entry changes are locked after start; overlapping waves never move the selected entry
 PASS	Solo and siege initial entries are chosen before preparation and remain visible to participants
-RESULT	15	hub, collection management, scroll queries and previewed-entry tests passed
+RESULT	17	hub, collection management, scroll queries and previewed-entry tests passed
 
 PASS	Every match starts outside Build Mode; owner, boolean and placement authority are enforced
 PASS	Build Mode never pauses combat and can change during continuous waves
@@ -172,34 +174,31 @@ RESULT	10	multi-portal preview and presentation tests passed
 PASS: actual VisualController draws every portal, updates secondary routes, merges common beams, hides all trails together, retains Low-quality lines and reuses capped 80-mote pools across repeated snapshots/matches
 Boundary: 3D property/vector doubles do not run Roblox rendering, camera occlusion, replication or device performance.
 
-PASS: actual lobby/collection/combat/mini-game constructors and menu states; 426 live button labels; hub flows, portrait cards/currency, explicit Build Mode, five supplies, portal interval, mutation actions and custom prompts
+PASS: actual lobby/collection/combat/mini-game constructors and menu states; 443 live button labels; hub flows, portrait cards/currency, explicit Build Mode, five supplies, portal interval, mutation actions and custom prompts
 Boundary: GUI test doubles validate properties/actions, not Roblox rendering, layout, controller focus or engine transport.
 PASS: negative control catches the original missing-label assignment
 
-Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 0.21ms median / 1.98ms p95 / 23.90ms worst per real tick; 0.155s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
-Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 1.14ms median / 7.08ms p95 / 23.32ms worst per real tick; 0.115s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
-Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 0.42ms median / 4.01ms p95 / 31.57ms worst per real tick; 0.217s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
-Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 2.50ms median / 16.74ms p95 / 33.04ms worst per real tick; 0.246s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
-Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 1.12ms median / 11.96ms p95 / 46.86ms worst per real tick; 0.503s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
-Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 6.32ms median / 53.82ms p95 / 62.72ms worst per real tick; 0.503s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 0.23ms median / 2.23ms p95 / 22.86ms worst per real tick; 0.129s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 1.23ms median / 7.88ms p95 / 24.97ms worst per real tick; 0.121s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 0.44ms median / 3.93ms p95 / 33.20ms worst per real tick; 0.225s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 2.76ms median / 19.69ms p95 / 33.50ms worst per real tick; 0.239s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 1.08ms median / 9.23ms p95 / 49.31ms worst per real tick; 0.465s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 6.06ms median / 35.04ms p95 / 55.87ms worst per real tick; 0.452s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
 Measurement boundary: excludes Roblox model motion, character physics, rendering, UI and network; these numbers do not establish Studio FPS or multiplayer capacity.
 
-King simulation only: 1x / 20.0s game time / 50 starting enemies / peak 36 Royal allies; 0.29ms median / 1.94ms p95 / 23.40ms worst per real tick; 6 shared ally fields built
-King simulation only: 5x / 20.0s game time / 50 starting enemies / peak 36 Royal allies; 1.56ms median / 8.82ms p95 / 18.31ms worst per real tick; 6 shared ally fields built
-King simulation only: 1x / 20.0s game time / 100 starting enemies / peak 36 Royal allies; 0.41ms median / 3.48ms p95 / 25.23ms worst per real tick; 7 shared ally fields built
-King simulation only: 5x / 20.0s game time / 100 starting enemies / peak 36 Royal allies; 2.29ms median / 15.33ms p95 / 26.12ms worst per real tick; 7 shared ally fields built
+King simulation only: 1x / 20.0s game time / 50 starting enemies / peak 36 Royal allies; 0.28ms median / 2.04ms p95 / 17.68ms worst per real tick; 6 shared ally fields built
+King simulation only: 5x / 20.0s game time / 50 starting enemies / peak 36 Royal allies; 1.72ms median / 12.32ms p95 / 22.87ms worst per real tick; 6 shared ally fields built
+King simulation only: 1x / 20.0s game time / 100 starting enemies / peak 36 Royal allies; 0.41ms median / 5.50ms p95 / 24.82ms worst per real tick; 7 shared ally fields built
+King simulation only: 5x / 20.0s game time / 100 starting enemies / peak 36 Royal allies; 2.38ms median / 15.98ms p95 / 27.00ms worst per real tick; 7 shared ally fields built
 Boundary: synthetic army timings are not Studio FPS, viewport, replication, physics or save-budget measurements.
 
 PASS: 25 runtime model definitions / 579 parts; ten distinct towers and three Royal troop types, five enemies, finite dimensions, valid shapes/materials and support assets
 
 Authored 25 models / 579 native geometric parts
-PASS: /workspace/cool-rpg-/Pathforge/dist/Pathforge-Assets-v11.rbxlx: 2,453,661 bytes, 77 exact scripts; 25 prebuilt models, visible showcase, 4 remotes
+PASS: /workspace/cool-rpg-/Pathforge/dist/Pathforge-Lobby-v12.rbxlx: 2,469,737 bytes, 78 exact scripts; 25 prebuilt models, visible showcase, 4 remotes
 
 PASS: delivered place/prefab pack: 25 models / 579 visible parts, exact sizes/positions, orthonormal transforms, canonical colors, valid pivots, visible edit-mode showcase
 
 Roblox Studio, physical lobby pads, live UI/camera/controller/multiplayer, and actual DataStore operations were NOT tested.
 
-Additional artifact checks:
-PASS: re-imported armature-only FBX: zero character meshes, one armature, 23 bones and all 17 actions
-PASS: existing native geometry posed by the actual source-animation sampler; no supplied character meshes
-PASS: rendered exact embedded source meshes in a clearly labelled scenery reference image
+After portrait framing adjustment: PortraitController compiled successfully; actual GUI constructor/action checks passed with 443 live button labels and the missing-label negative control.

@@ -1,4 +1,4 @@
-# Testing and acceptance evidence — native character motion and scenery v11
+# Testing and acceptance evidence — castle lobby and fantasy menus v12
 
 The Linux build environment cannot run Roblox Studio. **Studio loading, physical lobby platforms, avatar movement, camera collision, prompts, controller/UI navigation, multiplayer remotes, live DataStore loading/leases/saves and shutdown handling remain unrun integration tests.** Compilation and simulation checks below do not establish those behaviors.
 
@@ -17,7 +17,7 @@ Do not interpret unexecuted Studio checks as passed or skipped. No test runner s
 
 ## Studio acceptance checklist — unrun here
 
-Use a fresh local test place and record both server and client **View → Output**. Open the v11 place with **File → Open from File**, then use **Play (F5)**, not Run, for the normal client. Keep the pre-update backup available. Enable Build Mode before every placement/layout/sale/relocation check; v9 starts with it off.
+Use a fresh local test place and record both server and client **View → Output**. Open the v12 place with **File → Open from File**, then use **Play (F5)**, not Run, for the normal client. Keep the pre-update backup available. Enable Build Mode before every placement/layout/sale/relocation check; v9 starts with it off.
 
 ### Character and cameras
 
@@ -109,7 +109,7 @@ The automated polish suite has 12 named tests covering these server-side invaria
 
 ## Hub/interface v8 — Studio checks unrun here
 
-54. Open the v11 place and Play. Confirm the plaza's four stations and Info board, physical signs, paths and green/red/blue pads. Lobby floating labels should be gone. Use E/X/touch on each station and test real server proximity; forged/distant/wrong-station purchases and mutation requests must fail. Solo/host-lock/readiness/forfeit behavior remains unchanged.
+54. Open the v12 place and Play. Confirm the plaza's four stations and Info board, physical signs, paths and green/red/blue pads. Lobby floating labels should be gone. Use E/X/touch on each station and test real server proximity; forged/distant/wrong-station purchases and mutation requests must fail. Solo/host-lock/readiness/forfeit behavior remains unchanged.
 55. Inventory must have no pages, recruitment controls or full mutation editor. Test search plus All/Equipped/Favorites/Locked, tower and mutation filters; Newest/Oldest/Name/Mutation sort; Reset Filters; empty results; 200 owned units; 24 grid model previews maximum; mouse scroll, touch and controller focus. Owned IDs must remain distinct.
 56. Select a unit and press Equip. The full input-blocking overlay opens a smaller six-slot picker, with no transaction before choosing a slot and confirming. Cancel/B restores inventory. Replacing/swapping equipped IDs must preserve correct order and must never place a structure behind the dialog.
 57. Favorite and lock one duplicate, save/rejoin in a published test experience and verify metadata stays independent. Locks prevent every mutation-changing action for that unit but still allow equipping. Queue/match edits fail both locally and through forged remotes. Select details and verify normal-base labeling remains distinct from effective mutation values.
@@ -152,6 +152,12 @@ The automated polish suite has 12 named tests covering these server-side invaria
 79. Inspect the seven small Kenney icons with text, disabled states and controller focus across screen sizes. Confirm no button reverts to “Button”, no icon covers an action caption, and image failure leaves the existing button text/layout usable.
 
 Automated v11 evidence: all 17 sampled source clips have unit quaternions and bounded bob; live state selection, normalized shot recoil, loop interpolation and 259 native part/weapon mappings are checked. Actual ArtController runs against numeric CFrame/property doubles to check native geometry preservation, roots/HP, movement/attack events, scale, 5× clock and cleanup. Mesh/image adapters are executed against service doubles for valid/corrupt data, shared caches and disabled-API fallback. Seven scenery buffers/OBJ/MTLs are inspected, with no character meshes in the manifest. A separate Blender round-trip verifies the motion-only FBX contains zero meshes, one armature and 17 actions. None of these is a live engine rendering/transport result.
+
+## V12 menu/lobby acceptance — unrun in Studio
+
+80. Open the v12 place and Play. Check the centered design canvas at desktop, narrow/mobile and gamepad resolutions: sidebar, header, overview, four-column cards, selected inspector, six-slot dialog, single-column Shrine and Recruitment controls must remain within the viewport with no overlapping text. Test closing/reopening, search/filters, 150 owned units, mutation replacement and queue/match read-only views. No new permanent levels, rarities or currencies should appear.
+81. Use all sidebar/flow buttons. Travel must arrive outside the station structure, open its matching menu, and retain real server transaction checks. Reject forged destinations, travel while queued/playing and chart purchases at distant/wrong stations. Confirm 75 coins buys exactly one chart at either Recruitment or Shrine.
+82. Inspect the courtyard, station buildings, crystal, portal arch, pad visibility, flags, warm lights and cliff/waterfall rim. Walk from spawn to every pad/station; decorative pieces must not trap or obstruct the avatar. Verify original Solo/host-lock/duel flows and controllers. Check optional tree imports and fallback. Profile real rendering; no source renders or runtime screenshots were generated here.
 
 ## Reporting a failure
 

@@ -1,3 +1,9 @@
+# V12 presentation update
+
+The current game has a redesigned navy/gold interface and castle lobby. To deliver the requested update faster, no new reference renders were made. The images below illustrate earlier native models, source motion and scenery only; they do not show the v12 menus or lobby. Use the current Studio ZIP and Play to inspect those.
+
+[Current v12 Studio ZIP](https://github.com/yolozanarchy-spec/cool-rpg-/blob/pathforge-prototype/Pathforge/dist/Pathforge-Lobby-v12-Studio.zip) → Download raw file ↓.
+
 # Pathforge references — motion and scenery v11
 
 ![Original native characters using the supplied animation data](Pathforge-Native-Motion-v11.png)

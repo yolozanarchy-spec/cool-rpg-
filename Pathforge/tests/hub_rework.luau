@@ -68,6 +68,18 @@ test('Inventory sorting uses numeric IDs, stable name/mutation ties and never mo
  local named=Query.select(p,{sort='Name'});same(named[1].kind,'Banker')
  local mutated=Query.select(p,{sort='Mutation'});same(mutated[#mutated].id,'u10');same(p.units[1].id,'u1')
 end)
+test('Quick travel reaches actual stations, preserves their proximity checks and rejects busy or forged destinations',function()
+ for key in pairs(Hub.Stations) do
+  local d=Hub.destination(key,false,false);ok(d);ok(Hub.contains({X=d.x,Y=3,Z=d.z}));ok(Hub.near(key,{X=d.x,Y=3,Z=d.z}))
+  ok(not Hub.destination(key,true,false));ok(not Hub.destination(key,false,true))
+ end
+ ok(not Hub.destination('Forged',false,false));local home=Hub.destination('Lobby',false,false);same(home.x,0);same(home.z,301)
+end)
+test('Charts can be bought at Recruitment while mutation changes remain Shrine-only',function()
+ local d=Hub.Stations.Recruit;local p={X=d.x,Y=3,Z=d.z}
+ ok(Hub.permitAction('Recruit','chart',p,false));ok(not Hub.permitAction('Recruit','chart',p,true))
+ ok(not Hub.permitAction('Recruit','mutate',p,false));ok(not Hub.permitAction('Recruit','chart',{X=0,Y=3,Z=281},false))
+end)
 test('Hub menus require the real matching station except always-available Inventory',function()
  for key,d in pairs(Hub.Stations) do
   local near={X=d.x,Y=3,Z=d.z};ok(Hub.canOpen(key,near,false));ok(Hub.contains(near))

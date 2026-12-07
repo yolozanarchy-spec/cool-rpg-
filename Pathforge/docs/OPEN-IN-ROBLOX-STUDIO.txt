@@ -1,24 +1,32 @@
-PATHFORGE v11 — ORIGINAL CHARACTERS, PACK ANIMATIONS, SCENERY AND SIMPLE UI
+PATHFORGE v12 — NAVY/GOLD MENUS AND CASTLE LOBBY
 
 1. Extract this ZIP. In Roblox Studio use File > Open from File and select
-   Pathforge-Assets-v11.rbxlx. Press Play (F5). No XML copying is needed.
-2. All characters keep their existing models. Source-pack idle, walk, run,
+   Pathforge-Lobby-v12.rbxlx. Press Play (F5). No XML copying is needed.
+2. The hub now has navy/gold navigation, larger owned-unit cards, a six-card
+   equip dialog, a readable Shrine list and a Recruitment chest preview. The
+   sidebar travels to the selected station while free in the lobby. Queued
+   and playing users cannot use hub travel. The existing station proximity
+   checks still guard transactions. Charts can also be bought at Recruitment.
+   The castle lobby has a central crystal, portal arch, Loadout Hall, purple
+   Shrine, recruitment shop, flags, warm lamps and a floating island rim.
+
+3. All characters keep their existing models. Source-pack idle, walk, run,
    punch, slash, shooting and repair motion is adapted to the native body
    parts. No uploaded animation IDs or Mesh API setting are needed for this.
    Source elbow/knee bends are approximated by the existing rigid limbs.
-3. To display the new scenery meshes and small Kenney icons, enable Experience
+4. To display the new scenery meshes and small Kenney icons, enable Experience
    Settings > Security > Allow Mesh / Image APIs. The published equivalent is
    Creator Dashboard > Configure > Settings > Enable Mesh / Image APIs.
    Then restart Play. Geometry/pixels are embedded in the place; no individual
    model uploads/IDs are required. If Roblox cannot create these visuals, native
    scenery and normal text buttons remain usable. Character animation still runs.
-4. Green lobby pad starts Solo; red/blue hosts a 1v1 siege. E / gamepad X opens
+5. Green lobby pad starts Solo; red/blue hosts a 1v1 siege. E / gamepad X opens
    nearby Loadout, Mutation, Recruitment and Battle stations. The INVENTORY
    button also opens owned units, duplicates, stats and six-slot equipping.
-5. Enter BUILD MODE (B/button) before construction. Q / LB opens its radial,
+6. Enter BUILD MODE (B/button) before construction. Q / LB opens its radial,
    1-6 selects units, 7 opens supplies, Tab / Y switches commander view.
    Walls/gates/spikes/teleporters/roads retain server costs and route checks.
-6. START RUN once; waves keep running. AUTO SKIP overlaps the next wave after
+7. START RUN once; waves keep running. AUTO SKIP overlaps the next wave after
    spawning ends; SEND WAVE does it manually. Solo speed is 1x-5x. Build during
    waves in Build Mode. Additional portals and all their visible trails remain.
 

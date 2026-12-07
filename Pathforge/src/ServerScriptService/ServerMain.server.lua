@@ -95,6 +95,14 @@ Action.OnServerEvent:Connect(function(player,action,payload)
  elseif action=="settings" then ok,message=sessions:configure(owner,p)
  elseif action=="ready" then ok,message=sessions:ready(owner)
  elseif action=="leaveQueue" then ok,message=sessions:leaveQueue(owner)
+ elseif action=="hubTravel" then
+  local destination=Hub.destination(p.menu,sessions:inMatch(owner),sessions:busy(owner))
+  if not collections.profiles[owner] then message="Collection is still loading"
+  elseif not destination or not rootOf(player) then message="Hub travel is available while free in the lobby"
+  else
+   placeCharacter(player,CFrame.lookAt(Vector3.new(destination.x,3,destination.z),Vector3.new(0,3,281)))
+   b.menu=p.menu~="Lobby" and p.menu or nil;b.pad=nil;ok=true
+  end
  elseif action=="inventoryOpen" or action=="stationOpen" then
   local menu=action=="inventoryOpen" and "Inventory" or p.menu;local root=rootOf(player)
   if not collections.profiles[owner] then message="Inventory is still loading"
