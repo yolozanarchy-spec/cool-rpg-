@@ -1,0 +1,31 @@
+newmtl Color0
+Kd 0.64666 0.53032 0.34488
+d 1
+
+newmtl Color1
+Kd 0.53332 0.416 0.25718
+d 1
+
+newmtl Color2
+Kd 0.47332 0.47332 0.47332
+d 1
+
+newmtl Color3
+Kd 0.33899 0.45999 0.11212
+d 1
+
+newmtl Color4
+Kd 0.5315 0.53332 0.50152
+d 1
+
+newmtl Color5
+Kd 0.65332 0.5114 0.25063
+d 1
+
+newmtl Color6
+Kd 0.65332 0.63603 0.10946
+d 1
+
+newmtl Color7
+Kd 0.56665 0.06498 0.02889
+d 1

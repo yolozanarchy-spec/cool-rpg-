@@ -1,0 +1,1 @@
+Current runtime source, tests and place builder. Large original FBX files, historical scenes/renders and Git history are excluded. Use upstream for full assets/history. Run tools/build_place.py to build the place; use the included latest playable ZIP for immediate Studio testing. The fixture/browser exporter tools live in the upstream tools directory.

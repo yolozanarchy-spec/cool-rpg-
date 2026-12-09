@@ -1,0 +1,237 @@
+{
+  "images": {
+    "01-lobby-overview.png": {
+      "dimensions": [
+        1440,
+        1057
+      ],
+      "sha256": "8025c092313a0d6c21cdd2f819edb4f64083611d2d3a55bac8a8e37f22fc4e1f"
+    },
+    "02-loadout-hall.png": {
+      "dimensions": [
+        1440,
+        1057
+      ],
+      "sha256": "5271608e091fa02d8f8e83869806e05a343901c23daf88211c77b1d84792eab4"
+    },
+    "03-equip-unit.png": {
+      "dimensions": [
+        1440,
+        1057
+      ],
+      "sha256": "7c0632dbe3b1992d830419582ca95d777cc82a74e50cd61cf39e45307430912f"
+    },
+    "04-duplicate-units.png": {
+      "dimensions": [
+        1440,
+        1057
+      ],
+      "sha256": "2ebd1908cfe32229df4250e2a51deb01c2f777a299e5c4380efae0de1e048e79"
+    },
+    "05-king-inspection.png": {
+      "dimensions": [
+        1440,
+        1057
+      ],
+      "sha256": "749aaff2f6b8ee764e4498a344da93abd46578b709b6f295820ff8099baddbf9"
+    },
+    "06-mutation-shrine.png": {
+      "dimensions": [
+        1440,
+        1057
+      ],
+      "sha256": "8b22b0d57d21f34189cd34c9e19f9ccff7270da4bf45c274b75134dff2c38e00"
+    },
+    "07-recruitment.png": {
+      "dimensions": [
+        1440,
+        1057
+      ],
+      "sha256": "09c030ecaedcd07c37d208a60101029eaa45421e3f6ca70cc12fe944b2a50e0f"
+    },
+    "08-catalogue.png": {
+      "dimensions": [
+        1440,
+        1057
+      ],
+      "sha256": "00e6e5b0100a110632b458b4963bafd85348942d616a810365a1932b126e1e79"
+    },
+    "09-catalogue-planned.png": {
+      "dimensions": [
+        1440,
+        1057
+      ],
+      "sha256": "bf516af0338e3305069edfaa8576b39a7933610f38c9f62273e24c480ae9144a"
+    },
+    "10-help.png": {
+      "dimensions": [
+        1440,
+        1057
+      ],
+      "sha256": "4504e1c130c9788a649688358ed194e96217678bc35cc384b3c76d5d43a7b921"
+    },
+    "11-battle-menu.png": {
+      "dimensions": [
+        1440,
+        1057
+      ],
+      "sha256": "c4ea3bdc5539aa8c7202f13d65fa0500556a5e819228f70f897e756c3c0c5452"
+    },
+    "12-siege-settings.png": {
+      "dimensions": [
+        1440,
+        1057
+      ],
+      "sha256": "6c1055ed23312c069494c720288ff47d6edac14322b5c039ae7423441d2c31a5"
+    },
+    "13-siege-ready.png": {
+      "dimensions": [
+        1440,
+        1057
+      ],
+      "sha256": "f32ea6d7c91ded1fe29204ee8dab7ef188fbe0747590aa4ce435ab724863749d"
+    },
+    "14-attacker.png": {
+      "dimensions": [
+        1280,
+        917
+      ],
+      "sha256": "2901d07cecaabc8d3a040fb85a0075bf2490c47f809ba1896e0b5517098b2b9a"
+    },
+    "15-combat-preparation.png": {
+      "dimensions": [
+        1280,
+        917
+      ],
+      "sha256": "852ea2552a9d8f863e184032abcbfc8f0192b87908e61c3457eb4982da55f304"
+    },
+    "16-battlefield-plan.png": {
+      "dimensions": [
+        1280,
+        917
+      ],
+      "sha256": "b2f738fdce9ac315b5caed9c683ae116e635a87fc38af67a18f3d1d341feb878"
+    },
+    "17-build-radial.png": {
+      "dimensions": [
+        1280,
+        917
+      ],
+      "sha256": "436a30b40e4fd74d3cf8116570c5d53b72f684c48547d12491c4bacc24834a7e"
+    },
+    "18-combat-overlap.png": {
+      "dimensions": [
+        1280,
+        917
+      ],
+      "sha256": "3254198ab86d5f580fb0eaf2f354237214d48e5d09d40099f57628f7d7069ca4"
+    },
+    "19-tower-inspection.png": {
+      "dimensions": [
+        1280,
+        917
+      ],
+      "sha256": "499859540999b48ff64c2a9bd5b37a6b0b876afa92bb6d71d894f5922142d838"
+    },
+    "20-milestone.png": {
+      "dimensions": [
+        1280,
+        917
+      ],
+      "sha256": "1e25eb4ba444b0559de54c67abfb6cf87960a5343f23aaf09a31e7115f9ef233"
+    },
+    "21-wall-inspection.png": {
+      "dimensions": [
+        1280,
+        917
+      ],
+      "sha256": "0174cec11dcd65c9f99721b997c6ba8d63801e20e959ae28dc5096173305bc6c"
+    },
+    "22-supply-inspection.png": {
+      "dimensions": [
+        1280,
+        917
+      ],
+      "sha256": "0527a732e04001249cffb003eb8f0e2994903ff083fa7cc74fad28b3d8037817"
+    },
+    "23-victory.png": {
+      "dimensions": [
+        1280,
+        917
+      ],
+      "sha256": "6a850789ccd477703fedf26b154a4480b6b0b76ccc445a0908cf2c587e556d96"
+    },
+    "24-defeat.png": {
+      "dimensions": [
+        1280,
+        917
+      ],
+      "sha256": "1ca8a39842d22abd148a1e42ded0691e722bb56c9118194468ed0896c5873ea8"
+    },
+    "25-blacksmith.png": {
+      "dimensions": [
+        1280,
+        917
+      ],
+      "sha256": "b95b5f1b67811f30a4dfd21c55f9794fa94952e5d602d6fa3110c39cd3288d9d"
+    },
+    "26-mining.png": {
+      "dimensions": [
+        1280,
+        917
+      ],
+      "sha256": "065138a72042b35290ecfd76b80583bf734fc0c9236f1625932618299e6b6516"
+    },
+    "27-corecharging.png": {
+      "dimensions": [
+        1280,
+        917
+      ],
+      "sha256": "fc2295b70eff0e4a9e73307f183ed24380197745ed1bd0ef50a89a142122a150"
+    },
+    "28-core-input.png": {
+      "dimensions": [
+        1280,
+        917
+      ],
+      "sha256": "1e4244bc353e9a4d7b7d8494e1819784aeb576bd5d84e9b4f22b2e7249af21e6"
+    },
+    "29-field-help.png": {
+      "dimensions": [
+        1280,
+        917
+      ],
+      "sha256": "0359aa02bb9f69c0741587a1fa7885085e287e81e49d825b0872cbcc766ad1ef"
+    },
+    "30-navigation-inspector.png": {
+      "dimensions": [
+        1280,
+        917
+      ],
+      "sha256": "270b10cad26db9999a6a0e21159ce254e5c85a172d6f459caeace6cd6d2b9f34"
+    },
+    "31-interaction-prompt.png": {
+      "dimensions": [
+        1280,
+        917
+      ],
+      "sha256": "15dac941b7d01e11ffdf85fad6209d3c5d171bf5c5fb8f0485ac4e515c50abfd"
+    },
+    "32-lobby-layout.png": {
+      "dimensions": [
+        1440,
+        964
+      ],
+      "sha256": "3288614ef3aa802b16ac3cca693a76d426e0b29d22f9764b23a71f0f9ed10eef"
+    }
+  },
+  "uiStates": 31,
+  "lobbyDiagrams": 1,
+  "runtimeSources": 78,
+  "studioScreenshots": false,
+  "syntheticData": true,
+  "unchangedGameCode": true,
+  "playableSourcesMatch": true,
+  "renderer": "Headless Chromium HTML/CSS + Three.js native-part portraits",
+  "limits": "Not a Roblox engine rendering, input, physics, replication or save test."
+}

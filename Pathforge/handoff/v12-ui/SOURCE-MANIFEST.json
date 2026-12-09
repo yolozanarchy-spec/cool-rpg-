@@ -1,0 +1,225 @@
+{
+  "gameCommit": "3a54ee9bea06430ff51714f6dfe049cfb1ef7f79",
+  "sourceOnly": true,
+  "studioScreenshots": false,
+  "fixtureData": true,
+  "screens": [
+    {
+      "id": "01-lobby-overview",
+      "title": "Lobby overview",
+      "width": 1440,
+      "height": 900,
+      "note": "UI overlay only. The 3D castle lobby is not captured here; see lobby-layout.svg."
+    },
+    {
+      "id": "02-loadout-hall",
+      "title": "Loadout Hall",
+      "width": 1440,
+      "height": 900,
+      "note": "Synthetic 14-unit collection; actual card, ID, mutation and stat controls."
+    },
+    {
+      "id": "03-equip-unit",
+      "title": "Equip unit / six slots",
+      "width": 1440,
+      "height": 900,
+      "note": "Selected u1 already occupies slot 1; confirming slot 4 would swap those IDs."
+    },
+    {
+      "id": "04-duplicate-units",
+      "title": "Duplicate units",
+      "width": 1440,
+      "height": 900,
+      "note": "u1 is a mutated Brawler; u13 is a separate normal Brawler."
+    },
+    {
+      "id": "05-king-inspection",
+      "title": "King inspection",
+      "width": 1440,
+      "height": 900,
+      "note": "Description and normal base stats. Additional stats and troop roster are inside the scroll area."
+    },
+    {
+      "id": "06-mutation-shrine",
+      "title": "Mutation Shrine",
+      "width": 1440,
+      "height": 900,
+      "note": "Eight current mutation definitions; one mutation per owned unit."
+    },
+    {
+      "id": "07-recruitment",
+      "title": "Recruitment Workshop",
+      "width": 1440,
+      "height": 900,
+      "note": "Demonstration receipt for u14. Equal tower odds remain 1/10; prices come from source."
+    },
+    {
+      "id": "08-catalogue",
+      "title": "Tower catalogue / first rows",
+      "width": 1440,
+      "height": 900,
+      "note": "Playable and planned designs are explicitly labeled."
+    },
+    {
+      "id": "09-catalogue-planned",
+      "title": "Tower catalogue / later rows",
+      "width": 1440,
+      "height": 900,
+      "note": "Scroll continuation, including planned towers; these cannot drop from crates."
+    },
+    {
+      "id": "10-help",
+      "title": "How to play",
+      "width": 1440,
+      "height": 900,
+      "note": "Current help text from the actual controller."
+    },
+    {
+      "id": "11-battle-menu",
+      "title": "Battle Portal menu",
+      "width": 1440,
+      "height": 900,
+      "note": "Solo and hosted siege instructions; physical pads still start/join modes."
+    },
+    {
+      "id": "12-siege-settings",
+      "title": "Siege host settings",
+      "width": 1440,
+      "height": 900,
+      "note": "The first player sets settings before joining opens."
+    },
+    {
+      "id": "13-siege-ready",
+      "title": "Siege queue / readiness",
+      "width": 1440,
+      "height": 900,
+      "note": "One attacker and one defender. Both must mark Ready."
+    },
+    {
+      "id": "14-attacker",
+      "title": "Red attacker commander",
+      "width": 1280,
+      "height": 760,
+      "note": "Energy-based enemy sends; no direct monster control."
+    },
+    {
+      "id": "15-combat-preparation",
+      "title": "Defender HUD / preparation",
+      "width": 1280,
+      "height": 760,
+      "note": "HUD only. World, avatar, live route beams and placement ghosts are not reproduced."
+    },
+    {
+      "id": "16-battlefield-plan",
+      "title": "Build Mode / battlefield plan",
+      "width": 1280,
+      "height": 760,
+      "note": "Four entry choices, boundary, portal cadence and all-route toggle."
+    },
+    {
+      "id": "17-build-radial",
+      "title": "Build radial and supplies",
+      "width": 1280,
+      "height": 760,
+      "note": "Six equipped units plus five building supplies; actual prices and free-wall allowance."
+    },
+    {
+      "id": "18-combat-overlap",
+      "title": "Combat / overlapping waves",
+      "width": 1280,
+      "height": 760,
+      "note": "Auto Skip, 3x speed and a forming portal warning. Live route geometry is outside this UI capture."
+    },
+    {
+      "id": "19-tower-inspection",
+      "title": "Placed-tower inspection",
+      "width": 1280,
+      "height": 760,
+      "note": "Real Sniper base values in a synthetic match state; stats scroll independently."
+    },
+    {
+      "id": "20-milestone",
+      "title": "Milestone upgrade choices",
+      "width": 1280,
+      "height": 760,
+      "note": "Three real compatible Sniper offers. This is match progression, not an owned-unit level."
+    },
+    {
+      "id": "21-wall-inspection",
+      "title": "Wall inspection",
+      "width": 1280,
+      "height": 760,
+      "note": "Free-wall refund and support rules are displayed by current source."
+    },
+    {
+      "id": "22-supply-inspection",
+      "title": "Teleporter inspection",
+      "width": 1280,
+      "height": 760,
+      "note": "Existing linked-supply information and Build Mode removal action."
+    },
+    {
+      "id": "23-victory",
+      "title": "Victory result",
+      "width": 1280,
+      "height": 760,
+      "note": "Example result only; this does not prove a completed live campaign."
+    },
+    {
+      "id": "24-defeat",
+      "title": "Defeat result",
+      "width": 1280,
+      "height": 760,
+      "note": "Example result panel and Return to Lobby action."
+    },
+    {
+      "id": "25-blacksmith",
+      "title": "Blacksmith station mini-game",
+      "width": 1280,
+      "height": 760,
+      "note": "Actual station UI with a synthetic server-owned session state."
+    },
+    {
+      "id": "26-mining",
+      "title": "Mining station mini-game",
+      "width": 1280,
+      "height": 760,
+      "note": "Actual station UI with a synthetic server-owned session state."
+    },
+    {
+      "id": "27-corecharging",
+      "title": "CoreCharging station mini-game",
+      "width": 1280,
+      "height": 760,
+      "note": "Actual station UI with a synthetic server-owned session state."
+    },
+    {
+      "id": "28-core-input",
+      "title": "Core Charging / repeat sequence",
+      "width": 1280,
+      "height": 760,
+      "note": "Input phase after playback, using the same synthetic session."
+    },
+    {
+      "id": "29-field-help",
+      "title": "Field controls",
+      "width": 1280,
+      "height": 760,
+      "note": "Keyboard controls. Gamepad labels switch through the same controller."
+    },
+    {
+      "id": "30-navigation-inspector",
+      "title": "Navigation debug inspector",
+      "width": 1280,
+      "height": 760,
+      "note": "Developer data overlay; example numbers are fixture values."
+    },
+    {
+      "id": "31-interaction-prompt",
+      "title": "Context interaction hint",
+      "width": 1280,
+      "height": 760,
+      "note": "Custom prompt placement and keyboard label; real engine range/input logic is not run."
+    }
+  ]
+}

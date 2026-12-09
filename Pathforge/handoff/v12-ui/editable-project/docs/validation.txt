@@ -1,0 +1,204 @@
+PASS: all 78 actual Luau sources compiled.
+
+PASS: actual packed decoder + Mesh API adapter; valid geometry, corrupt/budget rejects, one-worker/shared-template cache, retained backing data, missing assets and API-disabled fallback
+PASS: actual Kenney image adapter; exact RGBA sizes, seven shared images, text labels preserved, graceful disabled-API fallback
+PASS: seven scenery meshes, 15,242 non-degenerate triangles, bounded extents, exact Luau buffers, matching OBJ/MTL sources, Kenney CC0 license and no imported character meshes
+Boundary: client API calls executed against service doubles; real Roblox rendering/permissions are untested here.
+
+PASS: 17 original motion clips, normalized/interpolated loops, idle identity, aim-preserving shooting, move/attack priorities and 259 native parts mapped to body/weapon groups
+
+PASS: actual ArtController on existing native parts; idle/walk/attack states, attached weapon groups, boss scale, 5x clip time, tower effect triggers, cleanup and unchanged root/HP/geometry
+Boundary: CFrame/property doubles do not establish live rendering, interpolation appearance or network behavior.
+
+PASS	Preparation is idle and unauthorized economy requests fail
+PASS	Spawn, core, boundary validation and post-start locking
+PASS	Walls cannot seal the spawn; overlapping, occupied markers, overspending rejected
+PASS	Wall mount halves upgraded range; siege drop preserves tower
+PASS	50 percent rule chooses peaceful around expensive tower, combat through cheap tower
+PASS	Shared fields cached; structural changes invalidate navigation
+PASS	All five towers contribute and independently earn XP
+PASS	Ground tower obstruction is attacked and destroyed
+PASS	Wall avoidance, healing, friendly retaliation and mounted immunity
+PASS	Sell clears summon data and manual repair charges correctly
+PASS	Victory, defeat, wave rewards, queued spawns and clean restart
+PASS	All 20 configured waves continue after one start with no intervening preparation
+PASS	Client prediction agrees with authoritative placement on sealing, mounts, and budgets
+PASS	No peaceful route still permits fighting through ground towers
+PASS	Summon retaliation and immunity of wall tower to a nearby berserker
+PASS	Actual enemy movement follows wall detour and damages the core
+RESULT	16	tests passed
+
+PASS	Free wall refunds never generate money and paid walls refund only paid amount
+PASS	Relocation preserves independent progression, upgrades, health and support identity
+PASS	Character build range and camera changes preserve match and positions
+PASS	Paid hold repair is proximity validated, capped, stops on stale input and never grants XP
+PASS	Rally targets nearby towers, expires, has persistent cooldown and buffs mounted range after upgrades
+PASS	Buffs replace rather than multiply, cap cross-source stacking, shield absorbs and expires
+PASS	Mini-game action integration keeps waves moving and rejects unauthorized score/reward messages
+PASS	End of match and restart remove buffs, shields, sessions, holds and wall accounting
+PASS	First target uses remaining route rather than geometric proximity
+RESULT	9	interactive update tests passed
+
+PASS	Only combat, owner and physical range permit sessions; one active session and replay rejection
+PASS	Five server-timed blacksmith strikes award capped damage buff; duplicate inputs cannot score
+PASS	Ten mining rounds max100; duplicate/wrong/late inputs penalized; camera or respawn cannot reset cooldown
+PASS	Charging validates playback and sequence, three rounds grant only15 shield; failed rounds earn only completed progress
+PASS	Timeout, departure, phase end and cancellation grant no reward; future session id cannot replay
+PASS	Opt-in practice has no reward; gameplay time continues without a client completion message
+PASS	Server registration reuses sessions and caps custom validated rewards
+RESULT	7	mini-game security/scoring tests passed
+
+PASS	24 unique upgrades, compatible random offers and server-only choice validation
+PASS	Permanent kill damage is credited once and isolated per tower
+PASS	Doubled range and raw upgrades retain exact half mounted range
+PASS	Chain, splash, extra strikes, frost and execution affect real attacks
+PASS	Every role-specific stat perk is functional and contribution XP stays independent
+PASS	Credited kills apply actual-damage lifesteal, bounties and summon-owner healing only once
+PASS	Banker interest and dividends pay once on wave clear using authoritative money
+PASS	Active construction preserves routes for every enemy, rejects overlap and spends nothing on rejection
+PASS	Auto Skip preserves first-wave preparation, overlaps survivors and resets on restart
+PASS	1x to 5x speed scales defense simulation while station timing and hold heartbeat remain real-time
+PASS	All 16 wall masks classify and adjacency responds to removal
+PASS	Intermediate clears preserve station progress; final victory settles validated partial progress at 5x
+RESULT	12	polish and milestone tests passed
+
+PASS	Three independent Snipers can occupy three of six slots with different chosen mutations
+PASS	Inventory swaps slots without cloning ownership; invalid or busy actions never spend resources
+PASS	All ten active towers are equal-weight crate outcomes; planned towers cannot be sold as drops
+PASS	Crates, direct recruitment and charts cannot overspend or exceed inventory limits
+PASS	Stored profiles are sanitized and snapshots cannot mutate owned unit state
+PASS	Eight mutations have exact tradeoffs, separate XP and four Gambler milestone offers
+PASS	Frozen match loadouts resolve server-side; mutation costs, health, refunds and mounted range agree
+PASS	Pyromancer splash burns refresh per source and stop after expiry without duplicate kill rewards
+PASS	Cryomancer freezes after three hits, stops movement/attacks and has freeze immunity
+PASS	Tesla damages distinct chain targets once; Artillery respects its dead zone and area damage
+PASS	First arrival on either PvP side owns settings and joining stays locked until confirmation
+PASS	Both teams must ready; only their immutable agreed settings and defender loadout enter the match
+PASS	Queue host departure transfers setup authority, clears readiness and prevents an unconfirmed join
+PASS	Solo starts alone; active battlefield and reserved siege seats cannot be overwritten
+PASS	Siege preparation auto-starts, only red spends bounded energy and there are no automatic PvE sends
+PASS	PvP timer awards blue victory, core destruction awards red, forfeit pays no completion reward
+PASS	Normal solo wave rewards are issued once and abandoned early runs cannot claim victory currency
+PASS	Repository leases block concurrent sessions and save the sanitized collection on release
+PASS	Expired lease takeover rejects stale saves instead of overwriting the newer account
+PASS	Cloud loading failure creates explicit session-only state and never writes fallback starters over saved data
+RESULT	20	lobby, collection, mutation, batch-1 combat and persistence tests passed
+
+PASS	One manual start continues directly into later waves without a preparation phase
+PASS	Auto Skip waits for spawning plus three game seconds, keeps survivors and awards nothing for sending
+PASS	Manual send overlaps enemies but cannot discard pending spawns or exceed the final wave
+PASS	Out-of-order clears pay the original wave once; final victory waits for all older survivors
+PASS	Disabling Auto Skip cancels its countdown without deleting enemies or stopping normal continuation
+PASS	Enemy limits backpressure pending waves; no queued enemies are dropped or rewarded early
+PASS	Wave clears preserve sentinels, temporary buffs and active real-time mini-game sessions
+PASS	Auto Skip uses simulation time at 1x and 5x while station clocks remain real-time
+PASS	Auto Skip is owner-validated and boolean-only, unavailable in siege, and old Auto Play intents are rejected
+PASS	Collection rewards count actual overlapped clears once rather than the latest wave sent
+RESULT	10	continuous-wave and Auto Skip tests passed
+
+PASS	Chest duplicate Brawlers retain independent IDs, normal/mutated state and equipped stats
+PASS	Every playable unit has a real description and every numeric base stat appears in its guide
+PASS	King cycles all three allied types from the customized Core rather than its own placement
+PASS	Existing Summoner keeps its local sentinels and does not gain Core marching behavior
+PASS	Royal troops follow a cardinal maze route and never pass through indestructible walls
+PASS	Royal Archers fire at range from the Core while melee troops advance toward enemies
+PASS	Enemies retaliate against Royal troop health, respect armour, and dead allies are removed
+PASS	Royal damage/kill XP, mutation multipliers, bounty and owner-healing use the owning King
+PASS	King summon health milestones preserve each troop class scale and existing wounds
+PASS	Global Royal army cap is enforced across Kings and a freed slot resumes the correct roster
+PASS	Royal navigation shares bounded fields, ignores HP-only invalidations and rebuilds for walls
+PASS	Combat construction cannot cover or trap Royal troops, and client prediction agrees
+PASS	Destroying King dismisses only its own army, leaving another Summoner independent
+PASS	King recruitment and saved duplicate metadata round-trip without altering older collections
+PASS	An actual King-only defense marches into a live wave and wins through allied combat
+RESULT	15	grid inventory, base-stat guide and King army tests passed
+
+PASS	Favorite and lock metadata remain independent across duplicates and save sanitization
+PASS	Flags and mutation edits reject busy, foreign and malformed requests without spending
+PASS	Locks protect all mutation routes but allow equipping a protected unit
+PASS	Random rerolls cost one chart and never return the current or an incompatible mutation
+PASS	Mutation swaps validate both roles and spend once with no partial changes
+PASS	Clear restores Normal for free and never removes another copy mutation
+PASS	Recruit receipt identifies exactly the awarded owned unit and frozen loadouts remain isolated
+PASS	Scrollable inventory queries combine ownership filters, tower, mutation and literal search
+PASS	Inventory sorting uses numeric IDs, stable name/mutation ties and never modifies profile order
+PASS	Quick travel reaches actual stations, preserves their proximity checks and rejects busy or forged destinations
+PASS	Charts can be bought at Recruitment while mutation changes remain Shrine-only
+PASS	Hub menus require the real matching station except always-available Inventory
+PASS	Station transactions reject cross-station, distant and live-match claims
+PASS	Each boundary offers up to four previewed open and separated entries without mutating the grid
+PASS	Entry pool omits occupied/sealed points and random selection only uses the preview
+PASS	Entry changes are locked after start; overlapping waves never move the selected entry
+PASS	Solo and siege initial entries are chosen before preparation and remain visible to participants
+RESULT	17	hub, collection management, scroll queries and previewed-entry tests passed
+
+PASS	Every match starts outside Build Mode; owner, boolean and placement authority are enforced
+PASS	Build Mode never pauses combat and can change during continuous waves
+PASS	Gates block enemy routes, admit allies and cannot mount a tower
+PASS	A gate cannot seal the only enemy route, and failed structures spend nothing
+PASS	Spikes apply actual damage with game-time cooldown and once-only kill rewards
+PASS	Spike cooldown is per enemy; allied troop health is unaffected
+PASS	Teleporter endpoints pair independently and never transport enemies
+PASS	Allied shared fields choose teleporter edges; movement jumps and observes cooldown
+PASS	Removing a teleporter unlinks its partner, invalidates routes and refunds only paid cost
+PASS	Roads increase Royal movement without affecting enemy speed
+PASS	Supply limits, collisions, ownership and mode checks precede spending
+PASS	Seeded light maps reproduce exactly and contain only three or four obstacle groups
+PASS	River generation retains two crossings and valid routes from every reserved portal
+PASS	Terrain blocks placement equally in prediction and server with no charge
+PASS	Dormant portal cells and routes cannot be built over or permanently enclosed
+PASS	Core relocation rejects proximity to future portals
+PASS	Portal cadence is five or ten waves, owner-only and locked at wave one
+PASS	Every fifth launched wave schedules another random distinct interior portal
+PASS	Portal warning uses real time at 5x and activation does not add enemies
+PASS	Existing wave budget is split across active portals and retains exact wave IDs
+PASS	Expansion is disabled in siege and has a bounded portal count
+PASS	Reset removes supplies, warnings and Build Mode while reproducing the match seed
+PASS	Real lobby launches seeded terrain and portal expansion with Build Mode initially off
+PASS	Actual enemies traverse river bridges and damage the Core without entering water
+PASS	Prediction and server agree across seeded terrain and mixed construction requests
+RESULT	25	Build Mode, supplies, seeded terrain and portal expansion tests passed
+
+PASS	Primary preview keeps legacy path fields and exact Core endpoint
+PASS	Every forming and active portal receives a distinct valid river-crossing preview
+PASS	Reserved dormant sockets remain hidden until warning begins
+PASS	Activation IDs keep portal colors stable across new portals and warning transitions
+PASS	Structural edits reroute every entrance using the same cached Walker fields
+PASS	Route presentation merges shared segments and retains every origin branch
+PASS	Geometry fingerprint tracks secondary edits and warning activation
+PASS	Presentation handles legacy, empty, dormant and invalid paths without fake cross-map beams
+PASS	Maximum portal count and distinct palette remain bounded; siege shows only primary
+PASS	Reset removes stale portal trails and does not change wave budget or rewards
+RESULT	10	multi-portal preview and presentation tests passed
+
+PASS: actual VisualController draws every portal, updates secondary routes, merges common beams, hides all trails together, retains Low-quality lines and reuses capped 80-mote pools across repeated snapshots/matches
+Boundary: 3D property/vector doubles do not run Roblox rendering, camera occlusion, replication or device performance.
+
+PASS: actual lobby/collection/combat/mini-game constructors and menu states; 443 live button labels; hub flows, portrait cards/currency, explicit Build Mode, five supplies, portal interval, mutation actions and custom prompts
+Boundary: GUI test doubles validate properties/actions, not Roblox rendering, layout, controller focus or engine transport.
+PASS: negative control catches the original missing-label assignment
+
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 0.23ms median / 2.23ms p95 / 22.86ms worst per real tick; 0.129s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 50 enemies / 30 towers; 1.23ms median / 7.88ms p95 / 24.97ms worst per real tick; 0.121s wall time; 4 shared field rebuilds; peak 50 / remaining 50 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 0.44ms median / 3.93ms p95 / 33.20ms worst per real tick; 0.225s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 100 enemies / 30 towers; 2.76ms median / 19.69ms p95 / 33.50ms worst per real tick; 0.239s wall time; 4 shared field rebuilds; peak 100 / remaining 100 enemies
+Simulation-only benchmark: 1x / 200 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 1.08ms median / 9.23ms p95 / 49.31ms worst per real tick; 0.465s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
+Simulation-only benchmark: 5x / 40 real ticks / 20.0s simulated, start 200 enemies / 30 towers; 6.06ms median / 35.04ms p95 / 55.87ms worst per real tick; 0.452s wall time; 4 shared field rebuilds; peak 200 / remaining 200 enemies
+Measurement boundary: excludes Roblox model motion, character physics, rendering, UI and network; these numbers do not establish Studio FPS or multiplayer capacity.
+
+King simulation only: 1x / 20.0s game time / 50 starting enemies / peak 36 Royal allies; 0.28ms median / 2.04ms p95 / 17.68ms worst per real tick; 6 shared ally fields built
+King simulation only: 5x / 20.0s game time / 50 starting enemies / peak 36 Royal allies; 1.72ms median / 12.32ms p95 / 22.87ms worst per real tick; 6 shared ally fields built
+King simulation only: 1x / 20.0s game time / 100 starting enemies / peak 36 Royal allies; 0.41ms median / 5.50ms p95 / 24.82ms worst per real tick; 7 shared ally fields built
+King simulation only: 5x / 20.0s game time / 100 starting enemies / peak 36 Royal allies; 2.38ms median / 15.98ms p95 / 27.00ms worst per real tick; 7 shared ally fields built
+Boundary: synthetic army timings are not Studio FPS, viewport, replication, physics or save-budget measurements.
+
+PASS: 25 runtime model definitions / 579 parts; ten distinct towers and three Royal troop types, five enemies, finite dimensions, valid shapes/materials and support assets
+
+Authored 25 models / 579 native geometric parts
+PASS: /workspace/cool-rpg-/Pathforge/dist/Pathforge-Lobby-v12.rbxlx: 2,469,737 bytes, 78 exact scripts; 25 prebuilt models, visible showcase, 4 remotes
+
+PASS: delivered place/prefab pack: 25 models / 579 visible parts, exact sizes/positions, orthonormal transforms, canonical colors, valid pivots, visible edit-mode showcase
+
+Roblox Studio, physical lobby pads, live UI/camera/controller/multiplayer, and actual DataStore operations were NOT tested.
+
+After portrait framing adjustment: PortraitController compiled successfully; actual GUI constructor/action checks passed with 443 live button labels and the missing-label negative control.

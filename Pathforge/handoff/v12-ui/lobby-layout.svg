@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="960" viewBox="0 0 1440 960">
+<rect width="1440" height="960" fill="#0a1524"/>
+<style>text{font-family:DejaVu Sans,sans-serif;fill:#e6e6df}.title{font-size:30px;fill:#edc772;font-weight:bold}.small{font-size:15px;fill:#b4c6d9}.label{font-size:17px;font-weight:bold}</style>
+<text x="42" y="51" class="title" text-anchor="start">PATHFORGE / LOBBY COORDINATES</text>
+<text x="42" y="82" class="small" text-anchor="start">Source diagram / station anchors and pad bounds / 1 stud ≈ 5 px</text>
+<rect x="72" y="104" width="674" height="624" rx="18" fill="#24362f" stroke="#ac8a4a" stroke-width="2"/>
+<path d="M133.0,104.0 L133.0,728.0" stroke="#4b62514d"/>
+<path d="M179.00000000000003,104.0 L179.00000000000003,728.0" stroke="#4b62514d"/>
+<path d="M225.0,104.0 L225.0,728.0" stroke="#4b62514d"/>
+<path d="M271.0,104.0 L271.0,728.0" stroke="#4b62514d"/>
+<path d="M317.0,104.0 L317.0,728.0" stroke="#4b62514d"/>
+<path d="M363.0,104.0 L363.0,728.0" stroke="#4b62514d"/>
+<path d="M409.0,104.0 L409.0,728.0" stroke="#4b62514d"/>
+<path d="M455.0,104.0 L455.0,728.0" stroke="#4b62514d"/>
+<path d="M501.0,104.0 L501.0,728.0" stroke="#4b62514d"/>
+<path d="M547.0,104.0 L547.0,728.0" stroke="#4b62514d"/>
+<path d="M593.0,104.0 L593.0,728.0" stroke="#4b62514d"/>
+<path d="M639.0,104.0 L639.0,728.0" stroke="#4b62514d"/>
+<path d="M685.0,104.0 L685.0,728.0" stroke="#4b62514d"/>
+<path d="M87.0,156.0 L731.0,156.0" stroke="#4b62514d"/>
+<path d="M87.0,208.0 L731.0,208.0" stroke="#4b62514d"/>
+<path d="M87.0,260.0 L731.0,260.0" stroke="#4b62514d"/>
+<path d="M87.0,312.0 L731.0,312.0" stroke="#4b62514d"/>
+<path d="M87.0,364.0 L731.0,364.0" stroke="#4b62514d"/>
+<path d="M87.0,416.0 L731.0,416.0" stroke="#4b62514d"/>
+<path d="M87.0,468.0 L731.0,468.0" stroke="#4b62514d"/>
+<path d="M87.0,520.0 L731.0,520.0" stroke="#4b62514d"/>
+<path d="M87.0,572.0 L731.0,572.0" stroke="#4b62514d"/>
+<path d="M87.0,624.0 L731.0,624.0" stroke="#4b62514d"/>
+<path d="M87.0,676.0 L731.0,676.0" stroke="#4b62514d"/>
+<path d="M87.0,728.0 L731.0,728.0" stroke="#4b62514d"/>
+<rect x="252.6" y="169.0" width="82.8" height="88.4" fill="#4b9868" stroke="#f2ce87"/>
+<text x="294.0" y="218.2" class="small" text-anchor="middle">Solo</text>
+<rect x="356.09999999999997" y="169.0" width="50.599999999999994" height="88.4" fill="#b95356" stroke="#f2ce87"/>
+<text x="381.4" y="218.2" class="small" text-anchor="middle">RED</text>
+<rect x="411.3" y="169.0" width="50.599999999999994" height="88.4" fill="#4a7fbe" stroke="#f2ce87"/>
+<text x="436.6" y="218.2" class="small" text-anchor="middle">BLUE</text>
+<circle cx="229.60000000000002" cy="431.6" r="64.39999999999999" fill="#e3b96009" stroke="#d8ba7470" stroke-dasharray="5 5"/>
+<circle cx="229.60000000000002" cy="431.6" r="9" fill="#edc772"/>
+<text x="229.60000000000002" y="414.6" class="label" text-anchor="middle">Loadout Hall</text>
+<text x="229.60000000000002" y="457.6" class="small" text-anchor="middle">(-39, 281) / range 14</text>
+<circle cx="261.8" cy="431.6" r="5" fill="#8ce4ad"/>
+<circle cx="588.4" cy="431.6" r="64.39999999999999" fill="#e3b96009" stroke="#d8ba7470" stroke-dasharray="5 5"/>
+<circle cx="588.4" cy="431.6" r="9" fill="#edc772"/>
+<text x="588.4" y="414.6" class="label" text-anchor="middle">Mutation Shrine</text>
+<text x="588.4" y="457.6" class="small" text-anchor="middle">(39, 281) / range 14</text>
+<circle cx="556.2" cy="431.6" r="5" fill="#8ce4ad"/>
+<circle cx="409.0" cy="629.2" r="64.39999999999999" fill="#e3b96009" stroke="#d8ba7470" stroke-dasharray="5 5"/>
+<circle cx="409.0" cy="629.2" r="9" fill="#edc772"/>
+<text x="409.0" y="612.2" class="label" text-anchor="middle">Recruitment Workshop</text>
+<text x="409.0" y="655.2" class="small" text-anchor="middle">(0, 319) / range 14</text>
+<circle cx="409.0" cy="592.8" r="5" fill="#8ce4ad"/>
+<circle cx="409.0" cy="234.0" r="78.19999999999999" fill="#e3b96009" stroke="#d8ba7470" stroke-dasharray="5 5"/>
+<circle cx="409.0" cy="234.0" r="9" fill="#edc772"/>
+<text x="409.0" y="132" class="label" text-anchor="middle">Battle Portal</text>
+<text x="409.0" y="329" class="small" text-anchor="middle">(0, 243) / range 17</text>
+<circle cx="409.0" cy="270.4" r="5" fill="#8ce4ad"/>
+<circle cx="266.4" cy="592.8" r="55.199999999999996" fill="#e3b96009" stroke="#d8ba7470" stroke-dasharray="5 5"/>
+<circle cx="266.4" cy="592.8" r="9" fill="#edc772"/>
+<text x="140" y="575.8" class="label" text-anchor="middle">Help</text>
+<text x="140" y="618.8" class="small" text-anchor="middle">(-31, 312) / range 12</text>
+<circle cx="289.16883835420686" cy="567.0613131648097" r="5" fill="#8ce4ad"/>
+<circle cx="409.0" cy="431.6" r="38" fill="#4c6573" stroke="#d5aa56" stroke-width="3"/><path d="M409.0,408.6 L422.0,431.6 L409.0,454.6 L396.0,431.6 Z" fill="#71deef"/>
+<text x="409.0" y="496.6" class="small" text-anchor="middle">CENTRAL CRYSTAL</text>
+<circle cx="409.0" cy="535.6" r="7" fill="#fff7d8"/>
+<text x="409.0" y="561.6" class="small" text-anchor="middle">SPAWN (0, 4, 301)</text>
+<text x="808" y="142" class="title" text-anchor="start">WHAT THE NEXT AI NEEDS</text>
+<text x="808" y="196" class="label" text-anchor="start">Coordinates</text>
+<text x="808" y="220" class="small" text-anchor="start">Horizontal axes are world X and Z; Y is height.</text>
+<text x="808" y="248" class="label" text-anchor="start">Station checks</text>
+<text x="808" y="272" class="small" text-anchor="start">Gold circles show interaction distance.</text>
+<text x="808" y="300" class="label" text-anchor="start">Quick travel</text>
+<text x="808" y="324" class="small" text-anchor="start">Green dots are destinations 7 studs toward plaza center.</text>
+<text x="808" y="352" class="label" text-anchor="start">Travel authority</text>
+<text x="808" y="376" class="small" text-anchor="start">Only loaded, unqueued lobby players may travel.</text>
+<text x="808" y="404" class="label" text-anchor="start">Inventory</text>
+<text x="808" y="428" class="small" text-anchor="start">Inspection remains available while queued or playing.</text>
+<text x="808" y="456" class="label" text-anchor="start">Purchases</text>
+<text x="808" y="480" class="small" text-anchor="start">Server rechecks the actual station and position.</text>
+<text x="808" y="508" class="label" text-anchor="start">Pads</text>
+<text x="808" y="532" class="small" text-anchor="start">Green = Solo. Red = attacker. Blue = defender.</text>
+<text x="808" y="560" class="label" text-anchor="start">Siege host</text>
+<text x="808" y="584" class="small" text-anchor="start">First arrival confirms settings before joining opens.</text>
+<text x="808" y="612" class="label" text-anchor="start">Separate match arena</text>
+<text x="808" y="636" class="small" text-anchor="start">The defense grid is near the world origin, outside this map.</text>
+<text x="808" y="664" class="label" text-anchor="start">3D architecture</text>
+<text x="808" y="688" class="small" text-anchor="start">Read LobbyDecor.lua for the castle/crystal/shop geometry.</text>
+<text x="42" y="803" class="small" text-anchor="start">North is toward smaller Z. Island floor: 140 × 120 studs, centered at (0, 278).</text>
+<text x="42" y="850" class="small" text-anchor="start">Source: HubRules.lua / LobbyWorld.lua / LobbyDecor.lua</text>
+<text x="42" y="902" class="label" text-anchor="start">FACTUAL SOURCE DIAGRAM — NOT A ROBLOX STUDIO SCREENSHOT</text>
+</svg>

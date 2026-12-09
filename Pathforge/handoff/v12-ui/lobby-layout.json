@@ -1,0 +1,80 @@
+{
+  "type": "source coordinate diagram, not a Studio screenshot",
+  "floor": {
+    "center": [
+      0,
+      278
+    ],
+    "width": 140,
+    "depth": 120
+  },
+  "stations": [
+    {
+      "key": "Inventory",
+      "name": "Loadout Hall",
+      "x": -39.0,
+      "z": 281.0,
+      "range": 14.0
+    },
+    {
+      "key": "Mutation",
+      "name": "Mutation Shrine",
+      "x": 39.0,
+      "z": 281.0,
+      "range": 14.0
+    },
+    {
+      "key": "Recruit",
+      "name": "Recruitment Workshop",
+      "x": 0.0,
+      "z": 319.0,
+      "range": 14.0
+    },
+    {
+      "key": "Battle",
+      "name": "Battle Portal",
+      "x": 0.0,
+      "z": 243.0,
+      "range": 17.0
+    },
+    {
+      "key": "Info",
+      "name": "How to Play",
+      "x": -31.0,
+      "z": 312.0,
+      "range": 12.0
+    }
+  ],
+  "pads": [
+    {
+      "key": "Solo",
+      "x": -25.0,
+      "z": 239.0,
+      "width": 18.0,
+      "depth": 17.0
+    },
+    {
+      "key": "Attacker",
+      "x": -6.0,
+      "z": 239.0,
+      "width": 11.0,
+      "depth": 17.0
+    },
+    {
+      "key": "Defender",
+      "x": 6.0,
+      "z": 239.0,
+      "width": 11.0,
+      "depth": 17.0
+    }
+  ],
+  "spawn": [
+    0,
+    4,
+    301
+  ],
+  "crystal": [
+    0,
+    281
+  ]
+}

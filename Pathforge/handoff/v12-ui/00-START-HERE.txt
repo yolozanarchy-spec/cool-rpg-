@@ -1,0 +1,9 @@
+PATHFORGE v12 HANDOFF
+
+Start with README.md, IMPORTANT-INFORMATION.md and NEXT-AI-PROMPT.txt.
+
+The screenshots folder contains SOURCE-BASED RECONSTRUCTIONS with demo data,
+NOT Roblox Studio screenshots. The last image is a coordinate diagram.
+
+The playable Studio ZIP is in playable/. The actual editable Roblox source is
+in editable-project/. viewer.html is a local reference viewer, not the game.

@@ -1,0 +1,106 @@
+{
+  "version": 11,
+  "coordinateSystem": "Roblox Y-up, front -Z",
+  "author": "Quaternius",
+  "license": "CC0 (creator published pack pages)",
+  "models": {
+    "TerrainTree": {
+      "pack": "nature",
+      "source": "CommonTree_1.blend",
+      "sourceSHA256": "8aefc720ef688a30b995437538acf4466e1481062fa92ba05b58acbeea6147d2",
+      "size": [
+        2.588634,
+        3.399088,
+        3.8
+      ],
+      "vertices": 1450,
+      "triangles": 2888,
+      "animationsInFBX": [],
+      "runtimePose": "static"
+    },
+    "TerrainPine": {
+      "pack": "nature",
+      "source": "PineTree_1.blend",
+      "sourceSHA256": "624f6ce21abafe627a6e5526e9508f0d496370e86be961be62831fe2bc17cbb8",
+      "size": [
+        3.8,
+        5.245019,
+        3.526488
+      ],
+      "vertices": 972,
+      "triangles": 1920,
+      "animationsInFBX": [],
+      "runtimePose": "static"
+    },
+    "TerrainRock": {
+      "pack": "nature",
+      "source": "Rock_1.blend",
+      "sourceSHA256": "1cc8a0a592a271af320941206106ad236d3dd837929e1241bc496c5f199a7a4f",
+      "size": [
+        1.658751,
+        3.0,
+        1.595266
+      ],
+      "vertices": 37,
+      "triangles": 70,
+      "animationsInFBX": [],
+      "runtimePose": "static"
+    },
+    "TerrainHouse": {
+      "pack": "rts",
+      "source": "Houses_FirstAge_1_Level1.blend",
+      "sourceSHA256": "f14a1e90ca73f551fa8c3f1168fd28a3af5fccca375ed07b9d91bc098163f69a",
+      "size": [
+        6.594753,
+        5.8,
+        5.775817
+      ],
+      "vertices": 244,
+      "triangles": 404,
+      "animationsInFBX": [],
+      "runtimePose": "static"
+    },
+    "VillageHouse": {
+      "pack": "rts",
+      "source": "Houses_SecondAge_2_Level1.blend",
+      "sourceSHA256": "3d795a6b0f98d622228edb9f77dbf3f2b52f443a18dae96993c88727aec6ea70",
+      "size": [
+        8.447308,
+        9.0,
+        7.721966
+      ],
+      "vertices": 1096,
+      "triangles": 1548,
+      "animationsInFBX": [],
+      "runtimePose": "static"
+    },
+    "VillageMarket": {
+      "pack": "rts",
+      "source": "Market_SecondAge_Level1.blend",
+      "sourceSHA256": "e1c9730b43edd24b1751e90eba363886762431f09e78f127e958eb0c2817b060",
+      "size": [
+        13.0,
+        4.016921,
+        8.358356
+      ],
+      "vertices": 3976,
+      "triangles": 4864,
+      "animationsInFBX": [],
+      "runtimePose": "static"
+    },
+    "VillageTower": {
+      "pack": "rts",
+      "source": "WatchTower_SecondAge_Level1.blend",
+      "sourceSHA256": "7cfaceae57f805fd1cf1421f86cda8db3da77fadde60aebbac787388f80c3119",
+      "size": [
+        9.0,
+        12.58422,
+        7.588945
+      ],
+      "vertices": 2613,
+      "triangles": 3548,
+      "animationsInFBX": [],
+      "runtimePose": "static"
+    }
+  }
+}
